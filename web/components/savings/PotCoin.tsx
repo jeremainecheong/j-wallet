@@ -1,22 +1,43 @@
-import { Coin } from "@/components/brand/Coin";
 import type { Pot } from "@/graphql/savings";
 import { filled } from "@/lib/savings";
 import { cn } from "@/lib/utils";
 
-// A pot is a pale tile that fills with colour from the bottom as money goes in. Without a goal it is either empty or full.
-export function PotCoin({ pot, className }: { pot: Pick<Pot, "name" | "balance" | "goal">; className?: string }) {
+type Level = Pick<Pot, "balance" | "goal">;
+
+// A pot has a colour of its own, by the order they were made, so two beside each other never look alike: what is in it, and
+// the same colour paler for what is not yet.
+const COLOURS = [
+  { full: "#f7e8ae", pale: "#fdf9e9", line: "#e8d993" },
+  { full: "#c6d8e6", pale: "#eff5f9", line: "#b3c8d8" },
+  { full: "#b9c8b1", pale: "#eaf0e6", line: "#a6b79d" },
+  { full: "#e3e6df", pale: "#ffffff", line: "#d3d8cf" },
+  { full: "#ecccc0", pale: "#fbf1ed", line: "#dcb8aa" },
+];
+export const potColours = (place: number) => COLOURS[Math.max(0, place) % COLOURS.length];
+
+// How much of it is coloured, 0 to 100. Without a goal a pot is either empty or full; the first cents show, and one that is
+// nearly there does not look finished.
+function level(pot: Level): number {
   const share = filled(pot) ?? (pot.balance.amountMinor === "0" ? 0 : 100);
-  // The first cents show, and a pot that is nearly there does not look finished.
-  const level = share === 0 || share === 100 ? share : Math.min(94, Math.max(8, share));
+  return share === 0 || share === 100 ? share : Math.min(94, Math.max(6, share));
+}
+
+/** What is in a pot, as its colour rising from the bottom of whatever it lies in. */
+export function PotFill({ pot, place, className }: { pot: Level; place: number; className?: string }) {
+  const { full, pale, line } = potColours(place);
   return (
-    <span aria-hidden className={cn("relative grid size-10 shrink-0 rounded-[28%]", className)}>
-      <Coin name={pot.name} finish="pearl" className="col-start-1 row-start-1 size-full text-[length:inherit]" />
-      <Coin
-        name={pot.name}
-        finish="ink"
-        className="ease-out-expo col-start-1 row-start-1 size-full text-[length:inherit] transition-[clip-path] duration-1000 [clip-path:inset(var(--empty)_0_0_0)] motion-reduce:transition-none"
-        style={{ "--empty": `${100 - level}%` } as React.CSSProperties}
-      />
+    <span aria-hidden className={cn("absolute inset-0 overflow-hidden rounded-[inherit]", className)} style={{ background: pale, boxShadow: `inset 0 0 0 1px ${line}` }}>
+      <span className="ease-out-expo absolute inset-0 transition-transform duration-1000 motion-reduce:transition-none" style={{ background: full, transform: `translateY(${100 - level(pot)}%)` }} />
+    </span>
+  );
+}
+
+/** A pot, small: its first letter on its own colour. */
+export function PotCoin({ pot, place, className }: { pot: Level & Pick<Pot, "name">; place: number; className?: string }) {
+  return (
+    <span aria-hidden className={cn("font-display relative grid size-10 shrink-0 place-items-center rounded-[28%] leading-none text-[#161a17]", className)}>
+      <PotFill pot={pot} place={place} />
+      <span className="relative text-[1.05em]">{(pot.name.trim() || "?").charAt(0).toUpperCase()}</span>
     </span>
   );
 }

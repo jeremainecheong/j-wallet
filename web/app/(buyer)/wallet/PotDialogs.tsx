@@ -37,8 +37,8 @@ type Done = (wallet: Wallet) => void;
 const plain = (money: Money) => formatMoney(money).replace(/[^\d.]/g, "").replace(/\.00$/, "");
 const BAD_AMOUNT = "Enter an amount more than zero, like 25 or 25.50.";
 
-// Without a pot it opens a new one, otherwise it changes that one.
-export function PotDialog({ pot, wallet, onClose, onDone }: { pot?: Pot; wallet: Wallet; onClose: () => void; onDone: (wallet: Wallet, id?: string) => void }) {
+// Without a pot it opens a new one, otherwise it changes that one. place: where it stands among the others, which gives it its colour.
+export function PotDialog({ pot, place, wallet, onClose, onDone }: { pot?: Pot; place: number; wallet: Wallet; onClose: () => void; onDone: (wallet: Wallet, id?: string) => void }) {
   const [name, setName] = useState(pot?.name ?? "");
   const [goal, setGoal] = useState(pot?.goal ? plain(pot.goal) : "");
   const [by, setBy] = useState(pot?.targetOn ?? "");
@@ -84,7 +84,7 @@ export function PotDialog({ pot, wallet, onClose, onDone }: { pot?: Pot; wallet:
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={submit} noValidate className="grid gap-4">
           <DialogHeader className="items-center text-center sm:text-center">
-            <PotCoin pot={preview} className="mb-1 size-20 text-3xl" />
+            <PotCoin pot={preview} place={place} className="mb-1 size-20 text-3xl" />
             <DialogTitle>{pot ? "Change this pot" : "New pot"}</DialogTitle>
             <DialogDescription>{pot ? "The money in it stays where it is." : "Only the name is needed. The rest can wait."}</DialogDescription>
           </DialogHeader>

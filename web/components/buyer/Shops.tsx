@@ -47,8 +47,8 @@ export function Shops() {
 
   if (!loaded) return null;
   return (
-    <section ref={section} id="shops" className="space-y-2.5" aria-labelledby="shops-title">
-      <h2 id="shops-title" className="text-muted-foreground pl-4 text-sm font-medium">
+    <section ref={section} id="shops" className="space-y-4" aria-labelledby="shops-title">
+      <h2 id="shops-title" className="text-[1.05rem] font-semibold tracking-tight">
         Shops
       </h2>
       <div className="surface divide-y px-4" data-testid="shops">

@@ -48,8 +48,8 @@ export function YourData() {
   }, []);
 
   if (data === "failed")
-    return <p className="surface text-muted-foreground p-4 text-sm">This did not load. Reload the page to try again.</p>;
-  if (data === "loading") return <Skeleton className="h-28 rounded-2xl" />;
+    return <p className="surface text-muted-foreground py-4">This did not load. Reload the page to try again.</p>;
+  if (data === "loading") return <Skeleton className="h-28 rounded-[1.25rem]" />;
   const { email, standing } = data;
   const keep = (next: PersonalData) => setData({ email, standing: next });
   return (
@@ -66,7 +66,7 @@ export function YourData() {
           />
         )}
       </div>
-      <p className="text-muted-foreground px-4 text-xs">
+      <p className="text-muted-foreground border-t pt-4 text-sm">
         <Link href="/privacy" className="underline underline-offset-4">
           What we keep, and for how long
         </Link>
@@ -108,10 +108,10 @@ function Row({ title, text, destructive, onClick }: { title: string; text: strin
     <button
       type="button"
       onClick={onClick}
-      className="hover:bg-muted/50 flex w-full items-center gap-4 px-4 py-3.5 text-left first:rounded-t-2xl last:rounded-b-2xl"
+      className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-4 rounded-xl py-4 text-left outline-none focus-visible:ring-[3px]"
     >
       <span className="min-w-0 flex-1">
-        <span className={`block text-sm font-medium ${destructive ? "text-destructive" : ""}`}>{title}</span>
+        <span className={`block text-[0.95rem] font-medium ${destructive ? "text-destructive" : ""}`}>{title}</span>
         <span className="text-muted-foreground block text-sm">{text}</span>
       </span>
       <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
@@ -138,7 +138,7 @@ function Leaving({ at, blockers, onKept }: { at: string; blockers: string[]; onK
     }
   }
   return (
-    <div className="surface space-y-3 p-4" data-testid="leaving">
+    <div className="bg-butter mb-6 space-y-3 rounded-[1.25rem] p-5" data-testid="leaving">
       <p className="font-medium">Your account will be deleted on {day(at)}</p>
       {blockers.length > 0 && (
         <>

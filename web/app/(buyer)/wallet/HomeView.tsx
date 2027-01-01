@@ -107,7 +107,7 @@ export function HomeView({
   go: (view: WalletView) => void;
 }) {
   return (
-    <div className="on-paper lg:grid lg:grid-cols-[28.75rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-18 lg:gap-y-12">
+    <div className="lg:grid lg:grid-cols-[28.75rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-18 lg:gap-y-12">
       <div {...place(0, "-mx-1.5 lg:mx-0")}>
         <LeatherWallet rewards={rewards} holder={email ? holderName(email) : "Guest"} onScan={() => onSheet("scan")}>
           <section aria-label="Balance">

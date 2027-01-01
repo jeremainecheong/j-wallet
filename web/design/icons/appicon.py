@@ -84,10 +84,10 @@ def export(web):
     png(badge, 96).save(brand / "badge-96.png", optimize=True)
     _, _, w, h = word.bounds
 
-    def lockup(symbol, y, x=0.0):  # symbol width in px; returns the drawing and its width
+    def lockup(symbol, y, x=0.0, fill=PAPER):  # symbol width in px; returns the drawing and its width
         k, z = symbol * 0.75 / h, symbol / 36
         body = (
-            f'<g fill="{PAPER}"><g transform="translate({x - 14 * z:.2f} {y - 32 * z:.2f}) scale({z:.4f})">{full}</g>'
+            f'<g fill="{fill}"><g transform="translate({x - 14 * z:.2f} {y - 32 * z:.2f}) scale({z:.4f})">{full}</g>'
             f'<g transform="translate({x + symbol * 1.18:.2f} {y - symbol * 0.34:.2f}) scale({k:.5f})"><path d="{out(word, 1)}"/></g></g>'
         )
         return body, symbol * 1.18 + w * k
@@ -97,7 +97,7 @@ def export(web):
     png(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">{share}</svg>', 1200, 630).convert("RGB").save(
         web / "app/opengraph-image.png", optimize=True
     )
-    body, wide = lockup(28, 16)  # the email header, 32 px tall, exported at three times the size
+    body, wide = lockup(28, 16, fill="#17211a")  # on the leather at the top of an email, 32 px tall, exported at three times the size
     wide = math.ceil(wide) + 1
     png(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} 32">{body}</svg>', wide * 3, 96).save(brand / "email-logo.png", optimize=True)
     print(f"email-logo.png is {wide} x 32 at 1x")

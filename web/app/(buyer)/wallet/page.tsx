@@ -11,7 +11,6 @@ import { ACTIVITY_QUERY, WALLET_QUERY, historyVariables } from "@/graphql/wallet
 import { WalletHome } from "./WalletHome";
 
 export const metadata: Metadata = { title: "Wallet" };
-export const viewport: Viewport = { themeColor: "#2b0a16" };
 
 export default function WalletPage() {
   return (

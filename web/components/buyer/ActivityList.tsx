@@ -162,10 +162,10 @@ export function ActivityRow({
       <button
         type="button"
         onClick={() => onOpen(entry)}
-        className="pressable hover:bg-primary/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
+        className="pressable hover:bg-primary/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3.5 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
       >
         <span className="relative">
-          <ActivityMark entry={entry} />
+          <ActivityMark entry={entry} className="size-11" />
           {look.card && (
             <span className="bg-card text-muted-foreground ring-card absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
               <CreditCard className="size-3" aria-hidden />
@@ -173,7 +173,7 @@ export function ActivityRow({
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col big-text:basis-3/5">
-          <span className="truncate text-sm font-medium">{look.title}</span>
+          <span className="truncate text-[0.95rem] font-medium">{look.title}</span>
           <span className="text-muted-foreground truncate text-sm">
             {[when(entry.createdAt, withDay), look.detail].filter(Boolean).join(" · ")}
           </span>
@@ -181,7 +181,7 @@ export function ActivityRow({
         <span className="flex flex-col items-end big-text:w-full">
           <span
             className={cn(
-              "tabular text-sm font-semibold",
+              "tabular text-[0.95rem] font-semibold",
               entry.pending ? "text-muted-foreground" : "text-foreground",
             )}
           >
@@ -197,10 +197,10 @@ export function ActivityRow({
 // Shown when there is nothing to list.
 export function EmptyActivity({ title = "No activity yet", children }: { title?: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-8 text-center">
+    <div className="flex flex-col items-center px-6 py-6 text-center">
       <ArtIcon name="receipt" className="mb-3" />
-      <p className="font-medium">{title}</p>
-      <p className="text-muted-foreground mt-1 max-w-xs text-sm">
+      <p className="text-xl font-semibold tracking-tight">{title}</p>
+      <p className="text-muted-foreground mt-1.5 max-w-xs text-pretty">
         {children ?? "Add test funds or pay an order, and it shows up here."}
       </p>
     </div>

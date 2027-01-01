@@ -25,23 +25,29 @@ import {
 import { SIGN_OUT_EVERYWHERE_MUTATION, type SignOutEverywhereData } from "@/graphql/auth";
 import { buyerPush } from "@/lib/buyer/push";
 import { graphql } from "@/lib/graphql";
-import { CopyField, LevelRow, Section, ViewHeader } from "./parts";
+import { cn } from "@/lib/utils";
+import { CopyField, LevelRow, Section, Tab, ViewHeader } from "./parts";
+
+const ROW = "pressable focus-visible:ring-ring/50 flex min-h-15 w-full items-center gap-3.5 rounded-xl text-left text-[0.95rem] font-medium outline-none focus-visible:ring-[3px]";
 
 export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; email: string | null; onSignOut: () => void }) {
   return (
-    <div className="space-y-6">
-      <ViewHeader title="Account" />
-      <div className="surface flex items-center gap-4 p-4">
-        <Coin name={email ?? "Guest"} className="size-14 text-2xl" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium" data-testid="viewer-email">
-            {email ?? "Sandbox guest"}
-          </span>
-          <span className="text-muted-foreground block text-sm">
-            {email ? "Signs in with a one-time code" : "Sign in with your email to keep this wallet"}
-          </span>
-        </span>
-      </div>
+    <Tab
+      side={
+        <>
+          <ViewHeader title="Account" />
+          <div className="mt-6 flex items-center gap-4 lg:mt-8 lg:flex-col lg:items-start lg:gap-5">
+            <Coin name={email ?? "Guest"} className="size-16 text-3xl lg:size-28 lg:text-5xl" />
+            <div className="min-w-0 max-w-full flex-1">
+              <p className="truncate text-lg font-semibold tracking-tight" data-testid="viewer-email">
+                {email ?? "Sandbox guest"}
+              </p>
+              <p className="text-muted-foreground">{email ? "Signs in with a one-time code" : "Sign in with your email to keep this wallet"}</p>
+            </div>
+          </div>
+        </>
+      }
+    >
       <Section title="Account level">
         <LevelRow always />
       </Section>
@@ -52,7 +58,7 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       )}
       <InstallRow />
       <Section title="Your buyer id">
-        <div className="surface space-y-3 p-4">
+        <div className="surface space-y-3 pt-4">
           <p className="text-muted-foreground text-sm">Share it so someone can send you money.</p>
           <CopyField value={buyerId} />
         </div>
@@ -69,25 +75,23 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       )}
       {email && <Shops />}
       {email && <BlockedPeople />}
-      <div className="surface divide-y">
-        <Link href="/help" className="hover:bg-muted/50 flex items-center justify-between px-4 py-3.5 text-sm font-medium">
-          Help and contact <ChevronRight className="text-muted-foreground size-4" aria-hidden />
-        </Link>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="text-destructive hover:bg-muted/50 flex w-full items-center gap-2 rounded-b-2xl px-4 py-3.5 text-sm font-medium"
-        >
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </button>
-      </div>
+      <Section title="Help and signing out">
+        <div className="surface divide-y">
+          <Link href="/help" className={cn(ROW, "justify-between")}>
+            Help and contact <ChevronRight className="text-muted-foreground size-5" aria-hidden />
+          </Link>
+          <button type="button" onClick={onSignOut} className={ROW}>
+            <LogOut className="size-5" aria-hidden /> Sign out
+          </button>
+          {email && <SignOutEverywhere onDone={onSignOut} />}
+        </div>
+      </Section>
       {email && (
         <Section title="Your data">
           <YourData />
         </Section>
       )}
-      {email && <SignOutEverywhere onDone={onSignOut} />}
-    </div>
+    </Tab>
   );
 }
 
@@ -114,13 +118,11 @@ function SignOutEverywhere({ onDone }: { onDone: () => void }) {
   }
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
-      <div className="px-4 text-center">
-        <DialogTrigger asChild>
-          <button type="button" className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline">
-            Sign out of all devices
-          </button>
-        </DialogTrigger>
-      </div>
+      <DialogTrigger asChild>
+        <button type="button" className={cn(ROW, "text-destructive pl-8.5")}>
+          Sign out of all devices
+        </button>
+      </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Sign out everywhere?</DialogTitle>

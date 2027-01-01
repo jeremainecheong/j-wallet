@@ -1,14 +1,13 @@
 "use client";
 
 // Savings pots: all of them, or the one in ?pot=.
-import { ArtIcon } from "@/components/art-icons";
-import { ArrowLeft, ChevronRight, CircleDollarSign, Loader2, MoreHorizontal, Plus, RefreshCw } from "@/components/icons";
+import { ArrowLeft, ChevronRight, CircleDollarSign, Loader2, MoreHorizontal, Plus } from "@/components/icons";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { dayLabel } from "@/components/buyer/ActivityList";
 import { useOpenPot, useWalletView } from "@/components/buyer/WalletNav";
 import { RollingMoney } from "@/components/motion/RollingMoney";
-import { PotCoin } from "@/components/savings/PotCoin";
+import { PotFill } from "@/components/savings/PotCoin";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +20,7 @@ import { filled, moveTitle, standing } from "@/lib/savings";
 import { cn } from "@/lib/utils";
 import { ClosePotDialog, MovePotDialog, PotDialog, RoundUpsDialog } from "./PotDialogs";
 import { PlannedRow } from "./PlannedView";
-import { Section, ViewHeader } from "./parts";
+import { DidNotLoad, Nothing, Section, ViewHeader } from "./parts";
 import type { SavingsState } from "./useSavings";
 import { useWalletMove } from "./useWalletMove";
 
@@ -35,19 +34,13 @@ type Props = {
 
 export function PotsView({ savings: { savings, schedules, failed }, wallet, onMoved, onRetry }: Props) {
   const [openId, open] = useOpenPot();
-  if (!savings) {
-    if (!failed) return <Skeleton className="h-96 rounded-3xl" />;
-    return (
-      <div className="surface flex flex-col items-center gap-4 px-6 py-10 text-center" role="alert">
-        <p className="text-muted-foreground text-sm">Your pots did not load.</p>
-        <Button variant="outline" onClick={onRetry}>
-          <RefreshCw /> Try again
-        </Button>
-      </div>
-    );
+  if (!savings) return failed ? <DidNotLoad what="Your pots" onRetry={onRetry} /> : <Skeleton className="h-96 rounded-[1.75rem]" />;
+  const place = savings.pots.findIndex(({ id }) => id === openId);
+  const pot = savings.pots[place];
+  if (pot) {
+    const planned = (schedules ?? []).filter(({ potId }) => potId === pot.id);
+    return <OnePot key={pot.id} pot={pot} place={place} schedules={planned} savings={savings} wallet={wallet} onMoved={onMoved} onBack={() => open(null)} />;
   }
-  const pot = savings.pots.find(({ id }) => id === openId);
-  if (pot) return <OnePot key={pot.id} pot={pot} schedules={(schedules ?? []).filter(({ potId }) => potId === pot.id)} savings={savings} wallet={wallet} onMoved={onMoved} onBack={() => open(null)} />;
   return <AllPots savings={savings} wallet={wallet} onMoved={onMoved} onOpen={open} />;
 }
 
@@ -56,47 +49,74 @@ function AllPots({ savings, wallet, onMoved, onOpen }: { savings: Savings; walle
   const [now] = useState(() => new Date());
   const { pots, total } = savings;
   return (
-    <div className="space-y-7">
-      <div className="flex items-end justify-between gap-4 pr-1 big-text:flex-wrap">
-        <ViewHeader title="Savings" note="Set aside in pots. Take it back any time." />
-        {pots.length > 0 && (
-          <Button onClick={() => setAdding(true)} data-testid="new-pot">
-            <Plus /> New pot
-          </Button>
-        )}
-      </div>
+    <div className="space-y-11">
       {pots.length === 0 ? (
-        <div className="flex flex-col items-center px-6 py-8 text-center">
-          <ArtIcon name="wallet" className="mb-3" />
-          <p className="font-medium">What are you saving for?</p>
-          <p className="text-muted-foreground mt-1 max-w-xs text-sm text-pretty">
+        <>
+          <ViewHeader title="Savings" note="Set aside in pots. Take it back any time." />
+          <Nothing
+            art="wallet"
+            title="What are you saving for?"
+            action={
+              <Button size="lg" onClick={() => setAdding(true)} data-testid="new-pot">
+                Start a pot
+              </Button>
+            }
+          >
             A trip, a rainy day, a new bike. Money in a pot stays yours, and stays out of what you spend.
-          </p>
-          <Button className="mt-5" onClick={() => setAdding(true)} data-testid="new-pot">
-            Start a pot
-          </Button>
-        </div>
+          </Nothing>
+        </>
       ) : (
         <>
-          <div className="px-4">
-            <RollingMoney amount={total} testId="pots-total" className="text-[2.6rem] leading-none font-semibold tracking-tight" />
-            <p className="text-muted-foreground mt-2 text-sm">
+          <div>
+            <ViewHeader
+              quiet
+              title="Savings"
+              action={
+                <Button onClick={() => setAdding(true)} data-testid="new-pot">
+                  <Plus /> New pot
+                </Button>
+              }
+            />
+            <RollingMoney amount={total} testId="pots-total" className="mt-3 text-[3.5rem] leading-none font-semibold tracking-[-0.045em] md:text-[4.5rem] big-text:text-[14vw]" />
+            <p className="text-muted-foreground mt-3">
               {pots.length === 1 ? "In 1 pot" : `In ${pots.length} pots`}, on top of {formatMoney(wallet.available)} ready to use
             </p>
-          </div>
-          <ul className="grid grid-cols-1 gap-3" data-testid="pots">
-            {pots.map((pot, i) => (
-              <li key={pot.id} className="stagger-in" style={{ "--i": i } as React.CSSProperties}>
-                <PotRow pot={pot} now={now} onOpen={() => onOpen(pot.id)} />
+            <ul className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-5 big-text:grid-cols-1" data-testid="pots">
+              {pots.map((pot, i) => (
+                <li key={pot.id} className="stagger-in @container" style={{ "--i": i } as React.CSSProperties}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(pot.id)}
+                    className="pressable focus-visible:ring-ring/50 relative flex min-h-64 w-full flex-col justify-between rounded-[1.75rem] p-4 text-left text-[#161a17] outline-none focus-visible:ring-[3px] @3xs:p-6 lg:min-h-88"
+                  >
+                    <PotFill pot={pot} place={i} />
+                    <PotName pot={pot} />
+                    <span className="relative">
+                      <PotAmount amount={formatMoney(pot.balance)} />
+                      <span className="mt-2 block text-sm text-pretty">{standing(pot, now)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {/* One more where the last row would have a hole. */}
+              <li className={cn(pots.length % 2 === 0 && "max-lg:hidden", pots.length % 3 === 0 && "lg:hidden", "big-text:hidden")}>
+                <button
+                  type="button"
+                  onClick={() => setAdding(true)}
+                  className="pressable border-foreground/25 hover:bg-accent focus-visible:ring-ring/50 flex min-h-64 w-full flex-col items-center justify-center gap-2 rounded-[1.75rem] border-[1.5px] border-dashed font-medium outline-none focus-visible:ring-[3px] lg:min-h-88"
+                >
+                  <Plus className="size-6" aria-hidden /> Another pot
+                </button>
               </li>
-            ))}
-          </ul>
+            </ul>
+          </div>
           <RoundUpsRow savings={savings} onMoved={onMoved} />
         </>
       )}
       {adding && (
         <PotDialog
           wallet={wallet}
+          place={pots.length}
           onClose={() => setAdding(false)}
           onDone={(after, id) => {
             onMoved(after);
@@ -108,24 +128,23 @@ function AllPots({ savings, wallet, onMoved, onOpen }: { savings: Savings; walle
   );
 }
 
-function PotRow({ pot, now, onOpen }: { pot: Pot; now: Date; onOpen: () => void }) {
+// What it is for, and how far along it is.
+function PotName({ pot }: { pot: Pot }) {
+  const share = filled(pot);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 flex w-full items-center gap-4 p-4 text-left outline-none focus-visible:ring-[3px]"
-    >
-      <PotCoin pot={pot} className="size-14 text-2xl" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-3 big-text:flex-col">
-          <span className="min-w-0 truncate font-medium">{pot.name}</span>
-          <span className="tabular shrink-0 font-semibold">{formatMoney(pot.balance)}</span>
-        </span>
-        <span className="text-muted-foreground mt-0.5 block text-sm text-pretty">{standing(pot, now)}</span>
-      </span>
-    </button>
+    <span className="relative flex items-start justify-between gap-2 text-[1.05rem] leading-snug font-semibold tracking-tight @3xs:text-xl">
+      <span className="min-w-0 break-words">{pot.name}</span>
+      {share !== null && <span className="tabular shrink-0">{Math.floor(share)}%</span>}
+    </span>
   );
 }
+
+// As large as the tile has room for, up to 40px.
+const PotAmount = ({ amount }: { amount: string }) => (
+  <span className="tabular block leading-none font-semibold tracking-[-0.045em]" style={{ fontSize: `min(2.5rem, ${(150 / amount.length).toFixed(1)}cqw)` }}>
+    {amount}
+  </span>
+);
 
 // Round-ups for the whole wallet: what they do, what is waiting, and a way to change them.
 function RoundUpsRow({ savings, onMoved }: { savings: Savings; onMoved: Props["onMoved"] }) {
@@ -146,13 +165,13 @@ function RoundUpsRow({ savings, onMoved }: { savings: Savings; onMoved: Props["o
 
   return (
     <Section title="Round-ups">
-      <div className="surface divide-y px-4">
+      <div className="surface max-w-2xl divide-y">
         <div>
           <button
             type="button"
             onClick={() => setChanging(true)}
             data-testid="round-ups"
-            className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-xl py-4 text-left text-sm outline-none focus-visible:ring-[3px]"
+            className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-3.5 rounded-xl py-4 text-left text-[0.95rem] outline-none focus-visible:ring-[3px]"
           >
             <CircleDollarSign className="size-5 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1">
@@ -179,7 +198,7 @@ function RoundUpsRow({ savings, onMoved }: { savings: Savings; onMoved: Props["o
         )}
       </div>
       {move.error && (
-        <p role="alert" className="text-destructive px-4 text-sm">
+        <p role="alert" className="text-destructive text-sm">
           {move.error}
         </p>
       )}
@@ -188,61 +207,89 @@ function RoundUpsRow({ savings, onMoved }: { savings: Savings; onMoved: Props["o
   );
 }
 
-function OnePot({ pot, schedules, savings, wallet, onMoved, onBack }: { pot: Pot; schedules: Schedule[]; savings: Savings; wallet: Wallet; onMoved: Props["onMoved"]; onBack: () => void }) {
+function OnePot({
+  pot,
+  place,
+  schedules,
+  savings,
+  wallet,
+  onMoved,
+  onBack,
+}: {
+  pot: Pot;
+  place: number;
+  schedules: Schedule[];
+  savings: Savings;
+  wallet: Wallet;
+  onMoved: Props["onMoved"];
+  onBack: () => void;
+}) {
   const [sheet, setSheet] = useState<"in" | "out" | "edit" | "close" | null>(null);
   const [now] = useState(() => new Date());
-  const share = filled(pot);
   const [, go] = useWalletView();
   const close = () => setSheet(null);
   return (
-    <div className="space-y-7">
-      <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          <ArrowLeft /> All pots
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`More for ${pot.name}`}>
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setSheet("edit")}>Change name or goal</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSheet("close")}>Close this pot</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      <section className="flex flex-col items-center text-center" aria-label={pot.name}>
-        <PotCoin pot={pot} className="size-36 text-6xl" />
-        <h1 className="font-display mt-5 max-w-full text-2xl break-words">{pot.name}</h1>
-        <RollingMoney amount={pot.balance} testId="pot-balance" className="mt-2 text-[3rem] leading-none font-semibold tracking-tight big-text:text-[12vw]" />
-        <p className="text-muted-foreground mt-3 max-w-xs text-sm text-pretty">
-          {pot.goal && `${Math.floor(share ?? 0)}% of ${formatMoney(pot.goal)}. `}
-          {pot.goal && standing(pot, now)}
-        </p>
-        <div className="mt-6 grid w-full grid-cols-2 gap-3 big-text:grid-cols-1">
-          <Button size="lg" onClick={() => setSheet("in")}>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-x-18">
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        <div className="flex items-center justify-between">
+          <Button variant="ghost" size="sm" className="-ml-3" onClick={onBack}>
+            <ArrowLeft /> All pots
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={`More for ${pot.name}`}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setSheet("edit")}>Change name or goal</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setSheet("close")}>Close this pot</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <section aria-label={pot.name} className="@container mt-3">
+          <div className="relative flex min-h-96 flex-col justify-between rounded-[1.75rem] p-6 text-[#161a17] @sm:p-8 lg:min-h-120">
+            <PotFill pot={pot} place={place} />
+            <div className="relative flex items-start justify-between gap-4">
+              <h1 className="font-display min-w-0 text-[2rem] leading-[1.06] break-words">{pot.name}</h1>
+              {pot.goal && <p className="tabular font-display text-[2rem] leading-[1.06]">{Math.floor(filled(pot) ?? 0)}%</p>}
+            </div>
+            <div className="relative">
+              <p className="leading-none font-semibold tracking-[-0.045em]" style={{ fontSize: `min(4.5rem, ${(138 / formatMoney(pot.balance).length).toFixed(1)}cqw)` }}>
+                <RollingMoney amount={pot.balance} testId="pot-balance" />
+              </p>
+              <p className="mt-4 max-w-xs text-pretty">
+                {pot.goal && `Of ${formatMoney(pot.goal)}. `}
+                {standing(pot, now)}
+              </p>
+            </div>
+          </div>
+        </section>
+        <div className="mt-4 grid grid-cols-2 gap-3 big-text:grid-cols-1">
+          <Button size="xl" onClick={() => setSheet("in")}>
             Put in
           </Button>
-          <Button size="lg" variant="outline" disabled={pot.balance.amountMinor === "0"} onClick={() => setSheet("out")}>
+          <Button size="xl" variant="outline" disabled={pot.balance.amountMinor === "0"} onClick={() => setSheet("out")}>
             Take out
           </Button>
         </div>
-      </section>
-      {schedules.length > 0 && (
-        <Section title="Planned">
-          <ul className="grid grid-cols-1 gap-3">
-            {schedules.map((schedule) => (
-              <li key={schedule.id}>
-                <PlannedRow schedule={schedule} onOpen={() => go("planned")} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      <Moves pot={pot} roundUps={savings.roundUps?.potId === pot.id} />
+      </div>
+      <div className="mt-11 space-y-11 lg:mt-12">
+        {schedules.length > 0 && (
+          <Section title="Planned">
+            <ul className="divide-y border-t">
+              {schedules.map((schedule) => (
+                <li key={schedule.id}>
+                  <PlannedRow schedule={schedule} onOpen={() => go("planned")} />
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+        <Moves pot={pot} roundUps={savings.roundUps?.potId === pot.id} />
+      </div>
       {(sheet === "in" || sheet === "out") && <MovePotDialog pot={pot} wallet={wallet} out={sheet === "out"} onClose={close} onDone={onMoved} />}
-      {sheet === "edit" && <PotDialog pot={pot} wallet={wallet} onClose={close} onDone={onMoved} />}
+      {sheet === "edit" && <PotDialog pot={pot} place={place} wallet={wallet} onClose={close} onDone={onMoved} />}
       {sheet === "close" && (
         <ClosePotDialog
           pot={pot}
@@ -298,22 +345,22 @@ function Moves({ pot, roundUps }: { pot: Pot; roundUps: boolean }) {
     }
   }
 
-  if (!page) return failed ? <p className="text-muted-foreground px-4 text-sm">What went in and out did not load. Refresh to try again.</p> : <Skeleton className="h-48 rounded-3xl" />;
+  if (!page) return failed ? <p className="text-muted-foreground">What went in and out did not load. Refresh to try again.</p> : <Skeleton className="h-48 rounded-[1.25rem]" />;
   if (page.entries.length === 0) {
-    return <p className="text-muted-foreground px-4 text-center text-sm text-pretty">{roundUps ? "The change from your next purchase lands here." : "Nothing in here yet. Any amount is a start."}</p>;
+    return <p className="text-muted-foreground text-pretty">{roundUps ? "The change from your next purchase lands here." : "Nothing in here yet. Any amount is a start."}</p>;
   }
   return (
     <Section title="In and out">
-      <ul className="surface divide-y px-4" data-testid="pot-moves">
+      <ul className="surface divide-y" data-testid="pot-moves">
         {page.entries.map((move) => {
           const out = move.amount.amountMinor.startsWith("-");
           return (
-            <li key={move.id} className="flex items-center justify-between gap-4 py-3.5 text-sm">
+            <li key={move.id} className="flex items-center justify-between gap-4 py-3.5">
               <span className="min-w-0">
-                <span className="block font-medium">{moveTitle(move)}</span>
-                <span className="text-muted-foreground block">{dayLabel(new Date(move.createdAt))}</span>
+                <span className="block text-[0.95rem] font-medium">{moveTitle(move)}</span>
+                <span className="text-muted-foreground block text-sm">{dayLabel(new Date(move.createdAt))}</span>
               </span>
-              <span className={cn("tabular shrink-0 font-semibold", !out && "text-success")}>
+              <span className="tabular shrink-0 font-semibold">
                 {out ? "−" : "+"}
                 {formatMoney({ ...move.amount, amountMinor: move.amount.amountMinor.replace("-", "") })}
               </span>

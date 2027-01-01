@@ -323,7 +323,9 @@ function SignedIn({
     <div className="pb-24 md:pb-10">
       {view === "home" && <h1 className="sr-only">Wallet</h1>}
       <WalletNav view={view} onChange={go} onScan={() => show("scan")} />
-      <div key={view} className={cn("view-in mx-auto max-w-lg", view === "home" && "lg:max-w-none")}>
+      {/* The leather lies on a pale ground. Where there is none, the page is white. */}
+      {view !== "home" && view !== "cards" && <div aria-hidden className="bg-background fixed inset-0 -z-10" />}
+      <div key={view} className="view-in on-paper mx-auto max-w-lg lg:max-w-none">
         {view === "home" && (
           <HomeView
             buyerId={buyerId}
@@ -362,7 +364,7 @@ function SignedIn({
         )}
         {view === "spending" && <SpendingView currency={wallet.currency} version={version} />}
         {view === "activity" && (
-          <ActivityView history={history} currency={wallet.currency} version={version} onOpen={openReceipt} onStatements={() => go("statements")} />
+          <ActivityView history={history} currency={wallet.currency} version={version} onOpen={openReceipt} onStatements={() => go("statements")} onSpending={() => go("spending")} />
         )}
         {view === "statements" && <StatementsView currency={wallet.currency} version={version} />}
         {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}

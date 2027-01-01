@@ -24,8 +24,8 @@ export function PotsPreview({ savings: { pots, total }, onAll }: { savings: Savi
           </span>
         ) : (
           <span className="flex -space-x-3">
-            {pots.slice(0, SHOWN).map((pot) => (
-              <PotCoin key={pot.id} pot={pot} className="ring-card ring-2" />
+            {pots.slice(0, SHOWN).map((pot, i) => (
+              <PotCoin key={pot.id} pot={pot} place={i} className="ring-card ring-2" />
             ))}
           </span>
         )}

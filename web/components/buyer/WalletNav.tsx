@@ -83,14 +83,14 @@ export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChan
                   "focus-visible:ring-ring/50 relative flex h-16 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px] big-text:text-[0.55rem]",
                   "transition-colors duration-150 md:h-14 md:flex-row md:text-[0.95rem]",
                   scan
-                    ? "md:bg-white/12 md:text-white md:hover:bg-white/20 md:my-2 md:h-10 md:gap-2 md:rounded-full md:px-5"
+                    ? "md:bg-primary md:text-primary-foreground md:hover:bg-primary/92 md:my-2 md:h-10 md:gap-2 md:rounded-full md:px-5"
                     : active
                       ? "text-foreground md:after:bg-primary md:after:absolute md:after:inset-x-0 md:after:-bottom-px md:after:h-0.5"
                       : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {scan ? (
-                  <span className="grid size-12 place-items-center rounded-full bg-white/12 text-white md:size-auto md:bg-transparent">
+                  <span className="bg-primary text-primary-foreground grid size-12 place-items-center rounded-full md:size-auto md:bg-transparent">
                     <Icon className="size-6 md:size-4.5" aria-hidden />
                   </span>
                 ) : (

@@ -1,8 +1,7 @@
 "use client";
 
 import { lazily } from "@/components/app/lazily";
-import { ArtIcon } from "@/components/art-icons";
-import { Bell, Check, Loader2, MoreHorizontal, Plus, RefreshCw } from "@/components/icons";
+import { Bell, Check, Loader2, MoreHorizontal, Plus } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
@@ -12,12 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CLOSE_MUTATION, REMIND_MUTATION, type AskAnswerData, type AskShare, type MoneyAsk, type MoneyRequest, type RequestStatus } from "@/graphql/requests";
 import type { Wallet } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
-import { formatMoney } from "@/lib/money";
-import { askProgress, askTitle } from "@/lib/split";
+import { formatMoney, type Money } from "@/lib/money";
+import { askProgress, askTitle, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import { IncomingRequests } from "./IncomingRequests";
 import type { RequestDraft } from "./RequestDialog";
-import { Section, ViewHeader } from "./parts";
+import { DidNotLoad, Nothing, Section, Tab, ViewHeader } from "./parts";
 import type { Requests } from "./useRequests";
 
 const RequestSuggestion = lazily(() => import("./Suggestion").then((m) => m.RequestSuggestion));
@@ -44,23 +43,33 @@ export function RequestsView({
   onRetry: () => void;
 }) {
   const { incoming, asks, failed, hasOlder, loadingMore, more, put } = requests;
+  const open = (asks ?? []).filter((ask) => ask.total.currency === wallet.currency).map(askProgress);
+  const waiting = open.reduce((count, ask) => count + ask.waiting, 0);
+  const money = (amounts: Money[]) => <span className="tabular text-foreground font-semibold">{formatMoney({ amountMinor: sum(amounts.map(({ amountMinor }) => BigInt(amountMinor))).toString(), currency: wallet.currency })}</span>;
   return (
-    <div className="space-y-7">
-      <div className="flex items-end justify-between gap-4 pr-1 big-text:flex-wrap">
-        <ViewHeader title="Requests" note="Who owes whom, and who has paid." />
-        <Button onClick={() => onRequest()} data-testid="new-request">
-          <Plus /> New
-        </Button>
-      </div>
-      {failed && !asks ? (
-        <div className="surface flex flex-col items-center gap-4 px-6 py-10 text-center" role="alert">
-          <p className="text-muted-foreground text-sm">Your requests did not load.</p>
-          <Button variant="outline" onClick={onRetry}>
-            <RefreshCw /> Try again
+    <Tab
+      side={
+        <>
+          <ViewHeader title="Requests" />
+          <div className="text-muted-foreground mt-4 space-y-1 text-lg">
+            {incoming && incoming.length > 0 && <p>You have {money(incoming.map(({ amount }) => amount))} to pay.</p>}
+            {waiting > 0 && (
+              <p>
+                {waiting === 1 ? "1 person owes" : `${waiting} people owe`} you {money(open.map(({ owed }) => owed))}.
+              </p>
+            )}
+            {incoming?.length === 0 && waiting === 0 && <p>Nobody owes anybody anything.</p>}
+          </div>
+          <Button size="lg" className="mt-6" onClick={() => onRequest()} data-testid="new-request">
+            <Plus /> Request money
           </Button>
-        </div>
+        </>
+      }
+    >
+      {failed && !asks ? (
+        <DidNotLoad what="Your requests" onRetry={onRetry} />
       ) : !asks || !incoming ? (
-        <Skeleton className="h-96 rounded-3xl" />
+        <Skeleton className="h-96 rounded-[1.25rem]" />
       ) : (
         <>
           {incoming.length > 0 && (
@@ -68,35 +77,28 @@ export function RequestsView({
               <IncomingRequests requests={incoming} wallet={wallet} onPaid={onPaid} onShort={onShort} />
             </Section>
           )}
-          {buyerId && asks.some((ask) => askProgress(ask).waiting > 0) && <RequestSuggestion buyerId={buyerId} />}
+          {buyerId && waiting > 0 && <RequestSuggestion buyerId={buyerId} />}
           <Section title="You asked for">
             {asks.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-8 text-center">
-                <ArtIcon name="envelope" className="mb-3" />
-                <p className="font-medium">Nothing to collect</p>
-                <p className="text-muted-foreground mt-1 max-w-xs text-sm">
-                  Ask a friend for their half, or split a payment with a whole table. You see here who has paid.
-                </p>
-                <Button className="mt-5" onClick={() => onRequest()}>
-                  Request money
-                </Button>
-              </div>
+              <Nothing art="envelope" title="Nothing to collect">
+                Ask a friend for their half, or split a payment with a whole table. You see here who has paid.
+              </Nothing>
             ) : (
-              <div className="space-y-3" data-testid="asks">
+              <div className="divide-y border-t" data-testid="asks">
                 {asks.map((ask) => (
                   <AskCard key={ask.id} ask={ask} onChange={put} onAgain={onRequest} />
                 ))}
               </div>
             )}
             {hasOlder && (
-              <Button variant="outline" className="w-full" disabled={loadingMore} onClick={() => void more()}>
+              <Button variant="outline" size="lg" className="w-full" disabled={loadingMore} onClick={() => void more()}>
                 {loadingMore && <Loader2 className="animate-spin" />} Show older
               </Button>
             )}
           </Section>
         </>
       )}
-    </div>
+    </Tab>
   );
 }
 
@@ -111,11 +113,11 @@ function AskCard({ ask, onChange, onAgain }: { ask: MoneyAsk; onChange: (ask: Mo
           ? "Waiting"
           : `${paidPeople} of ${people} paid`;
   return (
-    <details open={waiting > 0} className="surface group/ask" data-testid="ask">
-      <summary className="focus-visible:ring-ring/50 cursor-pointer list-none rounded-3xl p-4 outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
-        <span className="flex items-baseline justify-between gap-4">
-          <span className="min-w-0 truncate font-medium">{askTitle(ask)}</span>
-          <span className="tabular shrink-0 font-semibold">{formatMoney(people === 0 ? ask.total : asked)}</span>
+    <details open={waiting > 0} className="group/ask" data-testid="ask">
+      <summary className="focus-visible:ring-ring/50 cursor-pointer list-none rounded-xl py-5 outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+        <span className="flex items-baseline justify-between gap-4 text-[1.15rem] font-semibold tracking-tight">
+          <span className="min-w-0 truncate">{askTitle(ask)}</span>
+          <span className="tabular shrink-0">{formatMoney(people === 0 ? ask.total : asked)}</span>
         </span>
         <span className="text-muted-foreground mt-0.5 flex justify-between gap-4 text-sm">
           <span className="truncate">{[day(ask.createdAt), ask.note && ask.merchantName].filter(Boolean).join(" · ")}</span>
@@ -123,21 +125,21 @@ function AskCard({ ask, onChange, onAgain }: { ask: MoneyAsk; onChange: (ask: Mo
         </span>
         {/* One piece per person, filled as they pay. */}
         {people > 0 && (
-          <span className="mt-3 flex gap-1" aria-hidden>
+          <span className="mt-4 flex gap-1" aria-hidden>
             {Array.from({ length: people }, (_, i) => (
-              <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-500", i < paidPeople ? "bg-primary" : "bg-primary/12")} />
+              <span key={i} className={cn("h-2 flex-1 rounded-full transition-colors duration-500", i < paidPeople ? "bg-primary" : "bg-vault")} />
             ))}
           </span>
         )}
       </summary>
-      <div className="px-4 pb-2">
-        <ul className="divide-y border-t">
+      <div className="pb-4">
+        <ul className="divide-y">
           {ask.shares.map((share) => (
             <ShareRow key={share.id} ask={ask} share={share} onChange={onChange} onAgain={onAgain} />
           ))}
         </ul>
         {(ask.ownShare.amountMinor !== "0" || people > 1) && (
-          <p className="text-muted-foreground flex flex-wrap justify-between gap-x-4 border-t py-3 text-sm">
+          <p className="text-muted-foreground flex flex-wrap justify-between gap-x-4 pt-2 text-sm">
             {people > 1 && <span className="tabular">{formatMoney(paid)} collected</span>}
             {ask.ownShare.amountMinor !== "0" && <span className="tabular">You cover {formatMoney(ask.ownShare)}</span>}
           </p>
@@ -196,15 +198,15 @@ function ShareRow({
   return (
     <li className="flex min-h-16 items-center gap-3 py-2.5 big-text:flex-wrap" data-testid="ask-share">
       <span className="relative">
-        <Coin name={share.email} className={cn("size-9 text-sm", !paid && !open && "opacity-45")} />
+        <Coin name={share.email} className={cn("size-11 text-lg", !paid && !open && "opacity-45")} />
         {paid && (
-          <span className="bg-success ring-card absolute -right-1 -bottom-1 grid size-4.5 place-items-center rounded-full text-white ring-2 dark:text-black">
+          <span className="bg-success ring-background absolute -right-1 -bottom-1 grid size-4.5 place-items-center rounded-full text-white ring-2 dark:text-black">
             <Check className="size-3" aria-hidden />
           </span>
         )}
       </span>
       <span className="min-w-0 flex-1 big-text:basis-3/5">
-        <span className="block truncate text-sm font-medium" title={share.email}>
+        <span className="block truncate text-[0.95rem] font-medium" title={share.email}>
           {share.email}
         </span>
         <span className="text-muted-foreground block truncate text-sm">

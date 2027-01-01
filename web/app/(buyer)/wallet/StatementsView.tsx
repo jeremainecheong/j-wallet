@@ -1,7 +1,7 @@
 "use client";
 
 // The wallet month by month, each to keep as a PDF or a spreadsheet. The files are made here, on the person's own device.
-import { Download, Loader2, RefreshCw } from "@/components/icons";
+import { Download, Loader2 } from "@/components/icons";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,8 @@ import { FIND_ACTIVITY_QUERY, STATEMENTS_QUERY, type FindActivityData, type Find
 import type { ActivityEntry } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
-import { monthTitle } from "@/lib/spending";
-import { ViewHeader } from "./parts";
+import { monthName, monthTitle } from "@/lib/spending";
+import { DidNotLoad, Nothing, Section, Tab, ViewHeader } from "./parts";
 import { timeZone } from "./WhenField";
 
 type Kind = "pdf" | "csv";
@@ -91,46 +91,57 @@ export function StatementsView({ currency, version }: { currency: string; versio
     [currency],
   );
 
-  if (!loaded) {
-    if (!failed) return <Skeleton className="h-96 rounded-3xl" />;
-    return (
-      <div className="surface flex flex-col items-center gap-4 px-6 py-10 text-center" role="alert">
-        <p className="text-muted-foreground text-sm">Your statements did not load.</p>
-        <Button variant="outline" onClick={() => setAgain((n) => n + 1)}>
-          <RefreshCw /> Try again
-        </Button>
-      </div>
-    );
-  }
+  if (!loaded) return failed ? <DidNotLoad what="Your statements" onRetry={() => setAgain((n) => n + 1)} /> : <Skeleton className="h-96 rounded-[1.25rem]" />;
+  const years = [...new Set(loaded.months.map(({ month }) => month.slice(0, 4)))];
   return (
-    <div className="space-y-6">
-      <ViewHeader title="Statements" note="Every line of a month, and what you had before and after." />
-      <ul className="grid grid-cols-1 gap-3" data-testid="statements">
-        {loaded.months.map(({ month, closing, moneyIn, moneyOut }, i) => (
-          <li key={month} className="surface rise-in p-5" style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>
-            <div className="flex items-baseline justify-between gap-3 big-text:flex-col">
-              <h2 className="font-medium">{monthTitle(month)}</h2>
-              <p className="tabular font-semibold">
-                <span className="sr-only">{i === 0 ? "Balance now " : "Balance at the end "}</span>
-                {formatMoney(closing)}
-              </p>
-            </div>
-            <p className="text-muted-foreground tabular mt-0.5 text-sm">
-              {i === 0 ? "So far: " : ""}
-              {formatMoney(moneyIn)} in, {formatMoney(moneyOut)} out
-            </p>
-            <div className="mt-4 flex gap-2">
-              {(["pdf", "csv"] as const).map((kind) => (
-                <Button key={kind} variant="outline" size="sm" disabled={busy !== null} onClick={() => void download(month, kind)}>
-                  {busy === `${month}.${kind}` ? <Loader2 className="animate-spin" /> : <Download />}
-                  {kind === "pdf" ? "PDF" : "Spreadsheet"}
-                  <span className="sr-only"> for {monthTitle(month)}</span>
-                </Button>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <Tab side={<ViewHeader title="Statements" note="Every line of a month, and what you had before and after." />}>
+      {loaded.months.length === 0 ? (
+        <Nothing art="receipt" title="No statements yet">
+          Your first one begins with your first payment.
+        </Nothing>
+      ) : (
+        <div className="space-y-11" data-testid="statements">
+          {years.map((year) => (
+            <Section key={year} title={year}>
+              <ul className="surface divide-y">
+                {loaded.months
+                  .filter(({ month }) => month.startsWith(year))
+                  .map(({ month, closing, moneyIn, moneyOut }) => {
+                    const now = month === loaded.months[0].month;
+                    return (
+                      <li key={month} className="rise-in flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+                        <div className="min-w-0 flex-1 basis-64">
+                          <div className="flex items-baseline justify-between gap-3 text-[1.15rem] font-semibold tracking-tight big-text:flex-col">
+                            <h3>
+                              {monthName(month)} <span className="sr-only">{year}</span>
+                            </h3>
+                            <p className="tabular">
+                              <span className="sr-only">{now ? "Balance now " : "Balance at the end "}</span>
+                              {formatMoney(closing)}
+                            </p>
+                          </div>
+                          <p className="text-muted-foreground tabular mt-0.5 text-sm">
+                            {now ? "So far: " : ""}
+                            {formatMoney(moneyIn)} in, {formatMoney(moneyOut)} out
+                          </p>
+                        </div>
+                        <div className="flex gap-1.5">
+                          {(["pdf", "csv"] as const).map((kind) => (
+                            <Button key={kind} variant="outline" size="sm" disabled={busy !== null} onClick={() => void download(month, kind)}>
+                              {busy === `${month}.${kind}` ? <Loader2 className="animate-spin" /> : <Download />}
+                              {kind === "pdf" ? "PDF" : "Spreadsheet"}
+                              <span className="sr-only"> for {monthTitle(month)}</span>
+                            </Button>
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </Section>
+          ))}
+        </div>
+      )}
+    </Tab>
   );
 }

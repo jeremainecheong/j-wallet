@@ -1,11 +1,9 @@
 "use client";
 
 // Payments planned ahead: what leaves next, and a sheet to change, skip, pause or stop each.
-import { ArtIcon } from "@/components/art-icons";
-import { Loader2, Plus, RefreshCw } from "@/components/icons";
+import { Loader2, Pause, Plus } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Coin } from "@/components/brand/Coin";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -16,48 +14,46 @@ import { graphql } from "@/lib/graphql";
 import { formatMoney, parseMoney } from "@/lib/money";
 import { destination, leaving, nextDay, rhythm } from "@/lib/schedules";
 import { cn } from "@/lib/utils";
-import { AmountField, MoveError, ViewHeader } from "./parts";
+import { AmountField, DidNotLoad, MoveError, Nothing, Tab, ViewHeader } from "./parts";
 import { useWalletMove } from "./useWalletMove";
 
 type Props = { schedules: Schedule[] | null; failed: boolean; currency: string; onChanged: () => void; onNew: () => void };
 
 export function PlannedView({ schedules, failed, currency, onChanged, onNew }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
-  if (!schedules) {
-    if (!failed) return <Skeleton className="h-96 rounded-3xl" />;
-    return (
-      <div className="surface flex flex-col items-center gap-4 px-6 py-10 text-center" role="alert">
-        <p className="text-muted-foreground text-sm">Your planned payments did not load.</p>
-        <Button variant="outline" onClick={onChanged}>
-          <RefreshCw /> Try again
-        </Button>
-      </div>
-    );
-  }
+  if (!schedules) return failed ? <DidNotLoad what="Your planned payments" onRetry={onChanged} /> : <Skeleton className="h-96 rounded-[1.25rem]" />;
   const open = schedules.find(({ id }) => id === openId);
   const soon = leaving(schedules, currency);
+  // Next first. What is paused has no day to wait for.
+  const order = [...schedules].sort((a, b) => Number(a.paused) - Number(b.paused) || (a.nextOn ?? "~").localeCompare(b.nextOn ?? "~"));
   return (
-    <div className="space-y-7">
-      <div className="flex items-end justify-between gap-4 pr-1 big-text:flex-wrap">
-        <ViewHeader title="Planned" note={soon.amountMinor === "0" ? "Money that moves on a date you choose." : `${formatMoney(soon)} leaves in the next 30 days.`} />
-        {schedules.length > 0 && (
-          <Button onClick={onNew}>
-            <Plus /> New
-          </Button>
-        )}
-      </div>
+    <Tab
+      side={
+        <>
+          <ViewHeader title="Planned" note={soon.amountMinor === "0" ? "Money that moves on a date you choose." : `${formatMoney(soon)} leaves in the next 30 days.`} />
+          {schedules.length > 0 && (
+            <Button size="lg" className="mt-6" onClick={onNew}>
+              <Plus /> Plan a payment
+            </Button>
+          )}
+        </>
+      }
+    >
       {schedules.length === 0 ? (
-        <div className="flex flex-col items-center px-6 py-8 text-center">
-          <ArtIcon name="calendar" className="mb-3" />
-          <p className="font-medium">Nothing planned</p>
-          <p className="text-muted-foreground mt-1 max-w-xs text-sm text-pretty">Rent on the 1st, or an allowance every Friday. Set it once and it goes by itself.</p>
-          <Button className="mt-5" onClick={onNew}>
-            Plan a payment
-          </Button>
-        </div>
+        <Nothing
+          art="calendar"
+          title="Nothing planned"
+          action={
+            <Button size="lg" onClick={onNew}>
+              Plan a payment
+            </Button>
+          }
+        >
+          Rent on the 1st, or an allowance every Friday. Set it once and it goes by itself.
+        </Nothing>
       ) : (
-        <ul className="grid grid-cols-1 gap-3" data-testid="planned">
-          {schedules.map((schedule, i) => (
+        <ul className="divide-y border-y" data-testid="planned">
+          {order.map((schedule, i) => (
             <li key={schedule.id} className="stagger-in" style={{ "--i": i } as React.CSSProperties}>
               <PlannedRow schedule={schedule} onOpen={() => setOpenId(schedule.id)} />
             </li>
@@ -65,30 +61,44 @@ export function PlannedView({ schedules, failed, currency, onChanged, onNew }: P
         </ul>
       )}
       {open && <PlannedDialog key={open.id} schedule={open} onClose={() => setOpenId(null)} onChanged={onChanged} />}
-    </div>
+    </Tab>
   );
 }
 
+const OFTEN: Record<Schedule["every"], string> = { ONCE: "Once", WEEK: "Every week", FORTNIGHT: "Every two weeks", MONTH: "Every month" };
+
+// The day it leaves, as a leaf of a calendar, and what leaves then.
 export function PlannedRow({ schedule, onOpen }: { schedule: Schedule; onOpen: () => void }) {
-  const { amount, note, every, firstOn, nextOn, paused, missedWhy } = schedule;
+  const { amount, note, every, nextOn, paused, missedWhy } = schedule;
   const to = destination(schedule);
+  const when = nextOn ? nextDay(nextOn) : null;
+  const [year, month, day] = (nextOn ?? "").split("-").map(Number);
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 flex w-full items-center gap-3 p-4 text-left text-sm outline-none focus-visible:ring-[3px]"
+      className="pressable hover:bg-primary/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-4 rounded-2xl px-2.5 py-4 text-left outline-none focus-visible:ring-[3px]"
     >
-      <Coin name={to} finish={schedule.potId ? "pearl" : undefined} className="size-10" />
+      <span aria-hidden className={cn("bg-vault grid size-15 shrink-0 place-content-center rounded-[0.875rem] text-center leading-none", paused && "opacity-60")}>
+        {paused || !nextOn ? (
+          <Pause className="size-6" />
+        ) : (
+          <>
+            <span className="text-xs font-semibold">{new Date(year, month - 1, 1).toLocaleDateString("en-US", { month: "short" })}</span>
+            <span className="tabular mt-1 text-[1.5rem] font-semibold tracking-tight">{day}</span>
+          </>
+        )}
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-3 big-text:flex-col">
-          <span className="min-w-0 truncate font-medium">{note ?? to}</span>
+        <span className="flex items-baseline justify-between gap-3 text-[1.05rem] big-text:flex-col">
+          <span className="min-w-0 truncate font-semibold tracking-tight">{note ?? to}</span>
           <span className={cn("tabular shrink-0 font-semibold", paused && "text-muted-foreground")}>{formatMoney(amount)}</span>
         </span>
-        <span className="text-muted-foreground flex justify-between gap-3 big-text:flex-col">
-          <span className="min-w-0 truncate">{note ? `To ${to}` : rhythm(every, firstOn)}</span>
-          <span className="shrink-0">{paused ? "Paused" : nextOn && nextDay(nextOn)}</span>
+        <span className="text-muted-foreground mt-0.5 flex justify-between gap-3 text-sm big-text:flex-col">
+          <span className="min-w-0 truncate">{note ? `To ${to}` : OFTEN[every]}</span>
+          <span className="shrink-0">{paused ? "Paused" : when === "Today" || when === "Tomorrow" ? when : <>{note && OFTEN[every]}<span className="sr-only"> {when}</span></>}</span>
         </span>
-        {missedWhy && <span className="text-warning mt-1 block text-pretty">{missedWhy}</span>}
+        {missedWhy && <span className="text-warning mt-1 block text-sm text-pretty">{missedWhy}</span>}
       </span>
     </button>
   );
