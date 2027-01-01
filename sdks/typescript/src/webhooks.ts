@@ -12,7 +12,7 @@ export interface VerifyOptions {
 }
 
 /**
- * Checks that a webhook came from J-Wallet and returns its event.
+ * Checks that a webhook came from jwallet and returns its event.
  *
  * body must be the raw request body, exactly as it arrived: parsing and re-encoding the JSON breaks the signature.
  * header is the JWallet-Signature header. Pass several secrets while you move from one endpoint to another.
@@ -44,7 +44,7 @@ export function constructEvent(
   }
 }
 
-/** Signs a body as J-Wallet would, so you can test your webhook handler. */
+/** Signs a body as jwallet would, so you can test your webhook handler. */
 export function generateTestHeader(body: string | Uint8Array, secret: string, timestamp = Math.floor(Date.now() / 1000)): string {
   return `t=${timestamp},v1=${sign(body, secret, String(timestamp))}`;
 }
