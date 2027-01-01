@@ -257,7 +257,7 @@ added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
 | Without a copy, free-threaded Python 3.14t | 50,526 (38,586 to 51,077) | 5.5 / 14.4 ms | 230,110 (197,946 to 262,629) | 29.8 / 66.9 ms |
 
 **So about 10 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. With the second copy, the default, a payment counts only once
-both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-engine-in-made-up-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, but the newest payment is on one disk only. The two rows of 1 January were measured
+both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-ledger-engine-in-simulated-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, but the newest payment is on one disk only. The two rows of 1 January were measured
 in turns, about a day after the others, on the same kind of machine, which was some 10% faster that day. A machine's speed also
 changes by itself: three more rounds with the copy, an hour later, gave 45,796 to 47,655. We quote the lower ones. For the engine the 300 are connections that send one
 payment and wait for the answer; for the database they are 4 transactions of 75, without the network, which suits it better. The best the database ever did here, freshly
@@ -599,7 +599,7 @@ one customer at a time, and 134 instead of 160 payments a second with 32 at a ti
 `test/regions/run.sh lose REPORT.json` writes the times next to the report.
 
 Regions, cables and clocks broken at random, 27 times in four runs, with a judge over every answer: 3,187 confirmed, none lost, doubled or untrue
-([more](correctness.md#the-real-system-broken)).
+([more](correctness.md#the-real-system-while-we-break-it)).
 
 What it found, all fixed: a region that came back got its customers before it led again, and they waited half a second for each payment; a frozen copy of core kept others waiting for as long
 as it was frozen, now 5 seconds at most; in one run of losing Singapore Jakarta took the lead instead of Kuala Lumpur, and payments took 450 ms until the database

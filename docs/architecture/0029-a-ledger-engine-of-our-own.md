@@ -52,7 +52,7 @@ jwallet-engine simulate --seed 7 --story
 ```
 
 At the end [a judge](../../python/packages/jwallet_engine/src/jwallet_engine/simulator/judge.py) works the books out a second time, in the simplest way and from what the customers meant, and compares
-every answer anybody ever got. What it found, and whether it would notice mistakes, is in [Is the money ever wrong?](../correctness.md#the-engine-in-made-up-worlds)
+every answer anybody ever got. What it found, and whether it would notice mistakes, is in [Is the money ever wrong?](../correctness.md#the-ledger-engine-in-simulated-worlds)
 
 ## What it costs, and what it does not do
 

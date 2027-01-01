@@ -56,7 +56,7 @@ each other's trips. Six database servers, the load and core shared four processo
 
 `make regions` builds all of it on one computer. A region is a few containers with a network of their own, and what they send to another region is held
 back for as long as the real trip takes ([`cable.py`](../../test/regions/cable.py)). `make regions-drill` takes regions away while customers pay, and
-`make regions-torture` breaks regions, cables and clocks at random while [the judge](../correctness.md#the-real-system-broken) checks every answer.
+`make regions-torture` breaks regions, cables and clocks at random while [the judge](../correctness.md#the-real-system-while-we-break-it) checks every answer.
 Results: [scorecard](../scorecard.md#losing-a-whole-region).
 
 **The distances and the disasters are simulated.** One machine shows that the design is right and how long the database needs to notice. It does not

@@ -1,6 +1,6 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/landmark-dark.svg"><img src="../images/icons/landmark-light.svg" width="26" alt=""></picture> Where it runs
 
-The same containers run in four places. Nothing in the code knows which one it is in.
+The same containers run in four places, and the code is the same in all of them.
 
 | | Oracle Cloud | AWS | Kubernetes, several copies | Your computer |
 | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ The same containers run in four places. Nothing in the code knows which one it i
 
 ## Which part runs where
 
-The live demo is released by hand and is now a little behind the code, at [pull request 227](https://github.com/jeremainecheong/j-wallet/pull/227). "Next release" means that it is
+We release the live demo by hand, and it is currently a few releases behind the code, at [pull request 227](https://github.com/jeremainecheong/j-wallet/pull/227). "Next release" means that it is
 in the code and in `make demo`, and not on the live demo yet.
 
 | Part | Live demo | Your computer | Kubernetes |
