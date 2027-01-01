@@ -21,3 +21,20 @@ Playwright). Both write into `tex/`. The drawn textures and every frame are kept
 The photographs in `public/art/photos`, the objects in `public/art/objects` and the demo shop's items in `ruby/demo/photos` are
 generated pictures, not photographs of real people or shops. What is on the phone, the till and the sign in them is ours, laid in
 afterwards, and every item stands on the same ground, `--shelf`.
+
+## Objects
+
+`objects.py` models the rubber stamp, the paper bag and the door sign (`public/art/objects`), `demos.py` the four objects of the
+demo with their moving parts (`public/art/demo`), and `foot.py` the leather at the end of every public page. All three are made
+from the same few tools in `kit.py` and lit the same way.
+
+    papers.mjs                                       # first: what is on the reader's screen and the receipts, into tex/
+    demos.py pay reader out.png 760 40               # part by part: pay reader|paid|card, rush spike|slip, cheat book|lock, move shop
+    cut.py                                           # trims a part, lets its shadow run out, and prints where it stands, in per cent
+    surface.py                                       # which way every point of the leather faces, for the light that follows the pointer
+    pack.py                                          # packs that and the depth into the small pictures the browser reads
+
+`clear.py` takes one thing off a plain table top in a photograph.
+
+Whatever carries the logo or the headline face has to be made again when either changes: `foot`, `paper-bag`, `sign-open`,
+`sign-closed`, `pay-card`, `pay-reader`, `pay-paid`, `rush-spike`, `rush-slip`, and the card and the wallet in `scene.py`.
