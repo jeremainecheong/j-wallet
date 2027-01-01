@@ -67,7 +67,8 @@ def core() -> core_mod.Core:
     return core_mod.Core(TARGET)
 
 
-@pytest.fixture(scope="session")
+# Made anew for each test: some of them restart the database.
+@pytest.fixture
 def db():
     if not DB_URL:
         pytest.skip("set LOADGEN_DATABASE_URL or ADMIN_DATABASE_URL to check the ledger")
@@ -84,9 +85,10 @@ def actor() -> str:
 def ledger_still_counts(request):
     """Whatever a test did, the whole ledger must still balance afterwards."""
     yield
-    if "db" in request.fixturenames:
-        conn = request.getfixturevalue("db")
-        assert verify.ledger_problems(conn) == []
+    if DB_URL and "db" in request.fixturenames:
+        # Not the test's own connection: that one is closed by now, or died with the database.
+        with verify.connect(DB_URL) as conn:
+            assert verify.ledger_problems(conn) == []
 
 
 def funded_wallets(core: core_mod.Core, actor: str, count: int, amount_minor: int) -> list[str]:

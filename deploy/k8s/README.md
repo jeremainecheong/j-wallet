@@ -25,6 +25,7 @@ deploy/k8s/
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s
   overlays/k3s-autoscale/  k3s with components/autoscale
   overlays/k3s-canary/     k3s with gradual releases and the offline Stripe fake, for test/recovery/canary_drill.sh
+  overlays/k3s-everything/ k3s-canary with components/autoscale, fraud-watch and lake too, for test/recovery/everything_drill.sh
   overlays/k3s-aws/        the EC2 demo box, on top of overlays/k3s (owned by deploy/aws)
   overlays/public/         that box on the internet: HTTPS, one host name, internal pages left out
   overlays/*-fake/         k3s-aws and public with the offline Stripe fake

@@ -8,6 +8,11 @@ distributor:
     otlp:
       protocols:
         http: { endpoint: 0.0.0.0:4318 }
+# Traces over this are thrown away. Otherwise a storm of them fills the memory, and then all are lost.
+# A customer's request is 2 to 3 KB, so this is some 400 of them a second.
+overrides:
+  defaults:
+    ingestion: { rate_limit_bytes: 1000000, burst_size_bytes: 4000000 }
 # Find a payment seconds after it happened, not a minute.
 query_frontend:
   query_end_cutoff: 3s

@@ -6,6 +6,8 @@
 # differ by a cent. test/reports/drill.sh breaks things meanwhile.
 #
 #   ruby judge.rb SECONDS
+#
+#   PATIENCE   how long a client asks again before it gives up, in seconds (10)
 
 $LOAD_PATH.unshift(File.expand_path("../../ruby/core/lib", __dir__))
 require "jwallet/core"
@@ -34,11 +36,11 @@ end
 
 # What a client does when the server was busy or gone: the same request again, with the same key.
 again = lambda do |&block|
-  tries = 0
+  until_when = now.call + Float(ENV.fetch("PATIENCE", "10"))
   begin
     block.call
   rescue Jwallet::Shared::Db::RetriesExhausted, Sequel::DatabaseError
-    raise if (tries += 1) > 20
+    raise if now.call > until_when
 
     sleep 0.2
     retry
@@ -70,7 +72,7 @@ from_clickhouse = lambda do |shop, &block|
   patience = now.call + 90
   loop do
     heard.clear
-    copy = whole.call(shop)
+    copy = again.call { whole.call(shop) }
     break block.call(copy) || true if heard.pop == "clickhouse"
     break false if now.call > patience
 
@@ -112,7 +114,7 @@ readers = Array.new(READERS) do
       shop = shops.sample
       sure = seen.call(shop, :sure)
       began = now.call
-      found = whole.call(shop)[:totals]
+      found = again.call { whole.call(shop) }[:totals]
       times << (now.call - began)
       asked = seen.call(shop, :asked)
       %i[orders sales refunds].each do |name|
@@ -134,7 +136,7 @@ sources = Array.new(heard.size) { heard.pop }.tally
 settled = shops.all? do |shop|
   from_clickhouse.call(shop) do |copy|
     Reports::Analytics.client = nil
-    ledger = whole.call(shop)
+    ledger = again.call { whole.call(shop) }
     Reports::Analytics.use_clickhouse
     problems << "in the end ClickHouse says #{copy[:totals]}, the ledger #{ledger[:totals]}" unless copy == ledger
     true

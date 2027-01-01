@@ -655,6 +655,31 @@ What it does not see: a fault smaller than one point of the calls, or in somethi
 | Twice what the machine can do (300 a second), for 10 seconds; 20 seconds in the run before | Nobody was refused, and everybody waited up to 20 seconds, also after it ended | Everybody has an answer within 0.9 seconds. About half are told to try again, and normal speed is back 5 to 10 seconds after |
 | One shop with 80% of all sales | not measured | No effect: 99% within 61 ms |
 
+### Everything at once
+
+Every part above that fits one machine, on at the same time on a small Kubernetes cluster (`overlays/k3s-everything`: 4 virtual processors, 16 GB): the mesh, Vault's
+expiring logins, gradual releases, KEDA, ClickHouse, Flink, the data lake, the sealed log and the dashboards. First on a new database, from a release to the last check.
+
+| what was done | what happened |
+|---|---|
+| `test/recovery/canary_drill.sh` with a core that refuses 1 in 4 good payments, 30 requests a second | Stopped by itself 1 min 48 s after its first 5% of the calls. 0 of 2,123 confirmed money moves lost. At that pace the machine had more than it can do with everything on: 1,836 of 7,160 first tries, all of them pages, were told to come back, and 5 had not been served after 2 minutes |
+| The same with a good version, 20 requests a second | Live for everybody after 26 minutes. 29,653 requests: 883 had to be sent again (pages turned away while the lake loaded), all were answered. **0 of 8,954** confirmed money moves lost |
+| `make everything-drill`, 15 requests a second: 19 parts killed without warning, one every 25 seconds. Core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the lake and its storage, Flink, Temporal and its database, Vault, everything that watches, a proxy and the mesh itself, KEDA and Argo, the workers, CockroachDB; then core's logins were cut off and a changefeed cancelled | 7,810 requests in each of two runs: 97.6% and 96.1% worked the first time, **all were answered**, and 0 of 2,329 confirmed money moves were lost. Everything came back by itself |
+| The same again, one part every 15 seconds and 10 requests a second, while four shops sell and read their reports | 3,066 requests, 97% the first time, all answered, 0 of 924 confirmed money moves lost. 1,013 reports during 1,545 sales had every confirmed sale and no other, 12 of them from the ledger while ClickHouse was gone |
+| `make mesh-drill` right after | 2,226 connections tried, every one let in or refused as the rules say. Nothing readable on the wire |
+| The books afterwards | Every journal and the sum of all of them zero, every balance what its lines add up to, nothing unexplained on its way, every journal sealed, and the lake the same as the database in all 260,299 rows |
+
+Cells and regions need databases of their own, so they ran on the same kind of machine after it, one at a time, never together with the rest:
+
+| what was done | what happened |
+|---|---|
+| `make cells-break`, three times | Every one of some 1,520 payments in each run right in the books. Customers of the other cells: 850 of 850 at the first try in two runs. In the other, 4 of 850 were told to try again just after a frozen cell woke up |
+| `make cells-busy` | Two shops left the busy cell by themselves, closed for 0.8 and 0.9 s. Books right |
+| `make regions-drill` | 1,178 of 1,178 confirmed and in the books exactly once in all five disasters. Nobody was confirmed for 3.4 s without Singapore, 4.4 s when it was cut off, 35.5 s with two regions gone, and 0.3 s without one of the others |
+
+**Found here, now fixed.** With the mesh on, Prometheus was not let through to Argo Rollouts, so two alarms went off on a healthy cluster. Tempo did not know its memory limit and was
+killed when it wrote a block under load. The queue drill could not make its shops since logins come from Vault. On a new database, refunds of different payments waited for each other, and 53 of them had to be asked for again. In three more rounds with the fix none did.
+
 ### The highest load it takes
 
 Everyday traffic, three requests in ten a payment or transfer, at one pace after another. `make ramp`

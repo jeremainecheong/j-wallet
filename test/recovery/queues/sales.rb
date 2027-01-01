@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Runs inside a pod of a webhook worker, for test/recovery/queue_drill.sh.
+# Runs inside core's pod, for test/recovery/queue_drill.sh.
 #   sales.rb open SHOPS URL   shops that want webhooks at URL; the last of them never answers
 #   sales.rb sell SECONDS PER_SECOND [SHOP]   their sales, as the events a payment writes
 #   sales.rb left             how many of their webhooks are in each state

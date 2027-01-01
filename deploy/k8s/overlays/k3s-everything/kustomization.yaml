@@ -1,0 +1,21 @@
+# Every component that fits one machine, all at once: gradual releases, workers that follow their queues, Flink
+# and the data lake, on top of the mesh, Vault, ClickHouse and the dashboards that k3s has anyway.
+# For checking that they get on with each other; nobody needs all of it. Wants a machine with 16 GB: it holds about
+# 9 GB at rest, and a load of the lake or a release comes on top. Broken on purpose by test/recovery/everything_drill.sh.
+# Once per cluster, first: scripts/install-keda.sh and scripts/install-argo-rollouts.sh. Then release.sh.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../k3s-canary
+
+components:
+  - ../../components/autoscale
+  - ../../components/fraud-watch
+  - ../../components/lake
+
+configMapGenerator:
+  - name: prometheus-config
+    namespace: jwallet
+    behavior: merge
+    files: [scrape-keda.yml]

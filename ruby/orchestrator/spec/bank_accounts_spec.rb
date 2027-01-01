@@ -98,13 +98,15 @@ RSpec.describe Jwallet::Orchestrator::Banks do
       attempt = v1::CardAttemptToRun.new(attempt_id: "a-1", kind: "topup", capture_method: "automatic",
                                          amount: v1::Money.new(amount_minor: 5_000, currency: "USD"),
                                          stripe_payment_method_id: "pm_bank", stripe_customer_id: "cus_1",
-                                         payment_type: "us_bank_account", created_at: "2026-12-29T00:00:00Z")
+                                         payment_type: "us_bank_account", recurring: "RENEWAL",
+                                         created_at: "2026-12-29T00:00:00Z")
       answer = v1::RunBankTopupSweepResponse.new(attempts: [attempt], collected: 2)
       Jwallet::Orchestrator::Banks.stub = instance_double(v1::BankTopupsService::Stub, run_bank_topup_sweep: answer)
 
       expect(described_class.new(client:).execute({})).to eq("started" => 1, "collected" => 2)
       expect(client).to have_received(:start_workflow).with(
-        "PaymentWorkflow", hash_including("attempt_id" => "a-1", "payment_type" => "us_bank_account", "amount_minor" => 5_000),
+        "PaymentWorkflow", hash_including("attempt_id" => "a-1", "payment_type" => "us_bank_account", "amount_minor" => 5_000,
+                                          "recurring" => "RENEWAL"),
         hash_including(id: "card-payment-a-1")
       )
     end

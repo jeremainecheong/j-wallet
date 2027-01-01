@@ -46,8 +46,8 @@ def enqueue(admin, start, end) -> str:
 
 def test_unknown_stripe_charge_becomes_one_open_exception(admin, pool, stripe_stub):
     now = datetime.now(UTC)
-    # Fresh window far in the past so other tests' rows and cursors do not interfere.
-    start = datetime(2020, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
+    # Fresh window far in the past so other tests' rows and cursors do not interfere. Each test has years of its own.
+    start = datetime(2019, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
     end = start + timedelta(days=1)
     created = int((start + timedelta(hours=2)).timestamp())
     pi = f"pi_{uuid.uuid4().hex[:12]}"
@@ -141,7 +141,7 @@ def test_a_transaction_stripe_lists_late_is_still_mirrored(admin, pool, stripe_s
 
 def test_captured_wallet_topup_matches_its_stripe_charge(admin, pool, stripe_stub):
     now = datetime.now(UTC)
-    start = datetime(2021, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
+    start = datetime(2022, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
     end = start + timedelta(days=1)
     at = start + timedelta(hours=3)
     pi = f"pi_{uuid.uuid4().hex[:12]}"
@@ -183,7 +183,7 @@ def test_captured_wallet_topup_matches_its_stripe_charge(admin, pool, stripe_stu
 
 def test_paid_plan_invoice_matches_its_stripe_charge(admin, pool, stripe_stub):
     now = datetime.now(UTC)
-    start = datetime(2018, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
+    start = datetime(2016, 1, 1, tzinfo=UTC) + timedelta(days=uuid.uuid4().int % 1000)
     end = start + timedelta(days=1)
     at = start + timedelta(hours=3)
     pi = f"pi_{uuid.uuid4().hex[:12]}"
