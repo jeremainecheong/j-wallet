@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowLeft, RefreshCw, X } from "@/components/icons";
@@ -18,6 +17,7 @@ import {
   type DemoInboxVariables,
 } from "@/graphql/emails";
 import { graphql } from "@/lib/graphql";
+import { useColours } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { frameHtml } from "./frameHtml";
 import { useInboxUrl } from "./useInboxUrl";
@@ -262,7 +262,7 @@ function Reader({ id, onBack }: { id: string; onBack: () => void }) {
 // The email in a frame of its own, as tall as its content. The sandbox runs
 // no scripts; links open in a new tab.
 function EmailBody({ email }: { email: DemoEmail }) {
-  const { resolvedTheme } = useTheme();
+  const dark = useColours() === "dark";
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(640);
 
@@ -287,7 +287,7 @@ function EmailBody({ email }: { email: DemoEmail }) {
       ref={frame}
       title={`Email: ${email.subject}`}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={frameHtml(email.html, resolvedTheme === "dark")}
+      srcDoc={frameHtml(email.html, dark)}
       className="block w-full"
       style={{ height }}
     />

@@ -11,7 +11,7 @@ import { StampPhone } from "@/components/home/StampPhone";
 import { Steps } from "@/components/home/Steps";
 import { Page } from "@/components/motion/Page";
 import { Actions } from "@/components/site/Actions";
-import { AlwaysLight } from "@/components/shell/ThemeProvider";
+import { AlwaysLight } from "@/components/shell/Theme";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { shared } from "@/lib/share";

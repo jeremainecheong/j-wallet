@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { AlwaysLight } from "@/components/shell/ThemeProvider";
+import { AlwaysLight } from "@/components/shell/Theme";
 import { cn } from "@/lib/utils";
 import { PAGE } from "./page";
 

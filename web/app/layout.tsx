@@ -5,8 +5,8 @@ import localFont from "next/font/local";
 import { Lost } from "@/components/app/Lost";
 import { DemoDock } from "@/components/demo/DemoDock";
 import { Pointer } from "@/components/motion/Pointer";
-import { ThemeProvider } from "@/components/shell/ThemeProvider";
 import { SkipLink } from "@/components/shell/SkipLink";
+import { Theme } from "@/components/shell/Theme";
 import { Toaster } from "@/components/ui/sonner";
 import { demoEnabled } from "@/lib/demo/config";
 import "./globals.css";
@@ -44,19 +44,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body className="min-h-dvh font-sans">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <SkipLink />
-          {demoEnabled && (
-            <Suspense>
-              <DemoDock />
-            </Suspense>
-          )}
-          {children}
-          <Pointer />
-          <Lost />
-          {/* At the top: on a phone the bottom edge holds the tab bar, the Pay button and every sheet's own message. */}
-          <Toaster className="toaster print:hidden" closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
-        </ThemeProvider>
+        <Theme />
+        <SkipLink />
+        {demoEnabled && (
+          <Suspense>
+            <DemoDock />
+          </Suspense>
+        )}
+        {children}
+        <Pointer />
+        <Lost />
+        {/* At the top: on a phone the bottom edge holds the tab bar, the Pay button and every sheet's own message. */}
+        <Toaster className="toaster print:hidden" closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
       </body>
     </html>
   );
