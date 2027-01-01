@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { NewDiscountDialog, StopDiscountDialog } from "@/components/discounts/forms";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -13,6 +14,7 @@ import { discountState, offText, rulesText, STATE_LABEL, totals, type Discount }
 import { restMoney } from "@/lib/merchant/format";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Discounts" };
 
@@ -29,7 +31,7 @@ export default function DiscountsPage() {
         }
       />
       <SwitchedOff feature="discounts" />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Discounts()}</WithMerchant>
       </Suspense>
     </>
@@ -42,8 +44,8 @@ async function Discounts() {
   if (data.length === 0) {
     return (
       <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4" />
-        <h2 className="font-display text-2xl">Fill a slow Tuesday</h2>
+        <ArtIcon name="receipt" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[1.06]">Fill a slow Tuesday</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Make a code, say what it takes off, and put it on a flyer or a post. You see what it sold and what it cost you.
         </p>
@@ -54,7 +56,7 @@ async function Discounts() {
   return (
     <>
       <Results discounts={data} />
-      <ul className="surface rise-in divide-y overflow-hidden" style={{ "--i": 1 } as React.CSSProperties} aria-label="Codes">
+      <ul className="rise-in divide-y border-y" style={{ "--i": 1 } as React.CSSProperties} aria-label="Codes">
         {data.map((discount) => (
           <Row key={discount.id} discount={discount} manage={manage} />
         ))}
@@ -67,13 +69,13 @@ function Results({ discounts }: { discounts: Discount[] }) {
   const { uses, sales, given } = totals(discounts);
   const { currency } = discounts[0];
   return (
-    <section aria-label="Sold with codes" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-      <h2 className="text-vault-muted text-sm">Sold with codes</h2>
-      <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">{restMoney(sales, currency)}</p>
-      <p className="text-vault-muted mt-3 text-sm">
-        {uses === 0 ? "Nobody has paid with a code yet." : `${uses.toLocaleString("en-US")} ${uses === 1 ? "order" : "orders"}, ${restMoney(given, currency)} taken off. Before fees and refunds.`}
-      </p>
-    </section>
+    <Stage aria-label="Sold with codes" className="p-6 md:p-8">
+      <Headline
+        label="Sold with codes"
+        value={restMoney(sales, currency)}
+        note={uses === 0 ? "Nobody has paid with a code yet." : `${uses.toLocaleString("en-US")} ${uses === 1 ? "order" : "orders"}, ${restMoney(given, currency)} taken off. Before fees and refunds.`}
+      />
+    </Stage>
   );
 }
 
@@ -81,14 +83,16 @@ function Row({ discount, manage }: { discount: Discount; manage: boolean }) {
   const state = discountState(discount);
   const used = discount.max_uses ? `${discount.uses} of ${discount.max_uses.toLocaleString("en-US")} used` : `${discount.uses} used`;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4 md:px-6" data-testid={`discount-${discount.code}`}>
+    <li className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5" data-testid={`discount-${discount.code}`}>
+      {/* The code as it stands on the flyer. */}
+      <p className={cn("ticket font-display w-full px-7 py-5 text-center text-[1.35rem] leading-tight tracking-[0.02em] break-all sm:w-60", state === "ended" ? "bg-muted text-muted-foreground" : "bg-[#f7e8ae] text-[#161a17]")}>{discount.code}</p>
       <div className="min-w-0 flex-1 basis-52">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-          <span className="break-all">{discount.code}</span>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[1.05rem] font-semibold tracking-tight">
+          {offText(discount)}
           <StatusBadge status={state} label={STATE_LABEL[state]} />
         </p>
-        <p className="text-muted-foreground mt-1 text-sm text-pretty">
-          {offText(discount)}. {rulesText(discount)}{" "}
+        <p className="text-muted-foreground mt-1 text-pretty">
+          {rulesText(discount)}{" "}
           {state !== "ended" && discount.expires_at && (
             <>
               Until <Time at={discount.expires_at} day />.
@@ -96,8 +100,8 @@ function Row({ discount, manage }: { discount: Discount; manage: boolean }) {
           )}
         </p>
       </div>
-      <div className="text-sm md:text-right">
-        <p className="tabular font-semibold">{restMoney(discount.sales.amount_minor, discount.currency)}</p>
+      <div className="md:text-right">
+        <p className="tabular text-[1.05rem] font-semibold tracking-tight">{restMoney(discount.sales.amount_minor, discount.currency)}</p>
         <p className="text-muted-foreground tabular">{used}</p>
       </div>
       {manage && state !== "ended" && <StopDiscountDialog discount={discount} />}

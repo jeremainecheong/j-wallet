@@ -64,7 +64,7 @@ async function Sales(merchantId: string, searchParams: SearchParams) {
   }
   return (
     <>
-      <div className="sheet">
+      <div>
         <Records
           what="Sold"
           whenLabel="Paid"

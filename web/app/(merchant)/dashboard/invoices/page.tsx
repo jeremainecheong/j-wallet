@@ -112,7 +112,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         {page.data.length === 0 ? (
           <Empty kind={kind} narrowed={narrowed} />
         ) : (
-          <div className="sheet">
+          <div>
             <Records
               what="Customer"
               whenLabel={kind === "quote" ? "Open" : "Due"}

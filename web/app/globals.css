@@ -270,14 +270,10 @@ body:has([data-dock]) {
   }
 }
 
-/* A table that lies open on the page: lines and no card, its first and last columns in line with what is above it. */
-@utility sheet {
-  & :is(th, td):first-child {
-    padding-left: 0.25rem;
-  }
-  & :is(th, td):last-child {
-    padding-right: 0.25rem;
-  }
+/* A paper ticket: a half circle is punched out of each short side. */
+@utility ticket {
+  border-radius: 0.875rem;
+  mask: radial-gradient(circle 0.55rem at 0 50%, #0000 97%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 0.55rem at 100% 50%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
 }
 
 @utility pressable {
@@ -1103,6 +1099,20 @@ body:has(.poster) {
 @keyframes bar-grow {
   from {
     transform: scaleX(0);
+  }
+}
+
+/* A bar of a chart stands up from its foot, one after the other (--i). */
+@utility bar-up {
+  transform-origin: bottom;
+  animation: bar-up 0.7s calc(var(--i, 0) * 60ms) var(--ease-out-expo) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes bar-up {
+  from {
+    transform: scaleY(0);
   }
 }
 

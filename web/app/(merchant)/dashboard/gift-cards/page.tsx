@@ -6,6 +6,7 @@ import { SellSwitch } from "@/components/gifts/SellSwitch";
 import { ChevronRight } from "@/components/icons";
 import { ShareLink } from "@/components/links/ShareLink";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -24,7 +25,7 @@ export default function GiftCardsPage() {
     <>
       <PageHeader title="Gift cards" description="Every one brings somebody new to your shop, already paid for." />
       <SwitchedOff feature="gift_cards" />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
       </Suspense>
     </>
@@ -39,24 +40,23 @@ async function Content() {
   if (!report.enabled && report.sold === 0) return <Start shop={name} manage={manage} />;
   const url = report.enabled && report.code ? `${await siteOrigin()}/gift/${report.code}` : null;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="min-w-0 space-y-6">
-        <Results report={report} />
+    <>
+      <Results report={report} shop={name} />
+      <div className="grid items-start gap-x-18 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
         {report.cards.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="px-1 font-medium">Sold</h2>
-            <ul className="surface divide-y overflow-hidden" aria-label="Gift cards sold">
+          <section className="min-w-0">
+            <h2 className="pb-4 text-[1.15rem] font-semibold tracking-tight">Sold</h2>
+            <ul className="divide-y border-y" aria-label="Gift cards sold">
               {report.cards.map((card) => (
                 <Row key={card.order_id} card={card} currency={report.currency} />
               ))}
             </ul>
-            {report.sold > report.cards.length && <p className="text-muted-foreground px-1 text-sm">The {report.cards.length} newest are shown.</p>}
+            {report.sold > report.cards.length && <p className="text-muted-foreground mt-3 text-sm">The {report.cards.length} newest are shown.</p>}
           </section>
         )}
-      </div>
-      <section aria-label="Your gift page" className="surface space-y-5 p-6">
+      <section aria-label="Your gift page" className="space-y-5 max-lg:row-start-1 lg:col-start-2">
         <div>
-          <h2 className="font-medium">{url ? "Where people buy them" : "Not on sale"}</h2>
+          <h2 className="text-[1.15rem] font-semibold tracking-tight">{url ? "Where people buy them" : "Not on sale"}</h2>
           <p className="text-muted-foreground mt-1 text-sm text-pretty">
             {url ? "Put the code by the counter and the link in your profile." : "Cards you have sold go on working. Start again and your page is back at the same address."}
           </p>
@@ -64,17 +64,18 @@ async function Content() {
         {url && <ShareLink url={url} title={`Gift cards for ${name}`} />}
         {manage && <SellSwitch enabled={report.enabled} />}
       </section>
-    </div>
+      </div>
+    </>
   );
 }
 
 function Start({ shop, manage }: { shop: string; manage: boolean }) {
   return (
-    <div className="surface rise-in grid items-center gap-8 p-6 md:grid-cols-2 md:p-10">
+    <div className="rise-in grid items-center gap-x-18 gap-y-10 pt-4 md:grid-cols-2">
       <GiftFace shop={shop} amount="$50.00" toName="Ana" message="Happy birthday! Treat yourself." fromName="Theo" />
       <div>
-        <h2 className="font-display text-2xl text-balance">Let your regulars bring somebody</h2>
-        <ul className="text-muted-foreground mt-3 list-disc space-y-2 pl-5 text-pretty">
+        <h2 className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">Let your regulars bring somebody</h2>
+        <ul className="mt-6 divide-y border-y text-pretty *:py-3.5">
           <li>You get a page that sells them, and a poster for the counter. Buyers need no account.</li>
           <li>They work at your checkout, on your payment links and at the till, with nothing to set up.</li>
           <li>We hold the money and add it to your balance as it is spent. You pay the usual fee once, when a card is sold.</li>
@@ -85,17 +86,21 @@ function Start({ shop, manage }: { shop: string; manage: boolean }) {
   );
 }
 
-function Results({ report: { sold, taken, unspent, currency } }: { report: GiftCardsReport }) {
+// What came in, and the card people buy.
+function Results({ report: { sold, taken, unspent, currency }, shop }: { report: GiftCardsReport; shop: string }) {
   return (
-    <section aria-label="Gift card results" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-      <h2 className="text-vault-muted text-sm">Paid for gift cards</h2>
-      <p className="tabular big-text:text-[12vw] mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{restMoney(taken.amount_minor, currency)}</p>
-      <p className="text-vault-muted mt-3 max-w-md text-sm text-pretty">
-        {sold === 0
-          ? "Nobody has bought one yet. Show the code where people wait."
-          : `${sold.toLocaleString("en-US")} sold. ${restMoney(unspent.amount_minor, currency)} is still on them, and it reaches your balance as it is spent.`}
-      </p>
-    </section>
+    <Stage aria-label="Gift card results" className="grid items-center gap-x-10 gap-y-8 p-6 md:grid-cols-[minmax(0,1fr)_20rem] md:p-8 md:pr-10">
+      <Headline
+        label="Paid for gift cards"
+        value={restMoney(taken.amount_minor, currency)}
+        note={
+          sold === 0
+            ? "Nobody has bought one yet. Show the code where people wait."
+            : `${sold.toLocaleString("en-US")} sold. ${restMoney(unspent.amount_minor, currency)} is still on them, and it reaches your balance as it is spent.`
+        }
+      />
+      <GiftFace shop={shop} amount={restMoney(5_000, currency)} className="max-md:max-w-72" />
+    </Stage>
   );
 }
 
@@ -103,7 +108,7 @@ function Row({ card, currency }: { card: SoldCard; currency: string }) {
   const { status, label, text } = standing(card, currency);
   return (
     <li>
-      <Link href={`/dashboard/orders/${card.order_id}`} className="hover:bg-muted/50 focus-visible:ring-ring/50 flex items-center gap-4 px-5 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset md:px-6" data-testid="sold-gift-card">
+      <Link href={`/dashboard/orders/${card.order_id}`} className="hover:bg-accent/40 focus-visible:ring-ring/50 flex items-center gap-4 px-0.5 py-4 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset" data-testid="sold-gift-card">
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
             <span>

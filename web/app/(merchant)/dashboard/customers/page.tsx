@@ -72,8 +72,8 @@ async function Customers(searchParams: SearchParams) {
           <Counting />
         </>
       )}
+      <FirstTimers page={page} />
       <CustomersPanel page={page} />
-      <FirstTimers visits={page.first_visits} />
       <section aria-label="Customers" className="rise-in space-y-4" style={{ "--i": 2 } as React.CSSProperties}>
         <CustomerFilters key={view.group ?? "all"} view={view} groups={page.groups} contacts={page.contacts} />
         {view.group && (
@@ -91,7 +91,7 @@ async function Customers(searchParams: SearchParams) {
         ) : (
           <div className="flex flex-col items-center px-6 py-12 text-center">
             <ArtIcon name="card" className="mb-3" />
-            <p className="font-medium">{view.q ? "No customers match" : "Nobody here at the moment"}</p>
+            <p className="text-xl font-semibold tracking-tight">{view.q ? "No customers match" : "Nobody here at the moment"}</p>
             <p className="text-muted-foreground mt-1 max-w-sm text-sm text-pretty">
               {view.q && page.contacts ? "Names and emails can only be found for customers who share them with you." : "People move between groups as they come and go."}
             </p>
@@ -129,7 +129,7 @@ async function Customers(searchParams: SearchParams) {
 
 function Counting() {
   return (
-    <p role="status" className="bg-primary/5 rounded-2xl px-5 py-4 text-sm">
+    <p role="status" className="bg-accent rounded-[0.875rem] px-5 py-4 text-sm">
       We are still going through your older sales. The numbers here grow by themselves until that is done.
     </p>
   );
@@ -138,8 +138,8 @@ function Counting() {
 function NoneYet() {
   return (
     <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name="wallet" className="mb-4" />
-      <h2 className="font-display text-2xl">Your customers show up here</h2>
+      <ArtIcon name="wallet" className="mb-5 size-40" />
+      <h2 className="font-display text-[2.1rem] leading-[1.06]">Your customers show up here</h2>
       <p className="text-muted-foreground mt-2 max-w-md text-pretty">
         Anyone who pays you while signed in to jwallet is counted: how often they come, what they spend and when you last saw them. People who pay by card without an account are not.
       </p>
@@ -150,7 +150,7 @@ function NoneYet() {
 function CustomersSkeleton() {
   return (
     <div className="space-y-8" aria-busy="true" aria-label="Loading customers">
-      <Skeleton className="h-[30rem] rounded-[2rem] sm:h-[25rem]" />
+      <Skeleton className="h-[40rem] rounded-[1.75rem] sm:h-[28rem]" />
       <Skeleton className="h-96 rounded-3xl" />
     </div>
   );

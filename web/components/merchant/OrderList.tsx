@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { Search } from "@/components/icons";
+import { FILTER } from "./filter";
 import { Records } from "./Records";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
                 setTab(id);
                 setLimit(STEP);
               }}
-              className="pressable text-muted-foreground hover:bg-accent/60 hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-[10px] px-3.5 text-sm font-medium outline-none focus-visible:ring-[3px]"
+              className={FILTER}
             >
               {label}
               <span className="tabular opacity-80">{found.filter((order) => inTab(order, id)).length}</span>
@@ -77,7 +78,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
           </Button>
         </div>
       ) : (
-        <div className="sheet">
+        <div>
           <Records
             what="Order"
             rows={shown.slice(0, limit).map((order) => {

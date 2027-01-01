@@ -123,29 +123,29 @@ function Totals({ journal, name, accounts, program }: { journal: Journal; name: 
       <Table data-testid="books">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-6">What</TableHead>
+            <TableHead>What</TableHead>
             <TableHead className="max-md:hidden">{program === "xero" ? "Account code" : "Account"}</TableHead>
             <TableHead className="text-right">Debit</TableHead>
-            <TableHead className="pr-6 text-right">Credit</TableHead>
+            <TableHead className="text-right">Credit</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map(({ label, account, amount }) => (
             <TableRow key={label}>
-              <TableCell className="py-3.5 pl-6 font-medium whitespace-normal">
+              <TableCell className="py-3.5 font-medium whitespace-normal">
                 {label}
                 <span className="text-muted-foreground block text-xs font-normal md:hidden">{account || "No account yet"}</span>
               </TableCell>
               <TableCell className={cn("text-muted-foreground max-md:hidden", !account && "italic")}>{account || "Not chosen yet"}</TableCell>
               <TableCell className="tabular text-right">{money(amount)}</TableCell>
-              <TableCell className="tabular pr-6 text-right">{money(-amount)}</TableCell>
+              <TableCell className="tabular text-right">{money(-amount)}</TableCell>
             </TableRow>
           ))}
           <TableRow className="font-semibold">
-            <TableCell className="py-3.5 pl-6">Total</TableCell>
+            <TableCell className="py-3.5">Total</TableCell>
             <TableCell className="max-md:hidden" />
             <TableCell className="tabular text-right">{money(all)}</TableCell>
-            <TableCell className="tabular pr-6 text-right">{money(all)}</TableCell>
+            <TableCell className="tabular text-right">{money(all)}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

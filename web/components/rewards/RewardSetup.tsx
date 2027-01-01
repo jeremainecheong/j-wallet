@@ -17,9 +17,13 @@ import { asBuyersSee, type Program, type Terms } from "@/lib/merchant/rewards";
 import { parseMoney } from "@/lib/money";
 import { mostReward, offerText, ordinal, percentText, roundCost } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
+import { shopColours } from "./ShopPanel";
 import { StampCard } from "./StampCard";
 
 type Shared = { shop: string; rates: Rates; usual: number; canManage: boolean };
+
+const TITLE = "font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]";
+const BESIDE = "grid grid-cols-1 gap-x-18 gap-y-10 lg:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)]";
 
 const EVERY = [5, 6, 8, 10, 12];
 const PERCENT = [200, 300, 500, 1000];
@@ -31,15 +35,16 @@ export function CurrentReward({ program, ...shared }: Shared & { program: Progra
   const [changing, setChanging] = useState(false);
   if (changing) return <SetUpReward {...shared} currency={program.currency} program={program} onCancel={() => setChanging(false)} />;
   return (
-    <section aria-labelledby="reward-now" className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center">
+    <section aria-labelledby="reward-now" className={cn(BESIDE, "pt-2")}>
+      <Preview terms={program} shop={shared.shop} />
       <div>
-        <h2 id="reward-now" className="font-display text-2xl leading-[1.1] text-balance md:text-3xl">
+        <h2 id="reward-now" className={TITLE}>
           {offerText(asBuyersSee(program))}
         </h2>
-        <p className="text-muted-foreground mt-3 max-w-md text-pretty">{smallPrint(program)}</p>
+        <p className="text-muted-foreground mt-4 max-w-md text-pretty">{smallPrint(program)}</p>
         {shared.canManage ? (
           <div className="mt-6 flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setChanging(true)}>
+            <Button size="lg" variant="outline" onClick={() => setChanging(true)}>
               Change it
             </Button>
             <StopDialog />
@@ -47,8 +52,10 @@ export function CurrentReward({ program, ...shared }: Shared & { program: Progra
         ) : (
           <p className="text-muted-foreground mt-6 text-sm">An owner or admin can change this.</p>
         )}
+        <div className="mt-10">
+          <Cost terms={program} rates={shared.rates} usual={shared.usual} />
+        </div>
       </div>
-      <Preview terms={program} shop={shared.shop} />
     </section>
   );
 }
@@ -94,12 +101,23 @@ export function SetUpReward({
   const shown: Terms = { ...terms, reward_amount: terms.reward_amount || (stamps ? usual : null), min_purchase: terms.min_purchase || 0 };
 
   return (
-    <section aria-labelledby="reward-setup" className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <Form action={action} className="min-w-0">
-        <h2 id="reward-setup" className="font-display text-2xl leading-[1.1] md:text-3xl">
-          {program ? "Change your reward" : again ? "Start rewards again" : "Set up your reward"}
-        </h2>
-        <fieldset disabled={!canManage || pending} className="mt-6 grid gap-7">
+    <section aria-labelledby="reward-setup" className={cn(BESIDE, "pt-2")}>
+      <h2 id="reward-setup" className={cn(TITLE, "lg:col-start-2")}>
+        {program ? "Change your reward" : again ? "Start rewards again" : "Set up your reward"}
+      </h2>
+      {/* The card changes with every answer, so it stays in sight beside them. */}
+      <div className="min-w-0 max-lg:contents lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+        <div className="max-lg:order-1">
+          <Preview terms={shown} shop={shop} />
+        </div>
+        {!problem && (
+          <div className="max-lg:order-3 lg:mt-10">
+            <Cost terms={terms} rates={rates} usual={usual} />
+          </div>
+        )}
+      </div>
+      <Form action={action} className="min-w-0 max-lg:order-2">
+        <fieldset disabled={!canManage || pending} className="grid gap-8">
           <Choice
             legend="What do regulars get?"
             wide
@@ -137,7 +155,7 @@ export function SetUpReward({
         {Object.entries(terms).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value ?? ""} />
         ))}
-        <div className="mt-6 grid gap-3">
+        <div className="mt-8 grid gap-3">
           <FormError state={state} />
           {canManage ? (
             <div className="flex flex-wrap gap-2">
@@ -156,10 +174,6 @@ export function SetUpReward({
           )}
         </div>
       </Form>
-      <div className="grid min-w-0 grid-cols-1 gap-8 lg:sticky lg:top-8 lg:self-start">
-        <Preview terms={shown} shop={shop} />
-        {!problem && <Cost terms={terms} rates={rates} usual={usual} />}
-      </div>
     </section>
   );
 }
@@ -199,14 +213,14 @@ function Choice<T extends string | number>({
   const all = options.some(([option]) => option === value) ? options : [...options, [value, label(value)] as [T, string]];
   return (
     <fieldset>
-      <legend className="mb-2.5 text-sm font-medium">{legend}</legend>
+      <legend className="mb-3 font-medium">{legend}</legend>
       <div className={cn("flex flex-wrap gap-2", wide && "grid sm:grid-cols-2")}>
         {all.map(([option, text, note]) => (
           <label
             key={option}
             className={cn(
-              "has-[:checked]:border-primary has-[:checked]:ring-primary/15 has-[:focus-visible]:ring-ring/50 hover:bg-muted/60 pressable bg-card cursor-pointer rounded-2xl border px-4 py-2.5 text-sm font-medium transition-[box-shadow,background] has-[:checked]:ring-4 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
-              wide && "p-4 text-base",
+              "border-input has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-ring/50 hover:bg-muted/60 pressable flex min-h-12 cursor-pointer flex-col justify-center rounded-[0.875rem] border px-5 font-medium transition-[box-shadow,background] has-[:checked]:shadow-[inset_0_0_0_1px_var(--primary)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-[3px]",
+              wide && "min-h-18 text-[1.05rem] font-semibold",
             )}
           >
             <input type="radio" name={name} className="sr-only" checked={option === value} onChange={() => onChange(option)} />
@@ -239,32 +253,32 @@ function Amount({ id, label, value, onChange, currency, problem }: { id: string;
   );
 }
 
-// The card as it sits in a customer's wallet, part way there.
+// The card as it sits in a customer's wallet, in the shop's colours and part way there.
 function Preview({ terms, shop }: { terms: Terms; shop: string }) {
   const program = asBuyersSee(terms);
   const every = program.every;
   return (
-    <figure className="m-0" data-testid="reward-preview">
-      <div className="bg-brand ring-foil relative isolate overflow-hidden rounded-[2rem] p-6 text-white">
-        <div className="flex items-center gap-3">
-          <ShopMark name={shop} className="ring-2 ring-white/40" />
+    <figure className="m-0 mx-auto w-full max-w-[26.25rem]" data-testid="reward-preview">
+      <div className="flex min-h-[16.5rem] flex-col rounded-[1.5rem] p-6 shadow-[0_28px_48px_-32px_#1f2e4a8c] sm:p-7" style={shopColours(shop)}>
+        <div className="flex items-center gap-3.5">
+          <ShopMark name={shop} className="size-12 text-xl" />
           <div className="min-w-0">
-            <p className="truncate font-medium">{shop}</p>
-            <p className="text-sm text-pretty text-white/75">{offerText(program)}</p>
+            <p className="truncate text-[1.05rem] font-semibold tracking-tight">{shop}</p>
+            <p className="text-sm text-pretty">{offerText(program)}</p>
           </div>
         </div>
         {every ? (
-          <StampCard key={every} name={shop} every={every} stamps={Math.floor((every - 1) * 0.7)} next className="mt-7" />
+          <StampCard key={every} name={shop} every={every} stamps={Math.floor((every - 1) * 0.7)} next size="large" className="mt-auto pt-7" />
         ) : (
-          <p className="mt-7">
-            <span className="tabular block text-[2.6rem] leading-none font-semibold tracking-tight">
+          <p className="mt-auto pt-10">
+            <span className="tabular block text-[4rem] leading-none font-[650] tracking-[-0.045em]">
               {shortMoney({ amount_minor: Math.floor((2_000 * (terms.percent_bps ?? 0)) / 10_000), currency: terms.currency })}
             </span>
-            <span className="mt-2 block text-sm text-white/75">back on a {shortMoney({ amount_minor: 2_000, currency: terms.currency })} purchase</span>
+            <span className="mt-2 block">back on a {shortMoney({ amount_minor: 2_000, currency: terms.currency })} purchase</span>
           </p>
         )}
       </div>
-      <figcaption className="text-muted-foreground mt-3 text-center text-xs">In your customer&apos;s wallet and at checkout</figcaption>
+      <figcaption className="text-muted-foreground mt-4 text-center text-sm">How it looks in your customer&apos;s wallet and at checkout</figcaption>
     </figure>
   );
 }
@@ -276,8 +290,8 @@ function Cost({ terms, rates, usual }: { terms: Terms; rates: Rates; usual: numb
   const show = (amount_minor: number) => shortMoney({ amount_minor, currency: terms.currency });
   const net = given - saved;
   return (
-    <section aria-labelledby="reward-cost" className="text-sm" data-testid="reward-cost">
-      <h3 id="reward-cost" className="font-medium">
+    <section aria-labelledby="reward-cost" data-testid="reward-cost">
+      <h3 id="reward-cost" className="text-[1.05rem] font-semibold tracking-tight">
         What {visits} visits of {show(sale)} cost you
       </h3>
       <dl className="mt-3 divide-y border-y">
@@ -285,7 +299,7 @@ function Cost({ terms, rates, usual }: { terms: Terms; rates: Rates; usual: numb
         <Line label="Share of those sales" value={`${((given / sales) * 100).toFixed(1)}%`} />
         <Line label={net > 0 ? "When they pay from their balance" : "From their balance, you are ahead by"} value={show(Math.abs(net))} />
       </dl>
-      <p className="text-muted-foreground mt-3 text-pretty">
+      <p className="text-muted-foreground mt-3 max-w-lg text-sm text-pretty">
         It costs you once somebody has earned it, never before. A refund or a disputed card takes it back. A balance is cheaper because you pay {show(saved)} less in fees.
       </p>
     </section>
@@ -294,7 +308,7 @@ function Cost({ terms, rates, usual }: { terms: Terms; rates: Rates; usual: numb
 
 function Line({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={cn("flex justify-between gap-4 py-2.5", strong && "font-semibold")}>
+    <div className={cn("flex justify-between gap-4 py-3", strong && "font-semibold")}>
       <dt className={strong ? undefined : "text-muted-foreground"}>{label}</dt>
       <dd className="tabular">{value}</dd>
     </div>

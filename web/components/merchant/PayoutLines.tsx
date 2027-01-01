@@ -13,12 +13,12 @@ export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
     <Table className="big-text:block">
       <TableHeader className="max-md:sr-only">
         <TableRow>
-          <TableHead className="pl-6">What</TableHead>
+          <TableHead>What</TableHead>
           <TableHead className="max-md:hidden">Type</TableHead>
           <TableHead className="max-md:hidden">Date</TableHead>
           <TableHead className="text-right max-md:hidden">Amount</TableHead>
           <TableHead className="text-right max-md:hidden">Fee</TableHead>
-          <TableHead className="pr-6 text-right">In this payout</TableHead>
+          <TableHead className="text-right">In this payout</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody className="big-text:block">
@@ -28,7 +28,7 @@ export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
           const type = payoutLine(line.type);
           return (
             <TableRow key={line.id} className="relative big-text:block">
-              <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6 big-text:block big-text:max-w-none big-text:pb-0">
+              <TableCell className="py-3.5 max-md:w-full max-md:max-w-0 big-text:block big-text:max-w-none big-text:pb-0">
                 {href ? (
                   <Link
                     href={href}
@@ -51,7 +51,7 @@ export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
               </TableCell>
               <TableCell className="tabular text-right max-md:hidden">{restMoney(line.amount, line.currency)}</TableCell>
               <TableCell className="text-muted-foreground tabular text-right max-md:hidden">{Number(line.fee) === 0 ? null : restMoney((-BigInt(line.fee)).toString(), line.currency)}</TableCell>
-              <TableCell className="tabular py-3.5 pr-5 text-right font-semibold md:pr-6 big-text:block big-text:pt-1 big-text:pl-5 big-text:text-left">{restMoney(line.net, line.currency)}</TableCell>
+              <TableCell className="tabular py-3.5 text-right font-semibold big-text:block big-text:pt-1 big-text:pl-0.5 big-text:text-left">{restMoney(line.net, line.currency)}</TableCell>
             </TableRow>
           );
         })}

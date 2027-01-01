@@ -55,7 +55,7 @@ async function Links() {
         <Table>
           <TableHeader className="max-md:sr-only">
             <TableRow>
-              <TableHead className="pl-6">For sale</TableHead>
+              <TableHead>For sale</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="max-md:hidden">Sales</TableHead>
               <TableHead className="max-md:hidden">Left</TableHead>
@@ -68,7 +68,7 @@ async function Links() {
           <TableBody>
             {links.map((link) => (
               <TableRow key={link.id} className="group relative">
-                <TableCell className="py-3.5 pl-5 whitespace-normal md:pl-6">
+                <TableCell className="py-3.5 whitespace-normal">
                   <Link
                     href={`/dashboard/links/${link.id}`}
                     className="focus-visible:after:ring-ring/60 font-medium outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset"
@@ -82,8 +82,8 @@ async function Links() {
                 </TableCell>
                 <TableCell className="tabular max-md:hidden">{link.sales}</TableCell>
                 <TableCell className="tabular text-muted-foreground max-md:hidden">{link.remaining ?? "No limit"}</TableCell>
-                <TableCell className="tabular pr-5 text-right font-semibold md:pr-2">{restMoney(link.amount_collected, link.currency)}</TableCell>
-                <TableCell className="pr-5 max-md:hidden">
+                <TableCell className="tabular text-right font-semibold">{restMoney(link.amount_collected, link.currency)}</TableCell>
+                <TableCell className="max-md:hidden">
                   <ArrowRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
                 </TableCell>
               </TableRow>

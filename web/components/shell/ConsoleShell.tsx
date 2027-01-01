@@ -56,7 +56,7 @@ export function ConsoleShell({
        </div>
       </aside>
       <main className={cn("min-w-0 flex-1", navy && "navy-panels")}>
-        <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 md:px-10 md:py-12">{children}</div>
+        <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 md:px-10 md:py-12">{children}</div>
       </main>
     </div>
   );
