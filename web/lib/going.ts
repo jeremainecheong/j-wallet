@@ -3,7 +3,7 @@
 // How long the page before stays while the next one is on its way, before grey boxes stand in for it. Most pages are there much
 // sooner, and a flash of boxes in between only makes them look slow. React also keeps boxes for 0.3 seconds once they show, so a
 // page that took 0.1 seconds was there after 0.4.
-const MOMENT = 500;
+export const MOMENT = 500;
 
 type Tell = (to: string) => void;
 const waiting = new Set<Tell>();

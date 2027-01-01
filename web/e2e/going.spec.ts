@@ -91,3 +91,29 @@ test("a page that looks again by itself asks for nothing but itself", async ({ p
   await page.waitForLoadState("networkidle");
   expect(asked).toEqual(["POST /status"]);
 });
+
+test("the figures of one day stay until those of the next are there, and make room after a moment", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.clock.install();
+  await page.goto("/till/day");
+  const taken = page.getByRole("region", { name: "Taken" });
+  const boxes = page.locator("main [data-slot=skeleton]").filter({ visible: true });
+  await expect(taken).toBeVisible();
+  let letGo = () => {};
+  const gone = new Promise<void>((done) => (letGo = done));
+  await page.route(/\/day\?from=/, async (route) => {
+    await gone;
+    await route.continue();
+  });
+
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByRole("button", { name: "The day before" }).click();
+  await expect(page.getByRole("heading", { name: "Yesterday" })).toBeVisible();
+  await expect(taken).toBeVisible();
+  await page.clock.runFor(600);
+  await expect(taken).toHaveCount(0);
+  await expect(boxes).toHaveCount(1);
+
+  letGo();
+  await expect(taken).toBeVisible();
+});

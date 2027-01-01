@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, Download, RotateCcw } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
+import { LEAVING, useLate } from "@/components/shell/useLate";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { plural, restMoney } from "@/lib/merchant/format";
 import { duration, forgotten, period, periodName, toField, type Hours, type PersonReport, type Shift, type Span } from "@/lib/merchant/hours";
 import type { Location } from "@/lib/merchant/locations";
 import type { StaffMember, StaffRules } from "@/lib/merchant/staff";
+import { cn } from "@/lib/utils";
 import { ShiftDialog } from "./ShiftDialog";
 
 const never = () => () => {};
@@ -46,6 +48,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
 
   const range = period(new Date(), span, ago);
   const query = new URLSearchParams({ from: String(range.from), to: String(range.to), location: location === EVERYWHERE ? "" : location }).toString();
+  const late = useLate(query);
 
   useEffect(() => {
     if (!ready) return;
@@ -63,6 +66,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
 
   if (!ready) return <Skeleton className="h-[30rem] rounded-[1.75rem]" />;
   const hours = found?.query === query ? found.hours : null;
+  const shown = hours ?? (late || problem ? null : found?.hours);
   const again = () => setAsked(asked + 1);
   return (
     <div className="space-y-10">
@@ -109,7 +113,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
             </SelectContent>
           </Select>
         )}
-        {hours && hours.people.length > 0 && (
+        {shown && shown.people.length > 0 && (
           <Button asChild variant="outline" className="h-11 sm:ml-auto">
             <a href={`/dashboard/staff/hours/export?${query}&day=${toField(range.from).slice(0, 10)}`} download>
               <Download /> Download
@@ -129,11 +133,11 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
           </AlertDescription>
         </Alert>
       )}
-      {hours ? (
-        <>
-          <People people={hours.people} rules={rules} />
-          {(rules.clock || hours.shifts.length > 0) && <Shifts shifts={hours.shifts} staff={staff} locations={locations} manage={manage} onChange={again} />}
-        </>
+      {shown ? (
+        <div className={cn("space-y-10", !hours && LEAVING)} aria-busy={!hours}>
+          <People people={shown.people} rules={rules} />
+          {(rules.clock || shown.shifts.length > 0) && <Shifts shifts={shown.shifts} staff={staff} locations={locations} manage={manage} onChange={again} />}
+        </div>
       ) : (
         !problem && <Skeleton className="h-[30rem] rounded-[1.75rem]" />
       )}
@@ -167,7 +171,7 @@ function People({ people, rules }: { people: PersonReport[]; rules: StaffRules }
               {person.name ?? "Someone who left"}
               {person.working && <Badge variant="outline">At work</Badge>}
             </p>
-            <dl className="big-text:grid-cols-1 grid grid-cols-3 gap-4 text-sm">
+            <dl className="big-text:grid-cols-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)] gap-4 text-sm">
               <Figure label="Worked" value={person.seconds ? duration(person.seconds) : "No hours"} />
               <Figure label="Sold" value={restMoney(person.amount - person.refunded, currency)} note={plural(person.sales, "sale")} />
               <Figure label="Tips" value={restMoney(person.tips_due, currency)} note={person.tips_due !== person.tips ? `${restMoney(person.tips, currency)} on own sales` : undefined} />
