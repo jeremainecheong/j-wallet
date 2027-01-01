@@ -32,7 +32,7 @@ def draw(theme):
     d.text(48, 374, "While one record is on its way, whoever arrives goes into the next. Nobody waits for a group to fill.", 15, 400, "soft")
 
     d.group(984, 34, 276, 372, "Another machine", "watch", glyph="Layers")
-    copy = d.node(1122, 130, None, "A copy of the log", ["the same, byte for byte,", "on a disk of its own"], glyph="Receipt", size=60)
+    d.node(1122, 130, None, "A copy of the log", ["the same, byte for byte,", "on a disk of its own"], glyph="Receipt", size=60)
     d.wire((648, 90), (648, 64), (1134, 64), (1134, 92), ink="watch", label="2", at=(760, 64))
     d.wire((1110, 96), (1110, 80), (672, 80), (672, 96), ink="good", label="3 I have it", at=(880, 80))
     d.text(1010, 284, "If a block goes bad on either,", 15, 400, "soft")

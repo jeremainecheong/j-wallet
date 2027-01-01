@@ -660,11 +660,19 @@ What it does not see: a fault smaller than one point of the calls, or in somethi
 Every part above that fits one machine, on at the same time on a small Kubernetes cluster (`overlays/k3s-everything`: 4 virtual processors, 16 GB): the mesh, Vault's
 expiring logins, gradual releases, KEDA, ClickHouse, Flink, the data lake, the sealed log and the dashboards. First on a new database, from a release to the last check.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/everything-dark.svg"><img src="images/everything-light.svg" width="100%" alt="Everything at once, on one Kubernetes machine with 4 processors. While customers paid, every part was killed without warning, one after another every 25 seconds: core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the data lake and its storage, Flink, Temporal and its database, Vault, the watchers, a proxy, the mesh, KEDA, Argo, the workers and CockroachDB. In two runs all 7,810 requests each were answered, 97.6 and 96.1 percent of them at the first try, and none of 2,329 confirmed money moves was lost. Afterwards the ledger, the sealed log, and the data lake agreed. Cells, regions, shadow testing, the ledger engine and the copies setup were not part of it."></picture>
+
+**What it costs.** With all of it on, this machine serves about 20 everyday requests a second. At 30 it turns pages away, never payments. That cannot be compared with
+[the 150 a second](#the-highest-load-it-takes) below, which was measured without these extras and in another setup.
+
+**What was not part of it.** Cells, regions, shadow testing, the ledger engine and the setup with several copies (`make copies`) have never been on together with the rest.
+Nothing here ran on a real server or on several machines.
+
 | what was done | what happened |
 |---|---|
 | `test/recovery/canary_drill.sh` with a core that refuses 1 in 4 good payments, 30 requests a second | Stopped by itself 1 min 48 s after its first 5% of the calls. 0 of 2,123 confirmed money moves lost. At that pace the machine had more than it can do with everything on: 1,836 of 7,160 first tries, all of them pages, were told to come back, and 5 had not been served after 2 minutes |
 | The same with a good version, 20 requests a second | Live for everybody after 26 minutes. 29,653 requests: 883 had to be sent again (pages turned away while the lake loaded), all were answered. **0 of 8,954** confirmed money moves lost |
-| `make everything-drill`, 15 requests a second: 19 parts killed without warning, one every 25 seconds. Core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the lake and its storage, Flink, Temporal and its database, Vault, everything that watches, a proxy and the mesh itself, KEDA and Argo, the workers, CockroachDB; then core's logins were cut off and a changefeed cancelled | 7,810 requests in each of two runs: 97.6% and 96.1% worked the first time, **all were answered**, and 0 of 2,329 confirmed money moves were lost. Everything came back by itself |
+| `make everything-drill`, 15 requests a second: 19 blows without warning, one every 25 seconds. Killed in turn: Core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the lake and its storage, Flink, Temporal and its database, Vault, everything that watches, a proxy and the mesh itself, KEDA and Argo, the workers, CockroachDB; then core's logins were cut off and a changefeed cancelled | 7,810 requests in each of two runs: 97.6% and 96.1% worked the first time, **all were answered**, and 0 of 2,329 confirmed money moves were lost. Everything came back by itself |
 | The same again, one part every 15 seconds and 10 requests a second, while four shops sell and read their reports | 3,066 requests, 97% the first time, all answered, 0 of 924 confirmed money moves lost. 1,013 reports during 1,545 sales had every confirmed sale and no other, 12 of them from the ledger while ClickHouse was gone |
 | `make mesh-drill` right after | 2,226 connections tried, every one let in or refused as the rules say. Nothing readable on the wire |
 | The books afterwards | Every journal and the sum of all of them zero, every balance what its lines add up to, nothing unexplained on its way, every journal sealed, and the lake the same as the database in all 260,299 rows |
@@ -690,6 +698,8 @@ Everyday traffic, three requests in ten a payment or transfer, at one pace after
 | **150, the highest load held** | 99.2% | 100% | under 1% | 0 |
 | 200 | 65.7% | **100%** (52% before) | the rest, all of it browsing and opening checkouts | 0 |
 | 300 | 39.4% | **80.2%** (30% before) | the rest | 0 |
+
+Measured without the mesh, Vault, Flink, the lake and the dashboards. With everything switched on the same machine holds about 20 ([above](#everything-at-once)).
 
 What runs out first is the processor, most of it used by the database. Past the limit jwallet keeps doing as much
 work as at the limit, and gives up browsing first, then opening a checkout, and payments last. The website and the

@@ -23,7 +23,7 @@ def draw(theme):
         d.group(x, y, 376, 250, name, "app", glyph="MapPin")
         core = d.node(x + 72, y + 118, "ruby", "core", size=60)
         first = d.node(x + 200, y + 118, "cockroach", "server 1", size=60, rim="data")
-        second = d.node(x + 308, y + 118, "cockroach", "server 2", size=60, rim="data")
+        d.node(x + 308, y + 118, "cockroach", "server 2", size=60, rim="data")
         d.wire(core.R, first.L, ink="sync")
         d.text(x + 24, y + 205, role, 16.5, 600, "ink")
         d.text(x + 24, y + 228, copies, 15, 400, "soft")

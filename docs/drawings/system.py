@@ -6,14 +6,16 @@ ALT = (
     "The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop's own server calls the REST "
     "API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that "
     "moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls "
-    "Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops' servers and mailer tells people. Two more feed "
-    "ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops' reports. The database also writes every change into the storage of the data lake, where Spark and Iceberg keep all of history. Python services read the database to check the books. Prometheus, Loki, Tempo, Pyroscope and Grafana watch all of it."
+    "Stripe. Changefeeds publish committed changes to Kafka, whose events have fixed shapes. From there webhook_dispatcher tells shops' servers, mailer tells "
+    "people, a feed fills ClickHouse for the shops' reports, and Flink looks for fraud across payments. Another process seals every entry into a signed log, and "
+    "Spark and Iceberg keep all of history in a data lake. Everything is watched with OpenTelemetry, Prometheus, Loki, Tempo, Pyroscope and Grafana. "
+    "On Kubernetes, Istio encrypts what services say to each other, Vault gives out database logins that last an hour, KEDA adds workers when queues grow, and Argo Rollouts releases to a few customers first."
 )
 
 
 def draw(theme):
-    d = Diagram(1290, 1010, theme, ALT)
-    d.group(148, 34, 990, 930, "jwallet: containers, on Docker Compose or Kubernetes", "docker", "docker")
+    d = Diagram(1290, 1150, theme, ALT)
+    d.group(148, 34, 990, 1066, "jwallet: containers, on Docker Compose or Kubernetes", "docker", "docker")
     d.group(322, 82, 478, 704, "Services", "app", glyph="Layers", dash="7 5")
     d.group(816, 82, 306, 704, "Data and events", "data", glyph="Activity", dash="7 5")
 
@@ -33,12 +35,13 @@ def draw(theme):
     db = d.node(894, 330, "cockroach", "CockroachDB", ["SERIALIZABLE", "ledger, outbox"], size=76, rim="data")
     recon = d.node(868, 160, "python", "recon", side=True)
     monitor = d.node(1000, 160, "python", "monitor", side=True)
-    kafka = d.node(894, 550, "kafka", "Kafka", ["3 topics"])
+    kafka = d.node(894, 550, "kafka", "Kafka", ["fixed shapes"], badge="apicurio")
     hooks = d.node(1054, 430, "ruby", "webhook_", "dispatcher", badge="kafka")
     sealed = d.node(1054, 318, "ruby", "ledger-log", "seals the books", size=54, title_size=16.5, sub_size=14.5)
     mail = d.node(1054, 580, "ruby", "mailer", badge="kafka")
-    clickhouse = d.node(894, 710, "clickhouse", "ClickHouse", ["for the reports"], rim="data")
-    lake = d.node(1054, 710, "spark", "Data lake", "Spark, Iceberg", badge="iceberg")
+    clickhouse = d.node(866, 710, "clickhouse", "ClickHouse", "reports", size=54, title_size=16, sub_size=14.5)
+    flink = d.node(958, 710, "flink", "Flink", "live fraud", size=54, title_size=16, sub_size=14.5)
+    lake = d.node(1060, 710, "spark", "Data lake", "Spark, Iceberg", size=54, badge="iceberg", title_size=16, sub_size=14.5)
     stripe = d.node(72, 650, "stripe", "Stripe", ["cards, banks", "(test mode)"])
     shops = d.node(1212, 430, None, "Shops' servers", "signed webhooks", glyph="Webhook")
     inbox = d.node(1212, 580, "resend", "Email, push", ["Resend, SMTP,", "Web Push"])
@@ -66,8 +69,9 @@ def draw(theme):
     d.wire((db.R[0], 318), sealed.L, ink="event")
     d.wire(hooks.R, shops.L, ink="outside", number=6)
     d.wire(mail.R, inbox.L, ink="outside")
-    d.wire(kafka.B, clickhouse.T, ink="event", label="reports-feed", at=(894, 652))
-    d.wire((db.R[0], 346), (958, 346), (958, 710), lake.L, ink="event")
+    d.wire((884, kafka.B[1]), (884, 646), (866, 646), clickhouse.T, ink="event")
+    d.wire((904, kafka.B[1]), (904, 646), (958, 646), flink.T, ink="event", both=True)
+    d.wire((db.R[0], 346), (1000, 346), (1000, 660), (1060, 660), lake.T, ink="event")
     # Readers
     d.wire((core.R[0], 354), (808, 354), (808, 710), clickhouse.L, ink="watch", dash="6 4", label="reports", at=(808, 500))
     d.wire(recon.B, (868, db.T[1]), ink="watch", dash="6 4")
@@ -85,5 +89,15 @@ def draw(theme):
         ]
     ):
         d.node((196, 388, 562, 694, 818, 984)[i], 884, name, title, sub, side=True, size=46)
-    d.legend(164, 988, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
+    d.group(164, 962, 958, 118, "On Kubernetes as well", "cluster", "kubernetes", dash="7 5")
+    for i, (name, title, sub) in enumerate(
+        [
+            ("istio", "Istio", ["encrypts and refuses,", "service by service"]),
+            ("vault", "Vault", ["database logins that", "last an hour"]),
+            ("keda", "KEDA", ["more workers when", "queues grow"]),
+            ("argo", "Argo Rollouts", ["a few customers", "first"]),
+        ]
+    ):
+        d.node(208 + i * 240, 1034, name, title, sub, side=True, size=46)
+    d.legend(164, 1126, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
     return d

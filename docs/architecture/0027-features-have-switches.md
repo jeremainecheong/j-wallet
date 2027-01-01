@@ -9,6 +9,10 @@ minutes at best and takes back everything else in that release too.
 
 ## Decision
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/policy-dark.svg"><img src="../images/policy-light.svg" width="100%" alt="Two questions before anything happens. May this person do this? Thirteen rules in Cedar decide 195 actions, inside the service that asks, in under a microsecond; what no rule allows is refused. Is this feature on for this shop? Every copy of core keeps the switches in memory and reads changes twice a second, so a stop arrives within half a second; a feature that keeps failing switches itself off. A switch stops what begins, never what was promised."></picture>
+
+The lower half is this decision; the upper half is [who may do what](0033-who-may-do-what-is-in-one-place.md).
+
 **Staff can switch a feature on for one shop, then for a share of all shops, then for everybody, and off within half a second.** Nine features
 have a switch: eight that shops use, such as deals and gift cards, and one about how the work is done, payments that share a transaction
 ([0024](0024-payments-that-arrive-together-share-a-transaction.md)).
