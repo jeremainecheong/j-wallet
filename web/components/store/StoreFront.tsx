@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight } from "@/components/icons";
 import { Photo } from "@/components/products/Photo";
+import { useFreshen } from "@/components/shell/useFreshen";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,16 +28,16 @@ const WITHOUT_HEADINGS = 16;
 
 // Prices, stock and pickup times, read again now and then while someone is looking.
 export function useFreshStore() {
-  const router = useRouter();
+  const freshen = useFreshen();
   useEffect(() => {
-    const look = () => document.visibilityState === "visible" && router.refresh();
+    const look = () => document.visibilityState === "visible" && void freshen();
     const timer = setInterval(look, REFRESH_MS);
     document.addEventListener("visibilitychange", look);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [router]);
+  }, [freshen]);
 }
 
 export const takesOrders = ({ days, soonest }: Pick<StoreFront, "days" | "soonest">) => soonest !== null || days.length > 0;

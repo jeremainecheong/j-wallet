@@ -1,14 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useFreshen } from "@/components/shell/useFreshen";
 
 // Looks again every so often while someone is looking, and at once when they come back.
 export function Refresh({ seconds }: { seconds: number }) {
-  const router = useRouter();
+  const freshen = useFreshen();
   useEffect(() => {
     const look = () => {
-      if (!document.hidden) router.refresh();
+      if (!document.hidden) void freshen();
     };
     const timer = setInterval(look, seconds * 1000);
     document.addEventListener("visibilitychange", look);
@@ -16,6 +16,6 @@ export function Refresh({ seconds }: { seconds: number }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [router, seconds]);
+  }, [freshen, seconds]);
   return null;
 }

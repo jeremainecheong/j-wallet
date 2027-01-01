@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { ArrowRight, ChevronDownIcon, ChevronUpIcon, Loader2, Mail } from "@/components/icons";
+import { useFreshen } from "@/components/shell/useFreshen";
 import { DEMO_ROLES, PERSONAS, roleAt, type DemoEvent } from "@/lib/demo/config";
 import { concerns, headline } from "@/lib/demo/feed";
 import { currentTour, keepTour } from "@/lib/demo/tour";
@@ -33,6 +34,7 @@ export function DemoDock() {
   const pathname = usePathname();
   const router = useRouter();
   const role = roleAt(pathname);
+  const freshen = useFreshen();
   const tour = useTour();
   const [open, setOpen] = useState(false);
   const { enter, entering } = useEnter();
@@ -51,7 +53,7 @@ export function DemoDock() {
       for (const gift of mine.filter((event) => event.to === PERSONAS.buyer.name)) toast.success(`${headline(gift, role)}: ${usd(gift.amount)}`);
     } else if (Date.now() - refreshed.current > REFRESH_EVERY) {
       refreshed.current = Date.now();
-      router.refresh();
+      void freshen();
     }
   });
 

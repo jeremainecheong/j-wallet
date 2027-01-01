@@ -74,3 +74,20 @@ test("a view above a list lights up as it is pressed, and a search does not load
   await expect(views.locator("[aria-current]")).toHaveText("Paid");
   expect(await page.evaluate(() => "same" in window)).toBe(true);
 });
+
+test("a page that looks again by itself asks for nothing but itself", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/status");
+  await page.waitForLoadState("networkidle");
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() === "POST" || url.searchParams.has("_rsc")) asked.push(`${request.method()} ${url.pathname}`);
+  });
+  const answer = page.waitForResponse((response) => response.request().method() === "POST");
+  await page.clock.fastForward(60_000);
+  await answer;
+  await page.clock.runFor(2000); // the links of the page have had time to be fetched
+  await page.waitForLoadState("networkidle");
+  expect(asked).toEqual(["POST /status"]);
+});
