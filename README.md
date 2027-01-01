@@ -58,17 +58,17 @@ Open the [demo](https://j-wallet.duckdns.org/demo) and press **Start** for a two
 The demo resets daily at 4 AM Singapore time and is offline for a few minutes while it does.
 
 <details>
-<summary><b>More demos, available locally</b></summary>
+<summary><b>More demos</b></summary>
 <br>
 
-The live demo is a few releases behind the code. Until its next release, run these with [`make demo`](#getting-started). [What is live and what is not](docs/architecture/hosting.md#feature-availability).
+All of these are live, and also run locally with [`make demo`](#getting-started). [Where each feature runs](docs/architecture/hosting.md#feature-availability).
 
 | Page | What it shows |
 | --- | --- |
-| `/demo/thief` | Fraud detection: $240 is stolen and passed between accounts, and Flink spots the pattern |
-| `/demo/race` | CockroachDB and our own ledger engine each recording 50,000 payments, replayed at real speed |
-| `/demo/region` | The loss of any one of three simulated regions, from recorded runs |
-| `/demo/cells` | One of three cells failing or overloading, from recorded runs |
+| [Fraud detection](https://j-wallet.duckdns.org/demo/thief) | $240 is stolen and passed between accounts, and Flink spots the pattern |
+| [Ledger race](https://j-wallet.duckdns.org/demo/race) | CockroachDB and our own ledger engine each recording 50,000 payments, replayed at real speed |
+| [Region failure](https://j-wallet.duckdns.org/demo/region) | The loss of any one of three simulated regions, from recorded runs |
+| [Cell failure](https://j-wallet.duckdns.org/demo/cells) | One of three cells failing or overloading, from recorded runs |
 
 </details>
 
