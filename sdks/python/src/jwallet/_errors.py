@@ -13,7 +13,7 @@ class APIError(JWalletError):
     """The API answered with an error. Branch on ``code``; the message is for people."""
 
     def __init__(self, status: int, body: dict[str, Any], request_id: str | None = None) -> None:
-        super().__init__(body.get("message") or f"J-Wallet answered HTTP {status}")
+        super().__init__(body.get("message") or f"jwallet answered HTTP {status}")
         self.status = status
         self.type: str = body.get("type") or "unknown"
         self.code: str = body.get("code") or f"http_{status}"

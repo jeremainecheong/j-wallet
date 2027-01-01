@@ -76,7 +76,7 @@ class HttpClient:
                 status, answer_headers, raw = self._send(request)
             except (OSError, http.client.HTTPException) as error:
                 if last:
-                    message = f"No answer from J-Wallet at {self._base_url}"
+                    message = f"No answer from jwallet at {self._base_url}"
                     raise ConnectionError(message, idempotency_key) from error
                 time.sleep(_delay(attempt))
                 attempt += 1

@@ -928,7 +928,7 @@ class PayoutSummary(TypedDict):
 
     # What buyers paid
     payments: int
-    # J-Wallet's fees on those payments, and the fee of an instant payout.
+    # jwallet's fees on those payments, and the fee of an instant payout.
     fees: int
     # Money sent back to buyers.
     refunds: int
@@ -988,7 +988,7 @@ class PayoutTransaction(TypedDict):
     ]
     # Before the fee. Negative when it lowers the payout.
     amount: int
-    # The J-Wallet fee
+    # The jwallet fee
     fee: int
     # What it adds to the payout. amount less fee.
     net: int
@@ -1141,7 +1141,7 @@ class AccountRestriction(TypedDict):
 
 
 class Account(TypedDict):
-    """Your J-Wallet account."""
+    """Your jwallet account."""
 
     # Unique id.
     id: str
@@ -1164,7 +1164,7 @@ class Account(TypedDict):
     payouts_enabled: bool
     # What is still needed from you.
     requirements: AccountRequirements
-    # What J-Wallet has paused on your account.
+    # What jwallet has paused on your account.
     restrictions: list[AccountRestriction]
 
 
@@ -1444,7 +1444,7 @@ class PaymentEventData(TypedDict):
     amount_minor: NotRequired[int | None]
     # How much of the amount a reward from your shop covered, when one was used.
     reward_minor: NotRequired[int]
-    # The J-Wallet fee taken from the amount.
+    # The jwallet fee taken from the amount.
     fee_minor: NotRequired[int]
     # Upper case here, such as USD.
     currency: NotRequired[str]

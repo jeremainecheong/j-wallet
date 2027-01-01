@@ -1,4 +1,4 @@
-"""Checking the webhooks J-Wallet sends you. Needs no API key."""
+"""Checking the webhooks jwallet sends you. Needs no API key."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def construct_event(
     tolerance: int = DEFAULT_TOLERANCE,
     now: int | None = None,
 ) -> Event:
-    """Checks that a webhook came from J-Wallet and returns its event.
+    """Checks that a webhook came from jwallet and returns its event.
 
     ``body`` must be the raw request body, exactly as it arrived: parsing and re-encoding the JSON breaks the
     signature. ``header`` is the JWallet-Signature header. Pass several secrets while you move from one endpoint to
@@ -47,7 +47,7 @@ def construct_event(
 
 
 def generate_test_header(body: bytes | str, secret: str, timestamp: int | None = None) -> str:
-    """Signs a body as J-Wallet would, so you can test your webhook handler."""
+    """Signs a body as jwallet would, so you can test your webhook handler."""
     at = str(int(time.time()) if timestamp is None else timestamp)
     return f"t={at},v1={_sign(body.encode() if isinstance(body, str) else body, secret, at)}"
 
