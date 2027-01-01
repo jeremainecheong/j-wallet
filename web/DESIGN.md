@@ -57,6 +57,8 @@ Read it before changing a screen.
 7. **Motion and states.** Something moves because it was touched, because it arrived, or because it is the answer to what was just done; never to fill a
    page. One curve for what arrives (`--ease-out-expo`), a faster one for what leaves. A press answers within 100 ms, a small control takes up to
    240, a panel up to 420, a picture up to 900, and a celebration happens once, with few pieces, in under two seconds (`lib/motion/burst`).
+   The news comes first and the show after it: a page says "Paid" the moment it is, with the way on beside it, and nobody waits for movement to
+   end. A button that is busy says so after two and a half seconds and gives up after eight, with a way to try again (`components/map/useTrip`).
    Everything is a step away from still: nothing runs off screen, and under reduced motion (`lib/motion/calm`, `motion-reduce:`) what moved fades or
    is simply there. The pieces, in `app/motion.css`, `components/motion` and `lib/motion`: `Pointer` (what leans or turns to the pointer), `Lit` (light
    that follows it over leather), `Page` (one page gives way to the next), `RollingMoney`, `PaidTick`, `fly` (a thing goes where it was put),
@@ -75,7 +77,9 @@ Read it before changing a screen.
     and one sage pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
 12. **Objects.** A page that has room shows the thing it is about, and the thing does what it does in life. They are drawn in the page where they carry
     the reader's own words or figures, and modelled (`design/paying`, `public/art/demo`, `public/art/objects`) where they do not. At most one a page, never
-    in front of what the page is for, and on a phone only where it does not push that down. The wallet is leather (`components/wallet`): shop cards stand in it on the home view (`LeatherWallet`), saved bank cards on
+    in front of what the page is for, and on a phone only where it does not push that down. One whose edge lies over something else lets a press
+    through (`pointer-events: none`), see-through or not, and its shadow is in the picture, not a CSS filter: Safari cuts that off at the edge
+    of a picture that moves. The wallet is leather (`components/wallet`): shop cards stand in it on the home view (`LeatherWallet`), saved bank cards on
     the cards view (`SavedCards`), and a card is pulled out to act on it. Paying drops the shop's card into it (`PutAway`) and prints the
     receipt. Money that moved has a paper receipt (`ReceiptPaper`, `receipt-paper`), white in both themes, that comes out of a printer with a torn end.
     Ink on paper (`rubber`) is a rubber stamp: Paid, Accepted, Picked up. It is said once, in words, and always beside the same word in plain text.
@@ -221,7 +225,7 @@ Read it before changing a screen.
     Out comes before in, and the two sums stand under every entry. Numbers and account names are one click away.
 44. **The guided way** (`/demo/start`). One thing to do on each screen: a title, one or two sentences, one button, and the picture it
     changes. The button stays where it is and becomes the way on. What came of it is the new title, a figure where there is one
-    ("Paid in 272 ms."), and the sentence under it says what that shows. Nothing starts before it is pressed, everything can be skipped, and
+    ("Paid in 272 ms."), and the sentence under it says what that shows. It stands there as soon as it is true, while the picture still plays. Nothing starts before it is pressed, everything can be skipped, and
     the long version is one quiet link. On a phone the words are a card at the bottom and the picture is above it. A new step has to
     show something that can be seen happening; if it needs explaining first, it belongs on a page of its own.
 45. **The map** (top of `/engineering`) shows only parts that are running, with the logo of what they are made with, and lights them up as one real

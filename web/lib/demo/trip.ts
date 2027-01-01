@@ -30,15 +30,16 @@ export function timed(ms: number): string {
 
 const dollars = (minor: number) => `$${(Math.abs(minor) / 100).toFixed(2)}`;
 
-/** The steps of a payment in the order they really happened. A part that did not report is left out, never made up. */
-export function tell({ way, amount, spans, marks }: TripWire): Step[] {
+/** The steps of a payment in the order they really happened. A part that did not report is left out, never made up. One that is not over yet has the steps heard of so far. */
+export function tell({ way, amount, over, spans, marks }: TripWire): Step[] {
   const span = (service: string, name: string) => spans.find((one) => one.service === service && one.name.startsWith(name));
   const mark = (kind: Mark["kind"]) => marks.find((one) => one.kind === kind);
   const steps: Step[] = [];
   const add = (step: Step) => steps.push({ ...step, at: Math.max(0, step.at), took: Math.max(0, step.took) });
 
   const request = span("edge-api", "POST /graphql");
-  if (request) add({ key: "press", way: ["you", "web", "api"], at: 0, took: request.from, title: "You press Pay", text: "The website passes it on with a key of its own. Press twice, and you still pay once." });
+  // While it is on its way, this much is certain.
+  if (request || !over) add({ key: "press", way: ["you", "web", "api"], at: 0, took: request?.from ?? 0, title: "You press Pay", text: "The website passes it on with a key of its own. Press twice, and you still pay once." });
 
   const asked = span("edge-api", "redis ");
   if (asked) add({ key: "limits", way: ["api", "redis"], at: asked.from, took: asked.to - asked.from, title: "Asking too often?", text: "Redis keeps count for every address. You are fine." });
@@ -110,6 +111,24 @@ export function tell({ way, amount, spans, marks }: TripWire): Step[] {
     add({ key: "receipt", way: ["kafka", "mail", "inbox"], at: receipt?.from ?? mailed!.at, took: receipt ? receipt.to - receipt.from : 0, title: "Your receipt is written", text: "Once, however often the news comes round.", after: true });
 
   return steps.sort((a, b) => Number(a.after ?? false) - Number(b.after ?? false) || a.at - b.at);
+}
+
+// What is heard of a payment that arrives, if every part says its word. The first four always come in this order.
+const UNTIL_PAID: Record<Way, string[]> = {
+  card: ["press", "limits", "begun", "workflow", "answer", "charge", "called", "booked"],
+  balance: ["press", "limits", "booked", "answer"],
+};
+const AFTERWARDS = ["news", "told", "sealed", "receipt"];
+
+/** How many of the steps, from the first, are certain to have nothing between them. What is in the database is known at once, and what
+    a service saw a moment later, so the payment can have arrived before anybody has said how it set off. */
+export function certain({ way, over }: TripWire, steps: Step[]): number {
+  if (over) return steps.length;
+  const known = new Set(steps.map(({ key }) => key));
+  const before = UNTIL_PAID[way];
+  const missing = before.findIndex((key) => !known.has(key));
+  if (missing >= 0) return Math.min(missing, 4);
+  return AFTERWARDS.every((key) => known.has(key)) ? steps.length : before.length;
 }
 
 // The entry in the books in words: what the buyer paid, what the shop has of it and what the fee was.

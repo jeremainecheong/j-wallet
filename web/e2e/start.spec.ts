@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import recording from "../lib/demo/tripRecording.json" with { type: "json" };
 import { expectUsable } from "./support";
 
 test("a first-time visitor presses Start and goes through all of it", async ({ page }) => {
@@ -35,6 +36,25 @@ test("a first-time visitor presses Start and goes through all of it", async ({ p
   await page.getByRole("link", { name: "Finish" }).click();
   await expect(heading).toContainText("keeps the money right");
   await expectUsable(page);
+});
+
+test("the tour says Paid as soon as the money has moved, and nobody waits for a server that does not answer", async ({ page }) => {
+  let sent = 0;
+  await page.route(/\/demo\/map\/trips/, (route) => {
+    if (route.request().method() === "POST") return sent++ === 0 ? undefined : route.fulfill({ json: { id: "one" } });
+    if (!route.request().url().includes("id=")) return route.fulfill({ json: null });
+    // The money has moved, and the parts that come after it never say a word.
+    return route.fulfill({ json: { ...recording, over: false, spans: recording.spans.filter(({ service }) => service === "core" || service === "edge-api"), marks: recording.marks.filter(({ kind }) => kind === "booked") } });
+  });
+  await page.goto("/demo/start/pay");
+  const heading = page.getByRole("heading", { level: 1 });
+  await page.getByRole("button", { name: "Pay $4.50" }).click();
+  await expect(page.getByRole("status")).toContainText("Still paying");
+  await expect(heading).toHaveText("The server needs a moment.");
+  await expectUsable(page);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(heading).toHaveText(/^Paid in/, { timeout: 2_000 });
+  await expect(page.getByRole("link", { name: /^Next/ })).toBeVisible();
 });
 
 test("the way can be left or skipped at any step", async ({ page }) => {

@@ -14,6 +14,8 @@ export async function GET(request: Request): Promise<Response> {
   if (id !== null && !/^[0-9a-f]{32}$/.test(id)) return answer({ error: "not found" }, 404);
   try {
     const { status, body } = await demoAnswer<TripWire>(id ? `/trips?id=${id}` : "/trips", { method: "GET" });
+    // Nobody has sent one yet, or the demo is still being filled. That is no fault, so the browser does not note one.
+    if (id === null && (status === 404 || status === 409)) return answer(null, 200);
     return answer(body, status);
   } catch (error) {
     console.error(error);

@@ -34,8 +34,8 @@ npm run test:e2e               # about a minute; E2E_BASE_URL points it at anoth
 
 A new shop signs up, is paid and refunds; a new buyer adds money and sends some; support follows a dispute's
 money; and every page is opened in light, dark and at 320 px. `expectUsable` in `e2e/support.ts` fails a page with an
-accessibility problem (WCAG 2.2 AA), without exactly one main heading, or that scrolls sideways. A new page belongs in
-the list in `e2e/pages.spec.ts`.
+accessibility problem (WCAG 2.2 AA), without exactly one main heading, or that scrolls sideways, and `expectReachable` one
+where something lies over a link, a button or a field. A new page belongs in the list in `e2e/pages.spec.ts`.
 
 ## Pages
 

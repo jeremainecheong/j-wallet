@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { corners, PLACES, SIZE, WIRES, wireBetween, type Layout } from "./map";
 import { ACTS, after, END, startOf } from "./path";
-import { tell, timed, type TripWire } from "./trip";
+import { certain, tell, timed, type TripWire } from "./trip";
 import recording from "./tripRecording.json";
 
 const recorded = recording as unknown as TripWire;
@@ -23,6 +23,26 @@ describe("the story of a payment", () => {
   it("says so when Stripe’s call moved the money before its answer did", () => {
     const early = { ...recorded, spans: recorded.spans.filter(({ name }) => name !== "db transaction") };
     expect(tell(early).find(({ key }) => key === "booked")!.way[0]).toBe("bridge");
+  });
+
+  it("knows that Pay was pressed before anybody has said so, and adds the rest as it is heard", () => {
+    const fresh: TripWire = { ...recorded, over: false, spans: [], marks: [] };
+    expect(keys(fresh)).toEqual(["press"]);
+    expect(keys({ ...fresh, marks: recorded.marks.filter(({ kind }) => kind === "booked") })).toEqual(["press", "booked"]);
+    expect(keys({ ...recorded, over: false })).toEqual(keys(recorded));
+  });
+
+  it("lets nobody walk past a step that may still be reported", () => {
+    const sure = (trip: Partial<TripWire>) => certain({ ...recorded, over: false, ...trip }, tell({ ...recorded, over: false, ...trip }));
+    const from = (...services: string[]) => recorded.spans.filter(({ service }) => services.includes(service));
+    // The database has it all, and no service has said how it came about.
+    expect(sure({ spans: [] })).toBe(1);
+    expect(sure({ spans: from("edge-api") })).toBe(2);
+    expect(sure({ spans: from("edge-api", "core") })).toBe(4);
+    expect(sure({ spans: from("edge-api", "core", "stripe-bridge-worker"), marks: recorded.marks.filter(({ kind }) => kind !== "mailed") })).toBe(8);
+    expect(sure({})).toBe(tell(recorded).length);
+    expect(sure({ over: true, spans: [] })).toBe(tell({ ...recorded, spans: [] }).length);
+    expect(sure({ way: "balance" })).toBeGreaterThanOrEqual(4);
   });
 
   it("leaves out what nobody reported", () => {

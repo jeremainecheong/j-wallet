@@ -34,6 +34,45 @@ export async function expectUsable(page: Page) {
   expect(sideways, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(1);
 }
 
+// Whatever can be pressed can be reached: nothing lies over a link, a button or a field, see-through or not.
+export async function expectReachable(page: Page) {
+  const covered = await page.evaluate(async () => {
+    const own = (one: HTMLElement, top: Element | null) => !!top && (one.contains(top) || top.contains(one) || [...((one as HTMLInputElement).labels ?? [])].some((label) => label.contains(top)));
+    // What lies over it, null when nothing does, and undefined while it is not all in the window.
+    const over = (one: HTMLElement): string | null | undefined => {
+      const { left, top, width, height } = one.getBoundingClientRect();
+      const points = [[0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.5, 0.15], [0.5, 0.85]].map(([x, y]) => [left + width * x, top + height * y]);
+      // Something a pixel large is for screen readers.
+      if (width < 4 || height < 4 || points.some(([x, y]) => x < 0 || y < 0 || x >= innerWidth || y >= innerHeight)) return undefined;
+      const tops = points.map(([x, y]) => document.elementFromPoint(x, y)).filter((each) => !own(one, each));
+      const name = (one.getAttribute("aria-label") ?? one.innerText ?? "").trim().slice(0, 40);
+      return tops.length > 1 ? `${one.tagName} "${name}" under ${tops[0]?.tagName} "${tops[0]?.getAttribute("class")}"` : null;
+    };
+    const drawn = () => new Promise((done) => requestAnimationFrame(done));
+    // What is for screen readers only, or shows itself only while it has the focus, is not for a pointer.
+    let left = [...document.querySelectorAll<HTMLElement>("a[href], button, [role=button], [role=tab], input, select, textarea, summary")].filter(
+      (one) => !one.matches(":disabled, .sr-only") && !one.closest("[inert]") && getComputedStyle(one).pointerEvents !== "none" && one.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+    );
+    const was = scrollY;
+    for (let y = 0, more = true; more; y += innerHeight / 2) {
+      scrollTo({ top: y, behavior: "instant" });
+      await drawn();
+      left = left.filter((one) => over(one) !== null);
+      more = y + innerHeight < document.documentElement.scrollHeight;
+    }
+    // The rest may stand in a list that scrolls by itself, or under a bar that stays where it is.
+    const wrong: string[] = [];
+    for (const one of left) {
+      one.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+      await drawn();
+      wrong.push(over(one) ?? "");
+    }
+    scrollTo({ top: was, behavior: "instant" });
+    return wrong.filter(Boolean);
+  });
+  expect(covered, `${page.url()} at ${page.viewportSize()?.width}`).toEqual([]);
+}
+
 // The sandbox offers the emailed code on the page.
 export async function fillInCode(page: Page) {
   await page.getByRole("button", { name: "Fill in", exact: true }).click();

@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { usd } from "@/components/demo/LiveFeed";
 import { STAGE } from "@/components/demo/Bench";
 import { ArrowRight, ChevronLeft, ChevronRight, Loader2, Pause, Play, RotateCcw, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { place, type PlaceId } from "@/lib/demo/map";
-import { tell, timed, type Step, type TripWire, type Way } from "@/lib/demo/trip";
+import { certain, tell, timed, type Step, type TripWire, type Way } from "@/lib/demo/trip";
+import { calm } from "@/lib/motion/calm";
 import { cn } from "@/lib/utils";
 import { Atlas, LEG } from "./Atlas";
 import { Clockwork } from "./Clockwork";
 import { useTrip, type No, type Whose } from "./useTrip";
+import { useWalk } from "./useWalk";
 
 const CHOICES: { way: Way; title: string; text: string }[] = [
   { way: "card", title: "By card", text: "The long way, through Stripe" },
@@ -21,28 +23,33 @@ const CHOICES: { way: Way; title: string; text: string }[] = [
 // Long enough to have read it.
 const reading = ({ way, title, text }: Step) => (way.length - 1) * LEG + 700 + (title.length + text.length) * 19;
 
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export function Journey({ recorded }: { recorded: TripWire }) {
-  const { trip, sending, heard, no, send } = useTrip(recorded);
-  const steps = useMemo(() => (trip ? tell(trip.wire) : []), [trip]);
+  const { trip, live, late, no, send } = useTrip(recorded);
+  const sending = live !== null;
+  const shown = live ?? trip?.wire;
+  const steps = useMemo(() => (shown ? tell(shown) : []), [shown]);
+  const booked = steps.find(({ key }) => key === "booked");
+  // Once the money has moved, nobody has to wait for the rest before they pay again.
+  const paying = sending && !booked;
+  const { at, last, walking, stand, walk } = useWalk(steps, live && certain(live, steps), reading);
   const [way, setWay] = useState<Way>("card");
-  const [at, setAt] = useState(-1);
-  const [playing, setPlaying] = useState(false);
   const [chosen, setChosen] = useState<PlaceId | null>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const last = steps.length - 1;
 
   // The payment that is there when the page opens sets off by itself once it is in view, for those who do not mind things moving.
   const ready = steps.length > 0;
+  const seen = useEffectEvent(() => {
+    if (sending || at >= 0) return;
+    if (calm()) stand(last);
+    else walk(true);
+  });
   useEffect(() => {
     if (!ready) return;
     const watcher = new IntersectionObserver(
       ([{ isIntersecting }]) => {
         if (!isIntersecting) return;
         watcher.disconnect();
-        if (calm()) setAt((was) => (was < 0 ? Number.MAX_SAFE_INTEGER : was));
-        else setPlaying(true);
+        seen();
       },
       { threshold: 0.3 },
     );
@@ -50,32 +57,35 @@ export function Journey({ recorded }: { recorded: TripWire }) {
     return () => watcher.disconnect();
   }, [ready]);
 
-  const now = Math.min(at, last);
-  useEffect(() => {
-    if (!playing || sending) return;
-    const timer = window.setTimeout(() => (now < last ? setAt(now + 1) : setPlaying(false)), now < 0 ? 300 : reading(steps[now]));
-    return () => window.clearTimeout(timer);
-  }, [playing, sending, now, last, steps]);
-
   const go = (to: number) => {
     setChosen(null);
-    setPlaying(false);
-    setAt(Math.max(0, Math.min(last, to)));
+    walk(false);
+    stand(Math.max(0, to));
   };
   const choose = (id: PlaceId) => {
-    setPlaying(false);
+    walk(false);
     setChosen((was) => (was === id ? null : id));
   };
+  // The map sets off with the press and lights up as the parts report.
   async function pay() {
-    setPlaying(false);
     setChosen(null);
-    setAt(-1);
-    const sent = await send(way);
-    if (!sent) return setAt(Number.MAX_SAFE_INTEGER);
-    if (calm()) return setAt(0);
-    setPlaying(true);
-    if (window.matchMedia("(max-width: 63.99rem)").matches) stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    stand();
+    walk(!calm());
+    if (await send(way)) {
+      if (calm()) stand(0);
+      return;
+    }
+    walk(false);
+    stand(last);
   }
+
+  // On a phone the map is below the button, so it comes into view once the payment was taken on.
+  const taken = sending && walking && last > 0;
+  useEffect(() => {
+    if (taken && window.matchMedia("(max-width: 63.99rem)").matches) stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [taken]);
+
+  const now = sending && at < 0 && !walking ? last : at;
 
   const atlas = { steps, at: now, chosen, choose };
   return (
@@ -91,7 +101,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
               style={{ "--i": 1 } as React.CSSProperties}
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!sending) void pay();
+                if (!paying) void pay();
               }}
             >
               <fieldset>
@@ -105,13 +115,18 @@ export function Journey({ recorded }: { recorded: TripWire }) {
                   ))}
                 </div>
               </fieldset>
-              <Button type="submit" size="xl" className="cursor-card mt-3 w-full" aria-disabled={sending || undefined}>
-                {sending ? <Loader2 className="animate-spin" /> : null}
-                {sending ? "On its way" : `Pay ${usd(recorded.amount)}`}
-                {sending ? null : <ArrowRight />}
+              <Button type="submit" size="xl" className="cursor-card mt-3 w-full" aria-disabled={paying || undefined}>
+                {paying ? <Loader2 className="animate-spin" /> : null}
+                {paying ? "On its way" : `Pay ${usd(recorded.amount)}`}
+                {paying ? null : <ArrowRight />}
               </Button>
               <p className="text-muted-foreground mt-2.5 min-h-10 text-sm" role="status">
-                <Say no={no} sending={sending} heard={heard} hint={CHOICES.find((one) => one.way === way)!.text} />
+                <Say
+                  no={no}
+                  live={live}
+                  late={late}
+                  hint={booked && trip?.whose === "mine" && trip.wire.way === way ? `Paid in ${timed(booked.at + booked.took)}. The map plays it slowly enough to follow.` : CHOICES.find((one) => one.way === way)!.text}
+                />
               </p>
             </form>
           </div>
@@ -124,27 +139,27 @@ export function Journey({ recorded }: { recorded: TripWire }) {
               {chosen ? (
                 <About id={chosen} steps={steps} close={() => setChosen(null)} />
               ) : (
-                <Caption trip={trip} steps={steps} at={now} sending={sending}>
+                <Caption ready={ready} steps={steps} at={now} open={sending}>
                   <div className="mt-3 flex items-center gap-1">
-                    <Button variant="outline" size="icon" aria-label="Back one step" disabled={now <= 0 || sending} onClick={() => go(now - 1)}>
+                    <Button variant="outline" size="icon" aria-label="Back one step" disabled={now <= 0} onClick={() => go(now - 1)}>
                       <ChevronLeft />
                     </Button>
                     <Button
                       variant="outline"
                       size="icon"
-                      aria-label={playing ? "Pause" : now === last ? "Play again" : "Play"}
-                      disabled={!ready || sending}
+                      aria-label={walking ? "Pause" : now === last ? "Play again" : "Play"}
+                      disabled={!ready}
                       onClick={() => {
-                        if (!playing && now === last) setAt(0);
-                        setPlaying(!playing);
+                        if (!walking && now === last) stand(0);
+                        walk(!walking);
                       }}
                     >
-                      {playing ? <Pause /> : now === last ? <RotateCcw /> : <Play />}
+                      {walking ? <Pause /> : now === last ? <RotateCcw /> : <Play />}
                     </Button>
-                    <Button variant="outline" size="icon" aria-label="On one step" disabled={now >= last || sending} onClick={() => go(now + 1)}>
+                    <Button variant="outline" size="icon" aria-label="On one step" disabled={now >= last} onClick={() => go(now + 1)}>
                       <ChevronRight />
                     </Button>
-                    {trip && !sending && <p className="text-muted-foreground ml-2 text-xs text-pretty">{whose(trip.whose, trip.wire)}</p>}
+                    {shown && <p className="text-muted-foreground ml-2 text-xs text-pretty">{whose(sending ? "mine" : trip!.whose, shown)}</p>}
                   </div>
                 </Caption>
               )}
@@ -164,11 +179,12 @@ function whose(who: Whose, { at }: TripWire): string {
   return `Another visitor’s, ${minutes < 1 ? "just now" : minutes < 60 ? `${minutes} min ago` : `${Math.round(minutes / 60)} h ago`}`;
 }
 
-function Caption({ trip, steps, at, sending, children }: { trip: { wire: TripWire } | null; steps: Step[]; at: number; sending: boolean; children: React.ReactNode }) {
-  const step = sending ? undefined : steps[at];
+// open: more steps may still come, so nobody knows yet how many there are.
+function Caption({ ready, steps, at, open, children }: { ready: boolean; steps: Step[]; at: number; open: boolean; children: React.ReactNode }) {
+  const step: Step | undefined = steps[at];
   return (
     <div>
-      <p className="text-muted-foreground tabular text-sm">{step ? `${at + 1} of ${steps.length}` : " "}</p>
+      <p className="text-muted-foreground tabular text-sm">{step ? (open ? `Step ${at + 1}` : `${at + 1} of ${steps.length}`) : " "}</p>
       <div className="min-h-[6.75rem] lg:min-h-[8rem]">
         {step ? (
           <>
@@ -179,7 +195,7 @@ function Caption({ trip, steps, at, sending, children }: { trip: { wire: TripWir
             <p className="text-muted-foreground mt-1.5 text-[0.95rem] leading-snug text-pretty">{step.text}</p>
           </>
         ) : (
-          <p className="text-muted-foreground mt-0.5 text-[0.95rem] text-pretty">{sending ? "Paying. Then every part is asked what it did." : trip ? "Press any part to read what it is for." : ""}</p>
+          <p className="text-muted-foreground mt-0.5 text-[0.95rem] text-pretty">{ready && !open ? "Press any part to read what it is for." : ""}</p>
         )}
       </div>
       {children}
@@ -215,7 +231,7 @@ function About({ id, steps, close }: { id: PlaceId; steps: Step[]; close: () => 
 }
 
 // One line under the button: why not, or how it is going.
-function Say({ no, sending, heard, hint }: { no: No | null; sending: boolean; heard: number; hint: string }) {
+function Say({ no, live, late, hint }: { no: No | null; live: TripWire | null; late: boolean; hint: string }) {
   const [wait, setWait] = useState<number | null>(null);
   const until = no?.until ?? 0;
   useEffect(() => {
@@ -228,7 +244,11 @@ function Say({ no, sending, heard, hint }: { no: No | null; sending: boolean; he
       window.clearInterval(timer);
     };
   }, [until]);
-  if (sending) return heard === 0 ? "Paying" : `Heard from ${heard} ${heard === 1 ? "service" : "services"} so far`;
+  if (live) {
+    if (late) return "Still on its way. The server has a lot to do just now.";
+    const heard = new Set(live.spans.map(({ service }) => service)).size;
+    return heard === 0 ? "Paying" : `Heard from ${heard} ${heard === 1 ? "service" : "services"} so far`;
+  }
   if (!no || (no.until > 0 && wait !== null && wait <= 0)) return hint;
   const soon = wait === null ? "in a moment" : `in ${wait} ${wait === 1 ? "second" : "seconds"}`;
   return {

@@ -4,6 +4,7 @@
 // session. Neither reaches browser JavaScript.
 import "server-only";
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { clientIp } from "@/lib/clientIp";
 import { opsSession } from "./session";
 
@@ -39,6 +40,8 @@ export async function opsFetch(path: string, init: { method: string; body?: unkn
       signal: AbortSignal.timeout(10_000),
     });
   } catch (error) {
+    // A page that was only being prepared, and no longer needs the answer, is no fault.
+    unstable_rethrow(error);
     console.error("ops API unreachable:", error);
     throw new OpsApiError("The ops API did not answer. Try again.");
   }

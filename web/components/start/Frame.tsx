@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { after, type Act } from "@/lib/demo/path";
 import { cn } from "@/lib/utils";
 
-export type Told = { title: string; text: string };
+export type Told = { title: string; text: React.ReactNode };
 
 type Props = {
   act: Act;

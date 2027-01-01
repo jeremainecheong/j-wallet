@@ -10,8 +10,8 @@ module Jwallet
     # nothing skipped. They run in this process rather than in core, so that
     # visitors' own payments never wait in line behind them.
     class Burst
-      # Longest a burst may take. What has not been sent by then never is.
-      LONGEST = 20.0
+      # Longest a burst may take. What has not been sent by then never is. A server with two cores needs half of it for 500.
+      LONGEST = 45.0
       TRIES = 5
       BACKOFF = 0.03
       # Answers, as opposed to something having gone wrong.
