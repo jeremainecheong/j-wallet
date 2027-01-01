@@ -12,10 +12,25 @@ import { customersUrl, GROUP_TAB, GROUPS, sumGroups, type Groups, type View } fr
 export function CustomerFilters({ view, groups, contacts }: { view: View; groups: Groups; contacts: boolean }) {
   const router = useRouter();
   const [words, setWords] = useState(view.q);
+  const [asked, setAsked] = useState(view.q);
   const [busy, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const go = (next: View) => start(() => router.replace(customersUrl(next), { scroll: false }));
+  const go = (next: View) => {
+    clearTimeout(timer.current);
+    setAsked(next.q);
+    start(() => router.replace(customersUrl(next), { scroll: false }));
+  };
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // The list can also change from outside: Customers in the menu shows everyone again, and the box says so too.
+  const [listed, setListed] = useState(view.q);
+  if (view.q !== listed) {
+    setListed(view.q);
+    if (view.q !== asked) {
+      setAsked(view.q);
+      setWords(view.q);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -25,6 +40,7 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
             key={group ?? "all"}
             href={customersUrl({ ...view, q: words, group })}
             scroll={false}
+            onNavigate={() => clearTimeout(timer.current)}
             aria-current={view.group === group ? "true" : undefined}
             className={FILTER}
           >
@@ -45,10 +61,11 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
             value={words}
             maxLength={100}
             onChange={(event) => {
-              const q = event.target.value;
+              const box = event.target;
+              const q = box.value;
               setWords(q);
               clearTimeout(timer.current);
-              timer.current = setTimeout(() => go({ ...view, q: q.trim() }), 250);
+              timer.current = setTimeout(() => box.value === q && go({ ...view, q: q.trim() }), 250);
             }}
             placeholder={contacts ? "Name, email or code" : "Code"}
             aria-label="Search customers"

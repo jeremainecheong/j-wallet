@@ -162,7 +162,7 @@ function Summary({ data }: { data: ReconPageData }) {
 
 function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?: string; owner?: string; currency?: string }) {
   return (
-    <form className={styles.filters} method="get">
+    <form key={[status, kind, owner, currency].join()} className={styles.filters} method="get">
       <label className={styles.field}>
         Status
         <select name="status" defaultValue={status} className={styles.select}>
