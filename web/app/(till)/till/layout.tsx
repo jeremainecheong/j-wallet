@@ -17,7 +17,13 @@ import { openTill, passesToday } from "@/lib/till/api";
 
 // Its own manifest, so a tablet at the counter opens straight to the till from its home screen.
 export const metadata: Metadata = { title: { template: "%s · jwallet till", default: "Till · jwallet" }, robots: { index: false }, manifest: "/till.webmanifest" };
-export const viewport: Viewport = { themeColor: "#e6ece3" };
+// The browser's own bar goes on from the till's.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e6ece3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a201b" },
+  ],
+};
 
 // The counter's own screen: one slim bar, then all the room for ringing up.
 export default function TillLayout({ children }: { children: React.ReactNode }) {
@@ -77,9 +83,9 @@ async function Shop() {
   ];
   return (
     <>
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="big-text:flex-none flex min-w-0 items-center gap-2.5 max-sm:flex-1">
         <BusinessMenu team={team} compact />
-        <span className="max-w-[9.5rem] truncate font-medium big-text:max-w-[38vw] big-text:text-[6.2vw] sm:max-lg:sr-only lg:max-w-40 xl:max-w-56">{team.organisation.name}</span>
+        <span className="truncate font-medium sm:max-w-[9.5rem] big-text:max-w-[38vw] big-text:text-[6.2vw] sm:max-lg:sr-only lg:max-w-40 xl:max-w-56">{team.organisation.name}</span>
       </div>
       <div className="max-sm:order-last max-sm:w-full">
         <TillNav tabs={tabs} shop={team.merchantId} />
