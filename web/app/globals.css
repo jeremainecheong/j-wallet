@@ -1015,10 +1015,17 @@ main:focus {
     border-image: url("/art/wallet/leather-low.webp") 216 0 130 fill / 20cqw 0 12cqw stretch;
   }
 }
-/* Saved cards: the picked one stands clear of the wallet, the others in it. */
+/* Saved cards: the picked one stands clear of the wallet, the others in it. A card is picked wherever it is pressed, also where
+   the leather is in front of it. */
 .leather.leather-saved {
   --show: 0.9rem;
   --out: 60cqw;
+  .leather-front {
+    pointer-events: none;
+    & > * {
+      pointer-events: auto;
+    }
+  }
   .leather-cards {
     height: calc(var(--out) + var(--strip) * var(--rows) + var(--show));
   }

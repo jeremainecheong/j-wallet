@@ -30,7 +30,7 @@ export function HoursEditor({ initial, disabled }: { initial: Range[]; disabled:
                 <Switch checked={stretches.length > 0} disabled={disabled} aria-label={`Open on ${name}`} onCheckedChange={(open) => set(day, open ? [nextStretch([], usual)] : [])} />
                 {name}
               </label>
-              <div className="grid min-w-0 basis-full grid-cols-1 gap-2 @min-[29rem]:min-w-[19rem] @min-[29rem]:flex-1 @min-[29rem]:basis-0">
+              <div className="grid min-w-0 basis-full grid-cols-1 gap-2 @min-[29rem]:min-w-[19rem] @min-[29rem]:flex-1 @min-[29rem]:basis-0 @min-[36rem]:min-w-[23rem]">
                 {stretches.length === 0 && <p className="text-muted-foreground flex min-h-10 items-center text-sm @max-[29rem]:hidden">Closed</p>}
                 {stretches.map((stretch, i) => {
                   const change = (part: Partial<Stretch>) => set(day, stretches.map((one, at) => (at === i ? { ...one, ...part } : one)));
@@ -55,7 +55,7 @@ export function HoursEditor({ initial, disabled }: { initial: Range[]; disabled:
                 })}
               </div>
               {!disabled && day === first && (
-                <Button type="button" variant="ghost" size="sm" className="min-h-10 @min-[29rem]:@max-[41rem]:ml-36.5" onClick={() => setWeek(Object.fromEntries(DAYS.map((one) => [one, week[one].length || one === day ? stretches : []])) as Week)}>
+                <Button type="button" variant="ghost" size="sm" className="min-h-10 @min-[29rem]:@max-[44.5rem]:ml-36.5" onClick={() => setWeek(Object.fromEntries(DAYS.map((one) => [one, week[one].length || one === day ? stretches : []])) as Week)}>
                   <Copy /> Same on open days
                 </Button>
               )}
