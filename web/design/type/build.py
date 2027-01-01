@@ -1,5 +1,7 @@
 """The headline typeface, drawn for jwallet: public/fonts/jwallet-display.woff2 (the site and our emails) and wordmark.svg. The
-few letters of the offline page's headline go into that page itself (offline), because nothing can be fetched from there.
+few letters of the offline page's headline go into that page itself (offline), because nothing can be fetched from there. Papers
+take the bold: invoices as a font (lib/invoices/fonts), and a statement, which is made on the customer's own device, as shapes
+(shapes, lib/letters.ts).
 
     pip install fonttools brotli skia-pathops numpy && python3 build.py
 
@@ -181,14 +183,52 @@ def wordmark(F,K):
         mv(F.g[ch][0],x).draw(o.getPen(glyphSet=None)); x+=F.g[ch][1]+F.track+K.get((ch,t[i+1:i+2]),0)
     a,_,c,d=o.bounds; o=xf(o,(1,0,0,1,-a,-d)); _,y,w,_=o.bounds
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {-y:.0f}"><path fill="#455d49" d="{svg(o,1)}"/></svg>\n'
+def bold(face):
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+    return instantiateVariableFont(TTFont(face,recalcTimestamp=False),{'wght':700})
+def paper(face,out): f=bold(face); f.flavor=None; f.save(out); print(out.name,out.stat().st_size,'bytes')
+def shapes(face,out):
+    """a statement's own words as a PDF draws shapes: the months, amounts and the logo, in font units with y going up"""
+    import calendar,json,re
+    from fontTools.pens.basePen import BasePen
+    from fontTools.svgLib.path import parse_path
+    class Draw(BasePen):
+        def __init__(s,gs,up=1,top=0): super().__init__(gs); s.o=[]; s.f=lambda p: '%d %d'%(round(p[0]),round(top+up*p[1]))
+        def _moveTo(s,p): s.o.append(s.f(p)+' m')
+        def _lineTo(s,p): s.o.append(s.f(p)+' l')
+        def _curveToOne(s,a,b,c): s.o.append(' '.join(map(s.f,(a,b,c)))+' c')
+        def _closePath(s): s.o.append('h')
+    f=bold(face); gs=f.getGlyphSet(); cm=f.getBestCmap(); months=calendar.month_name[1:]
+    t=f['GPOS'].table; pairs=[t.LookupList.Lookup[i] for i in next(r.Feature for r in t.FeatureList.FeatureRecord if r.FeatureTag=='kern').LookupListIndex]
+    def kern(a,b):
+        a,b=cm[ord(a)],cm[ord(b)]
+        for look in pairs:
+            for st in look.SubTable:
+                st=getattr(st,'ExtSubTable',st)
+                if a not in st.Coverage.glyphs: continue
+                if st.Format==1:
+                    for r in st.PairSet[st.Coverage.glyphs.index(a)].PairValueRecord:
+                        if r.SecondGlyph==b: return r.Value1.XAdvance
+                else:
+                    v=st.Class1Record[st.ClassDef1.classDefs.get(a,0)].Class2Record[st.ClassDef2.classDefs.get(b,0)].Value1
+                    if v and getattr(v,'XAdvance',0): return v.XAdvance
+        return 0
+    letters={}
+    for ch in sorted(set(''.join(months)+' 0123456789$€£¥.,-−')):
+        pen=Draw(gs); gs[cm[ord(ch)]].draw(pen); letters[ch]=[round(gs[cm[ord(ch)]].width),' '.join(pen.o)]
+    kerns={m[i:i+2]:k for m in months for i in range(len(m)-1) if (k:=kern(m[i],m[i+1]))}
+    mark=(out.parents[1]/'design/type/wordmark.svg').read_text(); w,h=map(int,re.search(r'viewBox="0 0 (\d+) (\d+)"',mark).groups()); pen=Draw(None,-1,h); parse_path(re.search(r' d="([^"]+)"',mark)[1],pen)
+    out.write_text('// Made by design/type/build.py: our bold letters and the logo, as a PDF draws shapes (y goes up).\n'
+        +f"export const EM = {f['head'].unitsPerEm};\n"+f'export const LOGO = {{ width: {w}, height: {h}, shape: {json.dumps(" ".join(pen.o))} }};\n'
+        +'// How far each moves the next one on, and what it looks like.\nexport const LETTERS: Record<string, readonly [number, string]> = {\n'+''.join(f'  {json.dumps(c,ensure_ascii=False)}: [{a}, {json.dumps(o)}],\n' for c,(a,o) in letters.items())+'};\n'
+        +'export const KERNS: Record<string, number> = '+json.dumps(kerns).replace('{','{ ').replace('}',' }')+';\n'); print(out.name,out.stat().st_size,'bytes',len(letters),'letters',kerns)
 def offline(face,page):
     """the letters of the page's headline at 700, as a font inside the page"""
     import base64,io,re
     from fontTools import subset
-    from fontTools.ttLib import TTFont
-    from fontTools.varLib.instancer import instantiateVariableFont
     html=page.read_text(); words=re.search(r'<h1>(.*?)</h1>',html)[1]
-    f=instantiateVariableFont(TTFont(face),{'wght':700}); o=subset.Options(layout_features=['kern'],name_IDs=[1],notdef_outline=False,desubroutinize=True)
+    f=bold(face); o=subset.Options(layout_features=['kern'],name_IDs=[1],notdef_outline=False,desubroutinize=True)
     s=subset.Subsetter(o); s.populate(text=words); s.subset(f); f.flavor='woff2'; b=io.BytesIO(); f.save(b)
     html,n=re.subn(r'(font-family: "Jwallet Display"; [^}]*?url\(data:font/woff2;base64,)[^)]*',lambda m:m[1]+base64.b64encode(b.getvalue()).decode(),html)
     if n!=1: raise SystemExit('no place for the headline\'s letters in '+str(page))
@@ -196,4 +236,4 @@ def offline(face,page):
 if __name__=='__main__':
     import pathlib; here=pathlib.Path(__file__).resolve().parent; site=here.parents[1]/'public'
     face=sys.argv[1] if len(sys.argv)>1 else str(site/'fonts/jwallet-display.woff2')
-    main(face,1140); offline(face,site/'offline.html')
+    main(face,1140); offline(face,site/'offline.html'); paper(face,site.parent/'lib/invoices/fonts/jwallet-display.ttf'); shapes(face,site.parent/'lib/letters.ts')

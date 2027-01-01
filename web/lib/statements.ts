@@ -92,13 +92,13 @@ export function statementPdf(month: StatementMonth, rows: StatementRow[], owner:
   };
 
   pdf.addPage();
-  pdf.text("jwallet", LEFT, 64, { size: 18, bold: true });
-  pdf.text("Statement", RIGHT, 64, { size: 10, gray: 0.45, align: "right" });
-  pdf.text(title, LEFT, 104, { size: 22, bold: true });
+  pdf.logo(LEFT, 44, 84);
+  pdf.text("Statement", RIGHT, 63, { size: 10, gray: 0.35, align: "right" });
+  pdf.display(title, LEFT, 118, 30);
   const until = over ? new Date(new Date(month.endsAt).getTime() - 1) : now;
-  pdf.text(`${date(new Date(month.startsAt))} to ${date(until)}${over ? "" : ", month not over yet"}`, LEFT, 122, { gray: 0.45 });
-  pdf.text(fit(owner.email ?? "Sandbox guest", 9, 240), RIGHT, 104, { align: "right" });
-  pdf.text(`Wallet ${owner.walletId}`, RIGHT, 122, { size: 8, gray: 0.45, align: "right" });
+  pdf.text(`${date(new Date(month.startsAt))} to ${date(until)}${over ? "" : ", month not over yet"}`, LEFT, 136, { gray: 0.35 });
+  pdf.text(fit(owner.email ?? "Sandbox guest", 9, 240), RIGHT, 118, { align: "right" });
+  pdf.text(`Wallet ${owner.walletId}`, RIGHT, 136, { size: 8, gray: 0.35, align: "right" });
 
   const figures: [string, Money][] = [
     ["Balance at the start", month.opening],
@@ -106,14 +106,13 @@ export function statementPdf(month: StatementMonth, rows: StatementRow[], owner:
     ["Money out", month.moneyOut],
     [over ? "Balance at the end" : "Balance now", month.closing],
   ];
-  pdf.line(LEFT, 146, RIGHT, 0.6);
+  pdf.panel(LEFT, 156, RIGHT - LEFT, 58);
   figures.forEach(([name, amount], i) => {
-    const x = LEFT + (i * (RIGHT - LEFT)) / 4;
-    pdf.text(name, x, 164, { size: 8, gray: 0.45 });
-    pdf.text(formatMoney(amount), x, 181, { size: 13, bold: true });
+    const x = LEFT + 16 + (i * (RIGHT - LEFT - 16)) / 4;
+    pdf.text(name, x, 177, { size: 8, gray: 0.35 });
+    pdf.display(formatMoney(amount), x, 199, 16);
   });
-  pdf.line(LEFT, 196, RIGHT, 0.6);
-  y = 214;
+  y = 238;
   if (month.saved.amountMinor !== "0") {
     pdf.text(`Also ${formatMoney(month.saved)} in savings pots ${over ? "at the end" : "now"}, not part of the balance.`, LEFT, y, { gray: 0.3 });
     y += 24;

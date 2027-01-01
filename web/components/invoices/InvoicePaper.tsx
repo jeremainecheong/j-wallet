@@ -1,10 +1,7 @@
 import { ShopMark } from "@/components/brand/ShopMark";
-import { dayText, documentTitle, dueLabel, sums, type InvoiceDocument } from "@/lib/invoices/document";
+import { dayText, documentTitle, dueLabel, inkOf, leanOf, sums, type InvoiceDocument } from "@/lib/invoices/document";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
-
-// How a bill that is over ended, in green ink. Every other ending is in red.
-const DONE = ["Paid", "Accepted"];
 
 // The invoice as the customer holds it: black on white in either theme, because paper is paper. On a phone each line
 // takes two rows, so nothing runs off the edge. heading is false where the page already has a title of its own.
@@ -25,10 +22,8 @@ export function InvoicePaper({ invoice, heading = true, className }: { invoice: 
           <p className="tabular text-neutral-600">{invoice.number ?? "Draft"}</p>
           {invoice.mark && (
             <p
-              className={cn(
-                "stamp rubber relative mt-4 -mb-3 inline-block rounded-[0.55rem] border-[3px] border-current px-3 pt-1.5 pb-1.5 font-display text-2xl leading-none whitespace-nowrap uppercase sm:text-[2.35rem]",
-                DONE.includes(invoice.mark) ? "text-[#33603f]" : "text-[#a8322b]",
-              )}
+              style={{ color: inkOf(invoice.mark), "--lean": `${leanOf(invoice.mark)}deg` } as React.CSSProperties}
+              className="stamp rubber relative mt-4 -mb-3 inline-block rounded-[0.55rem] border-[3px] border-current px-3 pt-1.5 pb-1.5 font-display text-2xl leading-none whitespace-nowrap uppercase sm:text-[2.35rem]"
             >
               {invoice.mark}
             </p>

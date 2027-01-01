@@ -156,7 +156,10 @@ Read it before changing a screen.
 29. **Invoices** are paper: white in both themes, ink, hairlines, the total as the heaviest line, and the same sheet in the editor, on the
     customer's page, in print and in the PDF (`InvoicePaper`, `lib/invoices/pdf.ts`). The shop writes on the left and sees the sheet
     on the right, saved as they type; sending is the one step that asks. The customer sees what to pay now first and the sheet below it,
-    and the deposit is never shown as the whole. Late is said once, in words and the status dot, without red across the page.
+    and the deposit is never shown as the whole. Late is said once, in words and the status dot, without red across the page. Its end is
+    stamped on it, leaning: green for Paid and Accepted, red for the rest. The PDF has the shop's mark, our letters and the stamp too;
+    the marks are drawn once, in `lib/shopMarks.ts`. `design/type/build.py` makes the letters for both kinds of PDF with the font. A
+    name in letters the PDF's font lacks is printed from the page instead.
 30. **Planned payments.** Paying later is not another form: Send and Put in have one line, When, that says Now until it is changed. Then
     the date field opens under it and one sentence reads the plan back ("Every other Friday, at 9 in the morning"). Home shows the next
     three under Coming up and nothing at all when there are none. A plan that did not go through says why in its own row. Skip, pause
@@ -165,8 +168,8 @@ Read it before changing a screen.
     worse than the last until it is over or already ahead. A budget is one thin bar and what is left of it. Past its end it turns to the
     warning tone and says by how much, and nothing else changes: a budget keeps count, it does not scold or stop a payment.
 32. **Finding and keeping.** Search answers from what is on the screen at once, then from the whole history a moment later; the count says
-    "20+" while there may be more, and looking further back is one button. A statement is dark ink on white paper, no decoration: four figures,
-    then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
+    "20+" while there may be more, and looking further back is one button. A statement is dark ink on white paper under our logo: four figures
+    on one pale sheet, then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
 33. **Customers** are people first: a tile with their letter, a first name and how often they come, never a table of contact details. Someone who has not
     agreed is a pale tile and six letters, with the same figures, so a shop can still look after them without knowing who they are.
     The question comes once, after Paid, with both answers the same size; "No thanks" is kept and never asked again. The way out is one
