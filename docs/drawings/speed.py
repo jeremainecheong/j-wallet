@@ -9,7 +9,7 @@ SHOWN = [
     ("A shop's balance", "A shop's balance"),
     ("A shop creating an order", "A shop creates an order"),
     ("Opening a checkout link", "Opening a checkout"),
-    ("The till: ringing up a sale", "Ringing up a sale at the till"),
+    ("The till: creating a sale", "Ringing up a sale at the till"),
     ("The wallet home screen", "The wallet's home screen"),
     ("Sending money", "Sending money"),
     ("Paying from the wallet", "Paying from the wallet"),

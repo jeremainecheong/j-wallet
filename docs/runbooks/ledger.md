@@ -1,10 +1,10 @@
 # Ledger
 
-The first five page at once, at any hour. They mean the record of who owns what is wrong.
+The first five page immediately, at any hour. They mean that the ledger is incorrect.
 
 ## LedgerOutOfBalance
 
-**Means.** Every journal must sum to zero, so all balances must too. They do not: money has appeared or vanished in our books.
+**Means.** Every journal must sum to zero, so all balances must too. They do not: money has been created or lost in the ledger.
 
 **Confirm.**
 
@@ -36,16 +36,16 @@ money, or the shop from being paid out, with [`bin/restrict`](README.md#stop-a-b
 
 **Means.** The hourly integrity check added up an account's postings and got a different number than its balance.
 
-**Confirm.** Ops console, Reconciliation, kind `drift`: it shows the account, the stored balance and the recomputed one.
-Trigger `ledger-integrity` once more; a real drift stays.
+**Confirm.** Ops console, Reconciliation, kind `drift`: it shows the account, the stored balance and the recomputed one. Trigger
+`ledger-integrity` once more; a real drift persists.
 
-**Do.** The postings are the truth. Find the first run that saw it and what was deployed just before. Correct through
+**Do.** The postings are the source of truth. Find the first run that saw it and what was deployed just before. Correct through
 core, never by updating `ledger.balances`. Close the exception with a note once a run finds nothing.
 
 ## UnexplainedMoney
 
 **Means.** Money sits in an account that only holds it between two events, and no open payout, refund, hold, dispute or bank
-top-up says why. The books still add up; something was booked and then forgotten, or ended without its journal.
+top-up says why. The ledger still balances, but an entry was posted and never completed, or a process ended without its journal.
 
 **Confirm.** `SELECT * FROM monitoring.clearing WHERE unexplained != 0;` names the account. For a shop's payouts:
 
@@ -63,21 +63,22 @@ money without changing its row, or the other way round. Fix the code first, then
 
 ## LedgerHistoryChanged
 
-**Means.** Every journal is sealed into a log that can only grow ([how](../architecture/0023-the-books-are-sealed.md)).
-The daily check worked everything out again from the ledger as it is now, and it no longer fits. Somebody or something
-changed the past, which no code of ours ever does.
+**Means.** Every journal is sealed into an append-only log ([design](../architecture/0023-the-books-are-sealed.md)). The daily
+check recomputed the log from the current ledger, and the result does not match. Past entries were changed, which our code never
+does.
 
 **Confirm.** Ops console, Reconciliation, source `ledger_log`. `check` says what is wrong:
 
 | `check` | What changed |
 | --- | --- |
-| `journal_changed`, `journal_deleted` | That journal, one of its postings, or whom an account belongs to |
+| `journal_changed`, `journal_deleted` | That journal, one of its postings, or the owner of an account |
 | `journal_not_sealed` | A journal appeared without the sealing process seeing it, more than ten minutes ago |
-| `entries_missing`, `hash_changed`, `checkpoint_broken` | The log itself, so whoever did it tried to hide something |
+| `entries_missing`, `hash_changed`, `checkpoint_broken` | The log itself, which suggests an attempt to hide the change |
 | `signature_wrong` | A checkpoint was written by someone without the key |
 
 **Do.**
-1. If the database was just restored, that is why: [start a new log](restore-the-database.md#the-ledger-log). Otherwise treat it as an attack.
+1. If the database was just restored, this is expected: [start a new log](restore-the-database.md#the-ledger-log). Otherwise treat
+   it as an attack.
 2. Do not repair anything yet. `SELECT * FROM ledger.journals AS OF SYSTEM TIME '-3h' WHERE id = '...'` shows the row
    as it was, for four hours after the change; after that a [backup](restore-the-database.md) does.
 3. Find who had write access to the database, and replace its passwords and `LEDGER_LOG_KEY`.

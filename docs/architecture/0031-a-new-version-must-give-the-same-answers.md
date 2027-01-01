@@ -2,100 +2,104 @@
 
 Status: accepted (2027-01-01)
 
-## Where this comes from
+## Sources
 
 - **Twitter's Diffy**, described in [Diffy: Testing services without writing
-  tests](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests) (3 September 2015). It sends the
-  requests of the running service to the old and the new version at once and compares the answers, and it asks the old version twice to
-  learn which differences mean nothing. Comparing two running versions on the same real requests is their idea.
-- **GitHub's [Scientist](https://github.com/github/scientist)**, a Ruby library that runs an old and a new piece of code side by side and
-  reports when they disagree. Calling the running version the control, and never letting the experiment reach the customer, is from there.
-- **Stripe's [Online migrations at scale](https://stripe.com/blog/online-migrations)** by Jacqueline Xu (2 February 2017). They compared
-  the old and new way of reading subscriptions in production, with Scientist, and only switched when everything matched. So do we.
+  tests](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests) (3 September 2015). It sends
+  live requests to the old and the new version at once and compares the responses, and it calls the old version twice to identify
+  differences that are only noise. Comparing two running versions on the same real requests is their idea.
+- **GitHub's [Scientist](https://github.com/github/scientist)**, a Ruby library that runs an old and a new piece of code side by
+  side and reports when they disagree. The terms control and experiment, and the rule that the experiment never reaches the
+  customer, come from there.
+- **Stripe's [Online migrations at scale](https://stripe.com/blog/online-migrations)** by Jacqueline Xu (2 February 2017). They
+  compared the old and new way of reading subscriptions in production, with Scientist, and only switched when everything matched.
+  This design does the same.
 
-None of the three tells how to do it for calls that move money. That part is ours, and most of this page is about it.
+None of the three describes how to do this for calls that move money. That part is our own design and the main subject of this
+page.
 
 ## Context
 
-Tests check what somebody thought of. What customers really ask is stranger, and a new version of core can answer it differently without
-any test noticing: a fee rounded the other way, an error code renamed, a list in another order, an event never written.
+Tests cover only the cases somebody thought of. Real requests are more varied, and a new version of core can respond differently
+without any test failing: a fee rounded the other way, an error code renamed, a list in another order, an event never written.
 
-The usual ways to find out let some customers be the first to know. A gradual release limits how many. For money we want to know before
-the first one.
+Other methods detect such faults only after some customers are affected. A canary release limits how many. For money, faults
+should be found before the first customer is affected.
 
-Most calls to core change something, and that is what makes it hard. A payment cannot be asked twice of the same database: the second
-time it is already paid. Two databases give the same new order two different ids. And the copies must never pay anybody.
+The difficulty is that most calls to core change data. A payment cannot be replayed on the same database, because the second time
+it is already paid. Two databases assign different ids to the same new order. And the copies must never trigger a real payment.
 
 ## Decision
 
-`deploy/shadow/try.sh NEW_IMAGE` tries a new version on what the running one is being asked at that moment.
+`deploy/shadow/try.sh NEW_IMAGE` tests a new version with the live requests of the running one.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/shadow-dark.svg"><img src="../images/shadow-light.svg" width="100%" alt="Shadow testing. Customers call the running core, which also records requests and responses in memory. The database is copied twice at the same timestamp. The running version and the new one then replay the same requests, each on its own copy, in an isolated network. Every response is compared, then every table. The result is ready, not ready, or no result, and only ready allows a release to continue. All 22 bugs injected into new versions were found."></picture>
 
-**A tape.** Core notes what it is asked and what it answers, in memory, and only while somebody reads it. It never waits for the reader:
-when 64 MB are full it leaves calls out and says how many, and a trial with a gap gives no verdict. Nobody reading for ten seconds ends the
-recording. The tape has personal data in it, so it has a caller of its own (`CORE_TOKEN_SHADOW`), it says who asked but never with which
-token, and it touches no disk.
+**Recording.** Core records requests and responses in memory, and only while a trial reads them. It never waits for the reader:
+when the 64 MB buffer is full it drops calls and counts them, and a trial with dropped calls gives no result. Recording stops if
+nothing is read for ten seconds. The recording contains personal data, so it can only be read with a dedicated token
+(`CORE_TOKEN_SHADOW`), it includes the caller's identity but never its token, and it is never written to disk.
 
-**Two copies.** The database is copied as it was at one moment, without stopping anything, into two throwaway databases in memory. The new
-version's migrations run on one, so they are tried on real data too. Everything asked after that moment is asked again on both.
+**Two copies.** A snapshot of the database at one timestamp is copied, without downtime, into two temporary in-memory databases.
+The new version's migrations run on one of them, so they are also tested on real data. All requests after that timestamp are
+replayed on both.
 
-**Old against new, not new against the customer's answer.** Other processes also write to the real database, and time passes. A copy misses
-the same things on both sides, so what is left between the two answers comes from the code. How often the old version gives its customer's
-own answer again is measured as well, and below 50% there is no verdict, because then the copies are too unlike the real thing.
+**The new version is compared with the old version, not with the original response.** Other processes also write to the real
+database, and time passes. Both copies miss the same changes, so any remaining difference between the two responses comes from the
+code. The trial also measures how often the old version reproduces the original response. Below 50% there is no result, because
+the copies then differ too much from production.
 
-**Ids stand for things.** Ids, tokens and codes are random, so they are matched one to one: when order `3f2` here is `a91` there, it has to be
-`a91` everywhere from then on. An id from before the copy, or that a customer has seen, must be the very same on both sides. So a new
-version that answers with somebody else's order is caught, and one with new ids for new orders is not. Error codes, states, names and
-amounts must simply be equal, and times within five seconds.
+**ID mapping.** Ids, tokens and codes are random, so they are mapped one to one: if order `3f2` on one side is `a91` on the other,
+it has to be `a91` everywhere from then on. An id that existed before the snapshot, or that a customer has seen, must be identical
+on both sides. So a new version that returns another customer's order is detected, while new ids for new orders are accepted.
+Error codes, states, names and amounts must be equal, and times must match within five seconds.
 
-**The order things happened in.** Calls that name the same order, wallet or shop run one after another as they did for real, on both copies
-alike. A refund names only its order, so we remember from earlier calls which wallet paid it and at which shop. A change to something older
-than the tape, or to everybody at once, runs alone. Everything else runs side by side. A nightly job that stops after so many seconds is let
-through to its end, because two copies never stop at the same place. A read that differs is asked again with nothing else running, since something unrelated may have
-changed what it adds up. A call that changes something never gets a second chance.
+**Request ordering.** Calls that refer to the same order, wallet or shop are replayed in their original order on both copies. A
+refund refers only to its order, so the wallet and shop are looked up from earlier calls. A change to data older than the
+recording, or to all shops at once, runs exclusively. All other calls run concurrently. A nightly job with a time limit runs to
+completion, because two copies would never stop at the same point. A read that differs is repeated with nothing else running,
+since unrelated concurrent calls may have changed its totals. A call that changes data is never repeated.
 
-**The books last.** Afterwards the two databases are compared: how many rows each table has, what its amounts add up to, how many rows are
-in each state, what the stored events say, and the balance of every account. An answer can be right while the event that sends the receipt
-was never written.
+**State comparison.** After the replay the two databases are compared: the number of rows in each table, the sums of its amounts,
+the number of rows in each state, the contents of the stored events, and the balance of every account. A response can be correct
+while the event that sends the receipt was never written.
 
-**The verdict** is one of three. READY: at least 300 answers of 10 kinds, 30 of them to calls that change something, and no difference.
-NOT READY: anything differed, the books do not balance, or a call became slower: half as slow again and by 10 ms, in four of five pairs, and still so when asked again
-alone. NO VERDICT: anything else,
-and that does not let a version through either. Differences that are meant are written down with a reason in `deploy/shadow/expected.yml`,
-and are listed in the report.
+**The result** is one of three. READY: at least 300 responses of 10 kinds, 30 of them to calls that change data, and no
+difference. NOT READY: any difference, a ledger that does not balance, or a slower call: at least 50% and 10 ms slower in four of
+five pairs, and again when repeated on its own. NO VERDICT: anything else, which also blocks the release. Intended differences are
+documented with a reason in `deploy/shadow/expected.yml` and listed in the report.
 
-**A release waits for it.** `deploy/oracle/box/release.sh` tries the new core after building it and before the migrations run. If the answers
-differ, the release ends there and customers never meet the new version.
+**The release depends on the result.** `deploy/oracle/box/release.sh` runs the trial after building the new core and before
+running the migrations. If the responses differ, the release stops there and customers never reach the new version.
 
-## Nothing can get out
+## Isolation
 
-The copies are on a Docker network without a way out. They have tokens made for this one trial, so nothing that runs can call them and they
-can call nothing that runs. Their change feeds are cancelled, so no event reaches Kafka and no receipt is sent. Core itself never talks
-to Stripe or to a bank: the orchestrator does, and it is not part of a trial. Everything is deleted at the end, also when a trial is
-interrupted.
+The copies run on a Docker network without external access. They use tokens created for this one trial, so production services
+cannot call them and they cannot call production services. Their changefeeds are cancelled, so no event reaches Kafka and no
+receipt is sent. Core never calls Stripe or a bank itself: the orchestrator does, and it is not part of a trial. Everything is
+deleted at the end, even if a trial is interrupted.
 
 ## Not chosen
 
-- **Scientist itself.** It is the right tool inside one Ruby program for code that only reads, and a good choice for the next rewrite of a
-  report. Its own README says that it is ["only safe for wrapping methods that aren't changing
-  data"](https://github.com/github/scientist#readme). Here most of what matters changes data, and a new version also means new
-  gems, settings and migrations, which only a whole second core has.
-- **Sending customers' requests to both versions as they arrive.** The customer would wait for the slower one, or suffer from a fault in
-  what copies the requests. The tape costs them nothing they can notice.
-- **Running the new version's changes in a transaction that is undone.** Half of what can go wrong is in committing: conflicts, constraints,
-  events and what the next call then sees.
-- **Learning which fields are noise,** as Diffy does from a third copy. With money we would rather name the few random fields ourselves.
-  Noise that is learned can hide a mistake that is rare.
+- **Scientist itself.** It is the right tool for read-only code inside one Ruby program, for example a rewritten report. Its own
+  README says that it is ["only safe for wrapping methods that aren't changing data"](https://github.com/github/scientist#readme).
+  Here most important calls change data, and a new version also includes new gems, settings and migrations, which only a complete
+  second core can test.
+- **Mirroring live requests to both versions.** The customer would wait for the slower version, or be affected by a fault in the
+  mirroring. Recording has no noticeable cost for them.
+- **Running the new version's changes in a transaction that is rolled back.** Many faults appear only on commit: conflicts,
+  constraints, events and the state seen by the next call.
+- **Detecting noisy fields automatically,** as Diffy does from a third copy. For money it is safer to list the few random fields
+  explicitly, because automatic detection can hide a rare fault.
 
 ## Consequences
 
-- **It only sees what is asked during a trial.** A mistake in something nobody does for three minutes goes unnoticed. Tests and a gradual
-  release are for that. The report lists every kind of call it did see.
-- It compares core. A change to the website, to edge_api or to a worker needs something else.
-- Two copies need memory for the database twice. Up to a few gigabytes that is no trouble. The books of 202 million lines would need a disk
-  and an hour, or a trial on some shops only.
-- Copies are made on the same machine, below everything that serves customers when processor time runs short.
-- Answers that depend on something outside core's calls, such as Stripe's news, can be the same "not found" on both sides. That is why
-  faithfulness is part of the report.
-- A trial on somebody else's traffic is a trial on their data. The copies are as private as the original and live for minutes.
+- **It only covers requests made during the trial.** A fault in a feature that nobody uses for three minutes is not detected.
+  Tests and canary releases cover that. The report lists every kind of call that was replayed.
+- It compares core. Changes to the website, edge_api or a worker need other tests.
+- Two copies need memory for twice the database. That is acceptable up to a few gigabytes. The ledger with 202 million lines would
+  need a disk and an hour, or a trial with a subset of shops.
+- Copies run on the same machine with a lower CPU priority than everything that serves customers.
+- Responses that depend on input from outside core, such as Stripe events, can be the same "not found" on both sides. That is why
+  the report includes how often the original response was reproduced.
+- A trial uses customers' data. The copies are protected like the original and exist only for minutes.

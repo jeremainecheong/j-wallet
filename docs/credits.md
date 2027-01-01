@@ -22,17 +22,17 @@ what they published. None of these people or companies has anything to do with j
 | Double-entry bookkeeping, which [Luca Pacioli](https://en.wikipedia.org/wiki/Luca_Pacioli) described in print in 1494 | Every cent comes from one account and goes to another | [The books](architecture/the-books.md) |
 | [TLA+](https://lamport.azurewebsites.net/tla/tla.html), Leslie Lamport | Check a design in every state it can reach | [Correctness](correctness.md#model-checking) |
 | [Jepsen](https://jepsen.io), Kyle Kingsbury | Break a real cluster, record what every client was told, and check it afterwards | [Correctness](correctness.md#fault-injection-testing) |
-| [Certificate Transparency, RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html), Ben Laurie, Eran Messeri and Rob Stradling, with the [checkpoint format](https://c2sp.org/tlog-checkpoint) from C2SP | A public log that can only grow, with short proofs | [0023](architecture/0023-the-books-are-sealed.md) |
+| [Certificate Transparency, RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html), Ben Laurie, Eran Messeri and Rob Stradling, with the [checkpoint format](https://c2sp.org/tlog-checkpoint) from C2SP | An append-only public log with short proofs | [0023](architecture/0023-the-books-are-sealed.md) |
 
 ## Performance
 
 | Source | What we took from it | Where |
 | --- | --- | --- |
-| [Flat Combining and the Synchronization-Parallelism Tradeoff](https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf), Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir, 2010 | Whoever is free does the work of everyone who is waiting. This is how payments share a transaction | [0024](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
-| TCP, as in [Congestion Avoidance and Control](https://ant.isi.edu/csci551/images/6/6e/Jacobson88a.pdf), Van Jacobson and Michael J. Karels, 1988 | Grow until it gets slow, then shrink. This is how the groups find their size | [0024](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
+| [Flat Combining and the Synchronization-Parallelism Tradeoff](https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf), Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir, 2010 | One thread processes all waiting requests as a batch. Basis for group commit | [0024](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
+| TCP, as in [Congestion Avoidance and Control](https://ant.isi.edu/csci551/images/6/6e/Jacobson88a.pdf), Van Jacobson and Michael J. Karels, 1988 | Increase until latency rises, then reduce. Basis for the adaptive batch size | [0024](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
 | [UUIDv7, RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html#name-uuid-version-7), Kyzer R. Davis, Brad G. Peabody and Paul J. Leach | Ids that start with the time, so that new rows are stored close together | [0024](architecture/0024-payments-that-arrive-together-share-a-transaction.md) |
-| [Lambda architecture](https://en.wikipedia.org/wiki/Lambda_architecture), Nathan Marz, and [its weak spot](https://www.oreilly.com/radar/questioning-the-lambda-architecture/), Jay Kreps | Add a complete, older part and a fast, recent part together when someone asks for a report | [0032](architecture/0032-reports-from-clickhouse.md) |
-| [Google-Wide Profiling](https://research.google/pubs/pub36575/), Gang Ren, Eric Tune, Tipp Moseley, Yixin Shi, Silvius Rus and Robert Hundt<br>[Flame graphs](https://www.brendangregg.com/flamegraphs.html), Brendan Gregg<br>[rbspy](https://jvns.ca/profiler-project/), Julia Evans | Measure a little everywhere, all the time, and show which code is busy | [0034](architecture/0034-we-can-see-which-code-is-busy.md) |
+| [Lambda architecture](https://en.wikipedia.org/wiki/Lambda_architecture), Nathan Marz, and [its main weakness](https://www.oreilly.com/radar/questioning-the-lambda-architecture/), Jay Kreps | Combine a complete but delayed dataset with recent data at query time | [0032](architecture/0032-reports-from-clickhouse.md) |
+| [Google-Wide Profiling](https://research.google/pubs/pub36575/), Gang Ren, Eric Tune, Tipp Moseley, Yixin Shi, Silvius Rus and Robert Hundt<br>[Flame graphs](https://www.brendangregg.com/flamegraphs.html), Brendan Gregg<br>[rbspy](https://jvns.ca/profiler-project/), Julia Evans | Continuous profiling of every service at a low sampling rate | [0034](architecture/0034-we-can-see-which-code-is-busy.md) |
 
 ## Ledger engine
 
@@ -40,29 +40,29 @@ what they published. None of these people or companies has anything to do with j
 | --- | --- | --- |
 | [TigerBeetle](https://docs.tigerbeetle.com/about/architecture) | A database that only does debits and credits, in batches, and writes its log first | [0029](architecture/0029-a-ledger-engine-of-our-own.md) |
 | [The LMAX Architecture](https://www.martinfowler.com/articles/lmax.html), as told by Martin Fowler | Balances in memory and a single thread | [0029](architecture/0029-a-ledger-engine-of-our-own.md) |
-| [Simulation and Testing](https://apple.github.io/foundationdb/testing.html), FoundationDB, and [Will Wilson's talk](https://thestrangeloop.com/2014/testing-distributed-systems-w-slash-deterministic-simulation.html) about it | Run the real program in a simulated world that one number decides | [Correctness](correctness.md#simulation-testing-of-the-ledger-engine) |
-| [Protocol-Aware Deterministic Simulation Testing](https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst), Chaitanya Bhandari<br>[Swarm Testing](https://www.cefns.nau.edu/~adg326/issta12.pdf), Alex Groce, Chaoqiang Zhang, Eric Eide, Yang Chen and John Regehr | Look inside while simulating, and give each simulated world different troubles | [0029](architecture/0029-a-ledger-engine-of-our-own.md#whose-ideas-these-are) |
-| [Protocol-Aware Recovery for Consensus-Based Storage](https://www.usenix.org/conference/fast18/presentation/alagappan), Ramnatthan Alagappan and others<br>[Can Applications Recover from fsync Failures?](https://www.usenix.org/conference/atc20/presentation/rebello), Anthony Rebello and others | What to do when a disk fails or a record is damaged | [0029](architecture/0029-a-ledger-engine-of-our-own.md#whose-ideas-these-are) |
+| [Simulation and Testing](https://apple.github.io/foundationdb/testing.html), FoundationDB, and [Will Wilson's talk](https://thestrangeloop.com/2014/testing-distributed-systems-w-slash-deterministic-simulation.html) about it | Run the real program in a simulation generated from one seed | [Correctness](correctness.md#simulation-testing-of-the-ledger-engine) |
+| [Protocol-Aware Deterministic Simulation Testing](https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst), Chaitanya Bhandari<br>[Swarm Testing](https://www.cefns.nau.edu/~adg326/issta12.pdf), Alex Groce, Chaoqiang Zhang, Eric Eide, Yang Chen and John Regehr | Check internal state during simulation, and enable different faults in each run | [0029](architecture/0029-a-ledger-engine-of-our-own.md#sources) |
+| [Protocol-Aware Recovery for Consensus-Based Storage](https://www.usenix.org/conference/fast18/presentation/alagappan), Ramnatthan Alagappan and others<br>[Can Applications Recover from fsync Failures?](https://www.usenix.org/conference/atc20/presentation/rebello), Anthony Rebello and others | How to handle failed syncs and corrupt records | [0029](architecture/0029-a-ledger-engine-of-our-own.md#sources) |
 
 ## Reliability and releases
 
 | Source | What we took from it | Where |
 | --- | --- | --- |
 | [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox), as described by Chris Richardson | Save the event in the same transaction as the change, and publish it afterwards | [0002](architecture/0002-outbox-via-changefeeds.md) |
-| [Cell-based architecture](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html), Amazon Web Services | Several separate copies of the whole system, each for some of the customers | [0037](architecture/0037-cells.md) |
-| [Slack's Migration to a Cellular Architecture](https://slack.engineering/slacks-migration-to-a-cellular-architecture/), Cooper Bethea, 2023 | Something half broken is worse than something gone, so we test both | [0037](architecture/0037-cells.md) |
-| [Slicer: Auto-Sharding for Datacenter Applications](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya), Atul Adya and others, Google, 2016 | How to choose which shop to move | [0037](architecture/0037-cells.md) |
+| [Cell-based architecture](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html), Amazon Web Services | Several isolated instances of the whole system, each serving part of the customers | [0037](architecture/0037-cells.md) |
+| [Slack's Migration to a Cellular Architecture](https://slack.engineering/slacks-migration-to-a-cellular-architecture/), Cooper Bethea, 2023 | Partial failures are worse than complete ones, so both are tested | [0037](architecture/0037-cells.md) |
+| [Slicer: Auto-Sharding for Datacenter Applications](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya), Atul Adya and others, Google, 2016 | Choosing which shop to move | [0037](architecture/0037-cells.md) |
 | [Multi-region capabilities](https://www.cockroachlabs.com/docs/stable/multiregion-overview), Cockroach Labs | One database over three regions | [0035](architecture/0035-losing-a-region-loses-nothing.md) |
 | [Diffy](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests), Twitter, 2015<br>[Scientist](https://github.com/github/scientist), GitHub | Send the same real requests to the old and the new version, and compare the answers | [0031](architecture/0031-a-new-version-must-give-the-same-answers.md) |
-| [Feature Toggles](https://martinfowler.com/articles/feature-toggles.html), Pete Hodgson | The kinds of switches, and what each one costs to keep | [0027](architecture/0027-features-have-switches.md) |
+| [Feature Toggles](https://martinfowler.com/articles/feature-toggles.html), Pete Hodgson | Types of feature flags and their maintenance cost | [0027](architecture/0027-features-have-switches.md) |
 
 ## Data lake
 
 | Source | What we took from it | Where |
 | --- | --- | --- |
 | [Being Data Driven At Stripe With Trino And Iceberg](https://www.dataengineeringpodcast.com/stripe-trino-iceberg-lakehouse-episode-430), Kevin Liu on the Data Engineering Podcast, 2024 | Iceberg tables for the history of a payments company | [0040](architecture/0040-a-lake-for-all-of-history.md) |
-| [Write, audit, publish](https://www.slideshare.net/slideshow/whoops-the-numbers-are-wrong-scaling-data-quality-netflix/77278406), Netflix | Fill a table where nobody sees it, check it, and only then show it | [0040](architecture/0040-a-lake-for-all-of-history.md) |
-| [The Kafka Connect sink for Iceberg](https://github.com/tabular-io/iceberg-kafka-connect/blob/main/docs/design.md), Tabular | Save how far we have read together with the rows, so that nothing is loaded twice | [0040](architecture/0040-a-lake-for-all-of-history.md) |
+| [Write, audit, publish](https://www.slideshare.net/slideshow/whoops-the-numbers-are-wrong-scaling-data-quality-netflix/77278406), Netflix | Load data unpublished, validate it, then publish it | [0040](architecture/0040-a-lake-for-all-of-history.md) |
+| [The Kafka Connect sink for Iceberg](https://github.com/tabular-io/iceberg-kafka-connect/blob/main/docs/design.md), Tabular | Commit the read position together with the rows, for exactly-once loading | [0040](architecture/0040-a-lake-for-all-of-history.md) |
 
 ## Software
 

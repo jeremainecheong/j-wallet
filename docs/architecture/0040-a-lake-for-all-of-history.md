@@ -4,91 +4,102 @@ Status: accepted (2027-01-01).
 
 ## Context
 
-The database that takes payments also keeps every payment there ever was. It is good at one shop's month and at one customer's receipt. Three kinds of
-question do not suit it, because they read everything and nobody is waiting for them at a till:
+The payment database also stores the complete payment history. It handles queries for one shop's month or one customer's receipt
+well. Three kinds of query do not suit it, because they scan all data and are not time-critical:
 
-- What did every kind of account hold on 31 March two years ago?
-- Of the people who first paid a shop in March, how many came back within 30, 60 or 90 days?
-- We built something new. What would it have done with every event since the beginning?
+- What was the balance of every account type on 31 March two years ago?
+- Of the customers who first paid a shop in March, how many returned within 30, 60 or 90 days?
+- What would a new feature have done with every event in the history?
 
-[ClickHouse](0032-reports-from-clickhouse.md) does not have them either: it keeps what shops' own reports need, by shop, and is thrown away and filled again at will.
+[ClickHouse](0032-reports-from-clickhouse.md) is not suitable either: it stores only what the shops' reports need, by shop, and
+can be dropped and rebuilt at any time.
 
 ## Decision
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/lake-dark.svg"><img src="../images/lake-light.svg" width="100%" alt="How the data lake is loaded. CockroachDB changefeeds write every change to files in SeaweedFS, with resolved timestamps that mark the data as complete up to that time. Spark loads the new rows up to that timestamp into Iceberg tables, without names or other personal text. Each load brings every table up to the same timestamp, checks that the new ledger entries balance, and then publishes the version of each table in one database row. Readers use that row, so a load is visible in full or not at all. Once a day every row is compared with the database, and files holding deleted customers' data are removed."></picture>
 
-**Files, not a server.** The lake is nine [Iceberg](https://iceberg.apache.org) tables: accounts, journals, lines, events, orders, payments, refunds, shops
-and wallets. They are Parquet files in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), which speaks S3 and runs beside us for free; a real bucket
-could take its place. [Spark](https://spark.apache.org) fills them and asks them. Which files belong to which table is noted in CockroachDB, so there is no catalog
-server either.
+**Storage.** The lake is nine [Iceberg](https://iceberg.apache.org) tables: accounts, journals, lines, events, orders, payments,
+refunds, shops and wallets. They are Parquet files in [SeaweedFS](https://github.com/seaweedfs/seaweedfs), which has an
+S3-compatible API and is self-hosted for free; a real S3 bucket could replace it. [Spark](https://spark.apache.org) loads and
+queries them. The Iceberg catalog is stored in CockroachDB, so no catalog server is needed.
 
-**The database sends its own changes.** A changefeed for each table writes straight into the storage what is committed after the moment it began. What was
-there at that moment is read once, in slices, by a few connections that the database serves last. A feed that died is replaced by a new one in the same way, without
-working out what was missed.
+**Change data capture.** A changefeed for each table writes every change committed after its start directly to the storage. The
+data that existed at that time is read once, in slices, by a few low-priority connections. A failed changefeed is replaced by a
+new one in the same way, without having to determine what was missed.
 
-**One moment for all tables.** From time to time a changefeed promises "everything committed up to this moment is there". A load takes the changes after the last such
-moment and up to the newest one that all nine have promised.
+**One timestamp for all tables.** Each changefeed periodically emits a resolved timestamp, which guarantees that all changes up to
+it have been written. A load reads the changes after the previous timestamp and up to the newest one that all nine tables have
+reached.
 
-**Each table remembers how far it is.** Iceberg saves rows and the moment they go up to in one step. A load that was killed is run again, and
-skips the tables that are done. A row that the database sends twice is found by its id. History is saved in pieces of 1 GB, so the first load needs no
-more scratch disk for a large table than for a small one, and goes on after the last piece.
+**Each table stores its own position.** Iceberg commits rows and their timestamp atomically. A load that was killed is repeated
+and skips the tables that are complete. Rows that are sent twice are deduplicated by id. History is loaded in chunks of 1 GB, so
+the first load needs no more temporary disk space for a large table than for a small one, and resumes after the last chunk.
 
-**Nobody reads half a load.** When all tables are filled, the new part of the books is added up: every journal has its lines, they cancel out, and
-their accounts are known. Only then one row in the database names the version of each table that belongs together, and readers go by that row. A load that does not add up is never
-named, and an alert is raised.
+**Atomic publishing.** When all tables are loaded, the new journals are validated: every journal has its lines, they sum to zero,
+and their accounts exist. Only then is one row in the database updated with the matching version of each table, and readers use
+the versions in that row. A load that fails validation is never published, and an alert fires.
 
-**Names never get in.** The changefeed asks only for listed columns, and none of them holds a name, an address or anything a person typed. Of an event only
-the fields that its [shape](0026-events-have-fixed-shapes.md) names are kept, and a test fails until somebody has said for each new one whether it is
-about a person. What is left are ids.
+**No names or free text are stored.** The changefeed selects only listed columns, and none of them contains a name, an address or
+text typed by a person. Only event fields defined in the [schema](0026-events-have-fixed-shapes.md) are kept, and a test fails
+until each new field is classified as personal or not. The only personal data left is ids.
 
-**Who leaves, leaves here too.** When somebody deletes their account, the next load takes their id and their wallets' ids out of every table. What was paid stays, as it
-does in the ledger. Iceberg's old files still have the ids, so they are deleted for good three days later.
+**Account deletion applies to the lake.** When a customer deletes their account, the next load removes their id and their wallets'
+ids from every table. The payments stay, as in the ledger. Iceberg's old files still contain the ids, so they are permanently
+deleted three days later.
 
-**Compared every day.** Every row of the lake is held against the database as it was at that moment (`AS OF SYSTEM TIME`): for each table and day the number of rows,
-and a sum over what they say.
+**Daily comparison.** Every row of the lake is compared with the database at the same timestamp (`AS OF SYSTEM TIME`): the number
+of rows and a checksum over their contents, for each table and day.
 
-**Its logins run out too.** On Kubernetes the lake gets [a database login that lasts an hour](0039-database-logins-that-expire.md), like every service. A
-changefeed is started as the lake's role, not as that user, so it goes on when the login ends.
+**Expiring credentials.** On Kubernetes the lake gets [a database login that lasts an hour](0039-database-logins-that-expire.md),
+like every service. A changefeed is owned by the lake's role, not by that user, so it continues when the login expires.
 
-**Nothing waits for it.** No page and no payment reads the lake. When it is off, the only thing missing is the answers to big questions.
+**No dependencies.** No page and no payment reads the lake. When it is down, only analytical queries are affected.
 
-## How we know
+## Verification
 
-- `make test-lake` runs against a real database and storage: loads that die at different points, a changefeed that is cancelled, rows
-  the database writes again, books that do not balance, a row that is missing, there twice or changed, and somebody who left, looked for in every file by name.
-- `make lake-drill` kills the loader, the storage and a changefeed and freezes the database while shops sell and people leave. Then every row is compared.
-- `make lake-logins-drill` lets the lake work for two and a half minutes with a real Vault and logins that last 45 seconds.
-- Two mistakes were put in on purpose: taking the newest promise of any table instead of the oldest, and not looking for rows that are there already. Both
-  were noticed. The second only after the tests were given a table that the database writes again, which none of them did before.
-- The tests found real ones too: a lake whose storage had lost its disk could not be started over, because Iceberg wanted to read the lost files first.
-- So did the first try with 20 million payments. Changefeeds can send a table's history themselves, and the first version let them. Nine at once used up
-  the memory that CockroachDB has for all queries, and a payment would have been refused next. One alone sent 26,000 rows a second. The readers that replaced them send
-  188,000, and use almost none of that memory.
+- `make test-lake` runs against a real database and storage: loads that crash at different points, a cancelled changefeed, rows
+  that are sent again, an unbalanced ledger, a missing, duplicated or changed row, and a deleted customer, whose id is searched
+  for in every file.
+- `make lake-drill` kills the loader, the storage and a changefeed and freezes the database during sales and account deletions.
+  Then every row is compared.
+- `make lake-logins-drill` runs the lake for two and a half minutes with a real Vault and credentials that last 45 seconds.
+- Two faults were injected: using the newest resolved timestamp of any table instead of the oldest, and skipping deduplication.
+  Both were detected, the second only after a test with resent rows was added.
+- The tests also found a real fault: a lake whose storage had lost its disk could not be rebuilt, because Iceberg tried to read
+  the lost files first.
+- The first run with 20 million payments found another. Changefeeds can send a table's existing rows themselves, and the first
+  version used this. Nine at once used up CockroachDB's query memory, and payments would have started to fail. One alone sent
+  26,000 rows a second. The readers that replaced them send 188,000 and use almost none of that memory.
 
-How fast and how large it is: [scorecard](../scorecard.md#the-data-lake).
+Speed and size: [scorecard](../scorecard.md#the-data-lake).
 
-## Where the ideas come from
+## Sources
 
-- Saving rows together with how far one has read is how the [Kafka Connect sink for Iceberg](https://github.com/tabular-io/iceberg-kafka-connect/blob/main/docs/design.md) writes every message once.
-- Filling a table where nobody sees it, checking it and then showing it is Netflix's
-  [write, audit, publish](https://www.slideshare.net/slideshow/whoops-the-numbers-are-wrong-scaling-data-quality-netflix/77278406). Here the last step shows nine tables at once.
-- Iceberg as the one place for a payment company's history is what [Stripe does](https://www.dataengineeringpodcast.com/stripe-trino-iceberg-lakehouse-episode-430), asking it with Trino.
+- Committing rows and the read position together is how the [Kafka Connect sink for
+  Iceberg](https://github.com/tabular-io/iceberg-kafka-connect/blob/main/docs/design.md) achieves exactly-once writes.
+- Loading data without publishing it, validating it and then publishing it is Netflix's [write, audit,
+  publish](https://www.slideshare.net/slideshow/whoops-the-numbers-are-wrong-scaling-data-quality-netflix/77278406). Here the last
+  step publishes nine tables at once.
+- Using Iceberg for a payment company's history is what [Stripe
+  does](https://www.dataengineeringpodcast.com/stripe-trino-iceberg-lakehouse-episode-430), with Trino as the query engine.
 
 ## Not chosen
 
-- **Kafka in between.** Kafka here keeps a week. The files need no reader that must keep up, and the lake can be off for days.
-- **Letting the changefeeds send the history.** See above.
-- **A nightly copy of the database.** Simple, but it reads everything every night, and the past of an order is lost.
+- **Kafka in between.** Kafka here retains a week of data. Files need no consumer that keeps up, so the lake can be off for days.
+- **Initial load through the changefeeds.** See above.
+- **A nightly copy of the database.** Simple, but it reads everything every night, and the change history of an order is lost.
 - **MinIO** for the storage. Its free edition is no longer maintained.
-- **Spark on many machines.** One process does all of it here. `LAKE_SPARK_MASTER` takes the address of a cluster when it no longer does.
-- **ClickHouse reading the lake, or being filled from it.** Then a report would depend on both.
+- **A Spark cluster.** One process is enough here. `LAKE_SPARK_MASTER` accepts the address of a cluster if that changes.
+- **ClickHouse reading from the lake.** Then a report would depend on both.
 
 ## Consequences
 
 - About 2 GB of memory where it runs, and up to 2.7 during a first load of 94 million ledger lines, so it is off unless asked for (`make lake`, `OVERLAY=kind-lake`).
-- Minutes behind, on purpose. Nobody may use it for anything that has to be up to the second.
-- A new column has to be added in `tables.py`, and then the lake starts over. An event's new field needs a decision in `events.py`.
-- After [restoring the database](../runbooks/restore-the-database.md#the-data-lake) the lake has to start over, or it would remember what never happened. The demo's
-  "start over" does it by itself.
-- With [several clusters](0025-a-shop-can-change-databases-while-it-sells.md) the lake has only the shops of the one it is attached to. Each cluster needs its own.
-- The daily comparison does not look inside events, because the lake keeps less of them on purpose.
+- The data is minutes behind by design. It must not be used where up-to-date data is required.
+- A new column has to be added in `tables.py`, and then the lake is rebuilt. A new event field has to be classified in
+  `events.py`.
+- After [restoring the database](../runbooks/restore-the-database.md#the-data-lake) the lake has to be rebuilt, because it would
+  contain changes that no longer exist in the database. The demo's "start over" does this automatically.
+- With [several clusters](0025-a-shop-can-change-databases-while-it-sells.md) the lake contains only the shops of the cluster it
+  is attached to. Each cluster needs its own.
+- The daily comparison does not cover event contents, because the lake intentionally stores fewer fields.

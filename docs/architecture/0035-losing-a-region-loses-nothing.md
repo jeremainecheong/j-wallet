@@ -4,81 +4,94 @@ Status: accepted (2027-01-01). Not switched on for the live demo, which is one s
 
 ## Context
 
-Three database servers in one place survive a broken server. They do not survive that place: a flood, a power failure, a cable, or a
-mistake that takes a whole cloud region away. Until now the answer to that was the last backup, up to 15 minutes old, and a new server.
+Three database servers in one location tolerate the loss of one server, but not of the location itself: a flood, a power failure,
+a cable fault, or an error that takes down a whole cloud region. Until now recovery from that meant a new server and the last
+backup, up to 15 minutes old.
 
-We want any one region to disappear without a confirmed payment being lost and without anybody having to do something, and we want
-to know what that costs on an ordinary day.
+The goal is to lose any one region without losing a confirmed payment and without manual failover, and to measure the cost during
+normal operation.
 
 ## Decision
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/regions-dark.svg"><img src="../images/regions-light.svg" width="100%" alt="One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, with round trips of 8, 17 and 26 milliseconds between them. Each has a replica of core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur and one in Jakarta. A commit needs three, so it is always stored in two regions. A load balancer sends customers to Singapore, the region that leads the ledger. If it is lost, Kuala Lumpur takes over. The regions are simulated on one machine."></picture>
 
-**One database over three regions.** [`db/regions.sql`](../../db/regions.sql) turns a CockroachDB cluster whose servers say where they are
-into one that survives the loss of a region. Every row gets five copies: two in the primary region, two in the secondary, one in the third.
-A commit needs three of them, so before anybody hears "paid" the payment is in two regions. There is no copy that is a little behind, and so
-no payments that a failover forgets.
+**One database over three regions.** [`db/regions.sql`](../../db/regions.sql) configures a CockroachDB cluster with locality
+settings to survive the loss of a region. Every row gets five replicas: two in the primary region, two in the secondary, one in
+the third. A commit needs three of them, so a payment is stored in two regions before it is confirmed. Replication is synchronous,
+so a failover loses no confirmed payments.
 
-**Singapore, Kuala Lumpur, Jakarta.** The nearest second region sets the price of every commit, and these are three AWS regions close
-together: 8, 17 and 26 ms there and back ([cloudping.co](https://www.cloudping.co), middle values, December 2026). Two regions are not enough. Whichever holds
-the majority of the votes is one that cannot be lost.
+**Singapore, Kuala Lumpur, Jakarta.** The distance to the nearest second region determines commit latency, and these are three AWS
+regions close together: round trips of 8, 17 and 26 ms ([cloudping.co](https://www.cloudping.co), medians, December 2026). Two
+regions are not enough, because the one that holds the majority of votes could not be lost.
 
-**One region leads.** The leaders of all rows are in Singapore, and move to Kuala Lumpur together when it is lost. Core asks the
-database a dozen things for each payment, one after the other. Next to the leaders each takes about a millisecond, and only the commit waits for
-a trip.
+**One leading region.** The leaseholders of all rows are in Singapore, and move to Kuala Lumpur together when it is lost. Core
+makes about a dozen sequential database calls per payment. In the leading region each takes about a millisecond, and only the
+commit waits for a round trip between regions.
 
-Now and then Jakarta takes the lead in that moment instead, because Kuala Lumpur is not ready yet, and payments wait for trips between the two. The database
-notices when it next goes through all it holds, every 10 minutes unless told otherwise. The regions do it every 20 seconds (`COCKROACH_SCAN_INTERVAL`).
+Occasionally Jakarta takes the lead during a failover instead, because Kuala Lumpur is not ready yet, and payments wait for round
+trips between the two. The database corrects this at its next replica scan, by default every 10 minutes. This setup scans every 20
+seconds (`COCKROACH_SCAN_INTERVAL`).
 
-**Core says whether it is near the leaders.** Every region has a copy of core and any of them gives right answers, but far from the leaders
-a payment takes about eight times as long. So each copy looks once a second at who leads the tables of a payment, and says so in a gRPC health service of
-its own, [`jwallet.core.v1.near`](../../ruby/core/lib/jwallet/core/near_data.rb). A load balancer between regions sends people to the one that says yes.
-That settles the way back, too: a region that returns has no leaders for a minute or two, and gets nobody until it does.
+**Leader-aware health checks.** Every region has a replica of core, and all of them return correct results, but in a region
+without the leaseholders a payment takes about eight times as long. So each replica checks once a second which region leads the
+payment tables, and reports it in a separate gRPC health service,
+[`jwallet.core.v1.near`](../../ruby/core/lib/jwallet/core/near_data.rb). A global load balancer sends traffic to the region that
+reports healthy. This also covers failback: a region that returns has no leaseholders for a minute or two, and gets no traffic
+until it does.
 
-**A request that got no answer goes to another region with the same key.** That is safe for the same reason as always: the key is saved with the
-money, in all regions ([Nothing happens twice](reliability.md#idempotency)).
+**A request without a response is retried in another region with the same idempotency key.** This is safe because the key is
+stored in the same transaction as the payment, in all regions ([Idempotency](reliability.md#idempotency)).
 
-## What it costs
+## Cost
 
-The same six servers and the same payments, with the distances and as if all stood next to each other, three times each in turns
-(`make regions-speed`; the middle results):
+The same six servers and the same payments, with and without the simulated network latency, three alternating rounds each
+(`make regions-speed`; medians):
 
-| | next to each other | three regions |
+| | no latency | three regions |
 | --- | --- | --- |
-| One customer at a time, median / 99% | 47 / 85 ms | 55 / 94 ms |
-| 32 at a time, median / 99% | 198 / 384 ms | 210 / 703 ms |
-| Payments a second, 32 at a time | 160 | 134 |
+| One client, median / 99% | 47 / 85 ms | 55 / 94 ms |
+| 32 clients, median / 99% | 198 / 384 ms | 210 / 703 ms |
+| Payments a second, 32 clients | 160 | 134 |
 
-So a payment pays for one trip to Kuala Lumpur, and a busy ledger does about a sixth less, because those who want the same shop's balance wait for
-each other's trips. Six database servers, the load and core shared four processors, so these numbers are for comparing with each other only.
+So each payment takes one extra round trip to Kuala Lumpur, and throughput under load is about a sixth lower, because payments
+that update the same shop's balance wait for each other's commits. Six database servers, the load generator and core shared four
+CPU cores, so these numbers can only be compared with each other.
 
-## How we know
+## Verification
 
-`make regions` builds all of it on one computer. A region is a few containers with a network of their own, and what they send to another region is held
-back for as long as the real trip takes ([`cable.py`](../../test/regions/cable.py)). `make regions-drill` takes regions away while customers pay, and
-`make regions-torture` breaks regions, cables and clocks at random while [the judge](../correctness.md#fault-injection-testing) checks every answer.
-Results: [scorecard](../scorecard.md#region-failover).
+`make regions` builds the whole setup on one machine. Each region is a few containers on their own network, and traffic to another
+region is delayed by the real network latency ([`cable.py`](../../test/regions/cable.py)). `make regions-drill` takes regions down
+during payments, and `make regions-torture` injects random region, network and clock faults while [a
+checker](../correctness.md#fault-injection-testing) verifies every response. Results:
+[scorecard](../scorecard.md#region-failover).
 
-**The distances and the disasters are simulated.** One machine shows that the design is right and how long the database needs to notice. It does not
-show real cables, which lose packets and get slower before they fail, or real load balancers, which take their own time to notice.
+**The latency and the failures are simulated.** One machine can verify the design and the time the database needs to detect a
+failure. It does not cover real networks, which lose packets and slow down before they fail, or real load balancers, which have
+their own detection time.
 
 ## Not chosen
 
-- **A second cluster that follows the first.** It is always a moment behind. When the first is lost, so are the payments of that moment,
-  and somebody has to decide that it is really gone.
-- **Rows that live near their customer** (`REGIONAL BY ROW`). It makes several regions quick at once. But a payment moves money between a wallet, a
-  shop and our fees, which would live in different regions, and shops that need a place of their own can have [a cluster](0025-a-shop-can-change-databases-while-it-sells.md).
-- **Regions further apart**, such as Singapore, Tokyo and Sydney. Safer from one very large disaster, and every commit waits about nine times as long.
-- **Telling CockroachDB to give up on a silent server sooner.** The regions already use 2 seconds instead of 6. Less, and a slow moment looks like a disaster.
+- **A second cluster with asynchronous replication.** It always lags slightly behind. If the first cluster is lost, the most
+  recent payments are lost too, and a person has to decide on the failover.
+- **Rows stored near their customer** (`REGIONAL BY ROW`). It gives low latency in several regions at once. But a payment moves
+  money between a wallet, a shop and our fee account, which would be in different regions, and shops that need a specific location
+  can have [a cluster](0025-a-shop-can-change-databases-while-it-sells.md).
+- **Regions further apart**, such as Singapore, Tokyo and Sydney. It is safer against one very large disaster, but every commit
+  would wait about nine times as long.
+- **A shorter failure detection timeout in CockroachDB.** This setup already uses 2 seconds instead of 6. With less, a short
+  slowdown would trigger a failover.
 
 ## Consequences
 
-- Nothing changes for a database without regions: core notices and always says that it is near.
-- A commit costs one trip to Kuala Lumpur more. While that region or Singapore is away, it costs the longer trip to Jakarta.
-- Losing two regions stops payments. Nobody is told anything wrong, and they go on by themselves when one of the two is back.
-- Six servers in three places cost about twice as much as three in one, plus the traffic between regions. A cluster of several needs a free
-  licence key after a week ([0002](0002-outbox-via-changefeeds.md)).
-- Settings for a single table or index (`CONFIGURE ZONE`) get in the way of `db/regions.sql`, which has to put them aside first. There are two,
-  and it does, with a test for the next one.
-- **Only what a payment needs is in every region:** core and the database. Kafka, Temporal and Redis run in one place. If that is the lost one, wallet
-  payments go on, while card payments, payouts, emails and webhooks wait until those run again. Their work is not lost, because all of it starts from rows in the database.
+- Nothing changes for a database without regions: core detects this and always reports healthy.
+- A commit takes one extra round trip to Kuala Lumpur. While that region or Singapore is down, it takes the longer round trip to
+  Jakarta.
+- Losing two regions stops payments. No incorrect result is returned, and payments resume automatically when one of the two is
+  back.
+- Six servers in three places cost about twice as much as three in one, plus the traffic between regions. A multi-node cluster
+  needs a free licence key after a week ([0002](0002-outbox-via-changefeeds.md)).
+- Settings for a single table or index (`CONFIGURE ZONE`) conflict with `db/regions.sql`, which has to remove them first. It does
+  so for the two that exist, and a test detects any new one.
+- **Only the components needed for a wallet payment run in every region:** core and the database. Kafka, Temporal and Redis run in
+  one region. If that region is lost, wallet payments continue, while card payments, payouts, emails and webhooks wait until those
+  services run again. No work is lost, because all of it starts from rows in the database.

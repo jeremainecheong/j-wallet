@@ -2,7 +2,7 @@
 
 ## RefundStuck
 
-**Means.** We promised a buyer a refund over a day ago and Stripe has not confirmed it.
+**Means.** A refund was created over a day ago and Stripe has not confirmed it.
 
 **Confirm.** `SELECT id, order_id, amount, stripe_refund_id, created_at FROM payments.refunds WHERE status = 'PENDING' ORDER BY created_at;`
 
@@ -24,30 +24,31 @@ is started again by `recovery-sweep`. `TRANSFERRED`: look the payout up on the c
 ## A shop asks why it cannot be paid now
 
 The payouts page shows the shop the reason, and `Payouts::Options` (`ruby/core/packs/funds`) decides it: bank details changed less
-than a day ago, a payout still being sent, or, for instant only, a bank account no regular payout has reached yet, more than two open
-disputes, or the day's limit. The waits are there to stop whoever takes over a shop's account, so never lift one by hand.
+than a day ago, a payout still being sent, or, for instant only, a bank account no regular payout has reached yet, more than two
+open disputes, or the day's limit. These waiting periods protect against account takeover, so never remove one manually.
 
-An instant payout the bank turns down goes on as a standard one by itself and its fee returns to the balance: `requested_method` stays
-`INSTANT`, `method` becomes `STANDARD`, and `instant_failure_code` says why.
+An instant payout that the bank rejects is automatically sent as a standard one, and its fee is returned to the balance:
+`requested_method` stays `INSTANT`, `method` becomes `STANDARD`, and `instant_failure_code` says why.
 
 ## PayoutFailed
 
 **Means.** The bank refused the payout and the amount has not gone back to the merchant's balance, so they can neither
 receive nor see it.
 
-**Do.** The payout workflow releases it by itself. Find why it did not in Temporal and fix that; `recovery-sweep`
-then finishes it. Ask the merchant to correct their bank details before the next payout.
+**Do.** The payout workflow normally returns it automatically. Find why it did not in Temporal and fix that; `recovery-sweep` then
+finishes it. Ask the merchant to correct their bank details before the next payout.
 
 ## DisputeDeadline
 
-**Means.** A buyer's bank is taking money back, no evidence has been sent, and under three days are left. Without evidence it is lost.
+**Means.** A buyer has disputed a payment, no evidence has been sent, and fewer than three days are left. Without evidence the
+dispute is lost.
 
 **Do.** Ops console, Disputes, sorted by deadline. The shop answers from its own dashboard, so ask it for evidence first. An hour
-before the deadline the workflow submits the draft by itself if there is one. To act for the shop:
+before the deadline the workflow automatically submits the draft if there is one. To act for the shop:
 
 ```sh
 temporal workflow signal -w dispute-<Stripe dispute id> --name submit_evidence --input '{"actor":"you@example.com"}'
 temporal workflow signal -w dispute-<Stripe dispute id> --name accept --input '{"actor":"you@example.com","reason":"shop gave up"}'
 ```
 
-Accepting gives the money up for good.
+Accepting a dispute is final: the money is lost.
