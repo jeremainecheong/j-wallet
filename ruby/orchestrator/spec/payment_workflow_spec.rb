@@ -11,8 +11,11 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
   let(:input) do
     { "attempt_id" => attempt_id, "order_id" => SecureRandom.uuid, "kind" => "capture", "amount_minor" => 1000,
       "currency" => "USD", "capture_method" => "automatic", "stripe_payment_method_id" => "pm_card_visa",
-      "created_at" => Time.now.utc.iso8601 }
+      "created_at" => ago(0) }
   end
+
+  # By the test server's clock, which every spec that waited has moved on.
+  def ago(seconds) = (env.current_time - seconds).utc.iso8601
 
   # Runs a core worker and a Stripe worker, then yields a started workflow handle.
   def with_workflow(workflow_input = input)
@@ -166,7 +169,6 @@ RSpec.describe Jwallet::Orchestrator::Workflows::Payment do
   # A run that was lost, failed or never started is replaced by a new one,
   # possibly days later, when Stripe has forgotten the idempotency key.
   describe "picking up an older attempt" do
-    def ago(seconds) = (Time.now - seconds).utc.iso8601
     def older(age, **extra) = input.merge("created_at" => ago(age), **extra.transform_keys(&:to_s))
 
     # The PaymentIntent the lost run created.

@@ -26,6 +26,7 @@ jobs:
 
   rspec:
     runs-on: ubuntu-latest
+    timeout-minutes: 30 # the slowest take 12; one that hangs would use up six hours
     strategy:
       fail-fast: false
       matrix:

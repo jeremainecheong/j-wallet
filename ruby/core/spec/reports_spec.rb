@@ -83,11 +83,12 @@ RSpec.describe Reports, :db do
   def key = SecureRandom.uuid
 
   # What the block does to the shop's money happens at this time of the shop's
-  # day. Nothing can happen on a day already worked out, so they are forgotten.
+  # day, or now if that is still to come: nobody reports on the future. Nothing
+  # can happen on a day already worked out, so they are forgotten.
   def at(days_ago, time = "12:00")
     before = journals
     result = yield
-    moment = db.get(Sequel.lit("(?::DATE + ?::TIME) AT TIME ZONE ?", today - days_ago, time, zone))
+    moment = db.get(Sequel.lit("LEAST((?::DATE + ?::TIME) AT TIME ZONE ?, now())", today - days_ago, time, zone))
     ids = journals - before
     db[described_class::SHOPS].where(merchant_id: shop).delete
     admin[Ledger::JOURNALS].where(id: ids).update(created_at: moment)

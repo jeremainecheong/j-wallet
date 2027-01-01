@@ -67,7 +67,8 @@ def core() -> core_mod.Core:
     return core_mod.Core(TARGET)
 
 
-@pytest.fixture(scope="session")
+# Made anew for each test: some of them restart the database.
+@pytest.fixture
 def db():
     if not DB_URL:
         pytest.skip("set LOADGEN_DATABASE_URL or ADMIN_DATABASE_URL to check the ledger")
