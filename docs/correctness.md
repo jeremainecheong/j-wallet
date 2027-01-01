@@ -1,9 +1,9 @@
-# Is the money ever wrong?
+# Correctness
 
 Ordinary tests only cover the cases we thought of. This page is about finding the ones we did not think of. It says what was proven, what was only
 tested, and what was neither. We borrowed two ideas, with thanks: checking a design in every state it can reach, with
 [TLA+](https://lamport.azurewebsites.net/tla/tla.html), and breaking a real cluster while recording what every client was
-told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two Stripe posts, [credited below](#what-came-from-stripe).
+told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two Stripe posts, [credited below](#ideas-from-stripe).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/proving-dark.svg"><img src="images/proving-light.svg" width="100%" alt="How the money rules are checked. Proven: five kinds of TLA+ model go through every order of events in a small world, the largest 2,419,427 states, and 21 mistakes made on purpose are all found. Tested: 24 clients move money between a few wallets while database servers, copies of core, the network and clocks are broken at random; a judge replays everything in the database&#x27;s own order. 65 breakages, 5,525 confirmed, none wrong. Watched: every cent on its way belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
 
@@ -13,7 +13,7 @@ told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two St
 | **Tested**, on the real system | Three databases and two copies of core, broken at random while 24 clients move money | 65 breakages in 10 minutes: 5,525 confirmed payments, transfers and refunds, none lost, doubled or out of order | `make copies torture` |
 | **Watched**, all the time | Every cent on its way belongs to an open payout, refund, hold or dispute | An alert if one does not | `monitoring.clearing` |
 
-## The design, checked in every state
+## Model checking
 
 [`proofs/`](../proofs) describes the money rules in TLA+, a language for describing how a system behaves. Each database transaction or message is one step. The checker, TLC,
 then tries every order in which those steps can happen.
@@ -33,7 +33,7 @@ moved, a refusal that was not saved, and a balance read without a lock. TLC find
 says nothing certain about a larger one. It also assumes that a transaction happens all at once, and that Stripe works as its documentation
 says.
 
-## The real system, while we break it
+## Fault injection testing
 
 `make torture` uses a few wallets with very little money in them, so that all clients compete for the same money. They make transfers, pay for the
 same order at once, refund the same payment at once, and keep reading their balances. Some clients hang up after 5 ms.
@@ -92,7 +92,7 @@ wallet money; cards, payouts and Stripe are covered by the models and by [other 
 a little less between payments that share no account: two of them may be recorded in the other order. No balance can be wrong because
 of it, and the judge counts how often it happens (never, in these runs).
 
-## What it found
+## Bugs found
 
 **A payout was given back although it had been sent.** Suppose Stripe receives a transfer, but its answer is lost. We ask again, but our Stripe
 key has stopped working in the meantime, so Stripe says "not allowed". Our code took that to mean that nothing was sent and gave the money
@@ -113,7 +113,7 @@ program wakes up, it is told so and runs the request again.
 **An older one, for comparison.** Until PR 118 a transfer could go through after its sender was told no
 ([scorecard](scorecard.md#accuracy)). Random testing found it then. Put back into the model, TLC finds it in 7 steps and 1 second.
 
-## The ledger engine, in simulated worlds
+## Simulation testing of the ledger engine
 
 [Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. We built it to learn how far testing can go when a program is designed for it from the start. Its code never
 reads the time, a file or the network directly. It is given them from outside. So a simulator can replace them with simulated ones, in which one number, the seed, decides
@@ -150,7 +150,7 @@ The three worlds in ten where the engine is alone still leave that record out, b
 **What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
 disk fails in the ways that we believe real disks fail.
 
-## What came from Stripe
+## Ideas from Stripe
 
 - **[Because nobody likes being charged twice](https://stripe.dev/blog/because-nobody-likes-being-charged-twice)**, by Ben Smith, and
   [Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency), by Brandur Leach: every request

@@ -66,7 +66,7 @@ reached the bank: if refused ones counted, refusing would be the reason to go on
 ## Consequences
 
 - The first steps of a pattern always go through. It stops the next ones.
-- About a second passes from the last step to the first check that knows ([scorecard](../scorecard.md#fraud-across-payments)). A thief quicker than that gets one more try.
+- About a second passes from the last step to the first check that knows ([scorecard](../scorecard.md#cross-payment-fraud-detection)). A thief quicker than that gets one more try.
 - About 1.3 GB of memory more. `make stack` leaves it out, `make demo` has it.
 - Two more things can stop, and three alerts watch them ([runbook](../runbooks/fraud.md#fraudwatchstopped)).
 - A changefeed ends when its table is truncated. The demo's nightly start therefore deletes the checks instead.

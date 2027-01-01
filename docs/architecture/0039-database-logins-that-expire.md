@@ -55,7 +55,7 @@ this repository, and takes away the users the lost one had made. Every release r
 ## Checked
 
 On a real single-machine k3s cluster with the mesh, with 10 requests a second going through the website's servers (the drills and the numbers are in the
-[scorecard](../scorecard.md#database-logins-that-expire)):
+[scorecard](../scorecard.md#expiring-database-credentials)):
 
 | | requests | sent again | payments missing |
 |---|---|---|---|

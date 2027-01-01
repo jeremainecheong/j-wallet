@@ -18,21 +18,21 @@
   </tr>
 </table>
 
-## If you want to
+## Quick links
 
 | | |
 | --- | --- |
 | See everything it does | [Features](features.md) |
-| Know what is on the live demo and what is not | [Which part runs where](architecture/hosting.md#which-part-runs-where) |
-| Run it on your machine | [Run it](../README.md#run-it) |
+| Know what is on the live demo and what is not | [Feature availability](architecture/hosting.md#feature-availability) |
+| Run it on your machine | [Getting started](../README.md#getting-started) |
 | Take payments from your own code | `/docs` on the website, the [client libraries](../sdks/README.md), the [sample shop](../examples/shop/README.md) |
 | Know why something was built this way | [Decisions](architecture/README.md#decisions) |
-| Know whose ideas these are | [Credits](credits.md) |
+| See where the ideas came from | [Credits](credits.md) |
 | Know or change who may do what | [Permissions](permissions.md), written from [the rules](../ruby/gems/jwallet-policy/README.md) |
 | Change the database | [Migrations and queries](../db/README.md) |
 | Change a screen | [Design notes](../web/DESIGN.md) and the [website](../web/README.md) |
 | Put it online | [Free on Oracle](../deploy/oracle/README.md), [AWS](../deploy/aws/README.md), [Kubernetes](../deploy/k8s/README.md) |
 | Watch it run | [Observability](../observability/README.md) |
 | Try to break it | [Tests across services](../test/README.md) |
-| Know what is proven about the money, and what is not | [Is the money ever wrong?](correctness.md) |
+| Know what is proven about the money, and what is not | [Correctness](correctness.md) |
 | Change a drawing | [Drawings](drawings/README.md) |

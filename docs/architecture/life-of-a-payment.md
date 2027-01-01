@@ -20,7 +20,7 @@ wrong along the way.
 Paying from a balance skips steps 3 to 5, because core can do everything in one transaction. When a payment is split between balance and
 card, core first sets aside the part from the balance, and gives it back if the card is declined.
 
-## The states of a payment
+## Payment states
 
 | State | Meaning | What comes next |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ card, core first sets aside the part from the balance, and gives it back if the 
 | **`CAPTURED`** | Paid, and in the books | Finished |
 | **`DECLINED`**, **`CANCELED`**, **`FAILED`** | Not paid | Finished. After a decline the order can be paid again |
 
-## When Stripe does not answer
+## Unknown outcomes from Stripe
 
 This is the hard case, because nobody knows whether the money has moved. Charging again could take it twice, and giving up could lose a
 payment that went through. So the payment is marked `UNKNOWN` until Stripe can say what happened.
@@ -43,7 +43,7 @@ payment that went through. So the payment is marked `UNKNOWN` until Stripe can s
 The rules come from [decision 0010](0010-resumable-workflows-and-one-recovery-sweep.md). The same approach covers refunds, payouts
 and disputes, and [test/chaos](../../test/chaos/README.md) tests it by stopping each of them at the worst possible moment.
 
-## Telling everyone else
+## Webhooks and notifications
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/events-dark.svg"><img src="../images/events-light.svg" width="100%" alt="Core writes the business change and an outbox row in one transaction. Two CockroachDB changefeeds publish the rows to two Kafka topics, keyed so that one entity&#x27;s events stay in order. webhook_dispatcher writes one delivery for each endpoint, claims it with a 60 second lease and sends it signed, with up to 20 tries over about three days. mailer writes one row for each message and sends it through Resend, SMTP or Web Push."></picture>
 

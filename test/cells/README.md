@@ -2,7 +2,7 @@
 
 Three complete copies of jwallet on one machine, each with its own shops, wallets, core, mover and CockroachDB. One of them gets into trouble. The
 design and where it comes from: [docs/architecture/0037](../../docs/architecture/0037-cells.md). The results:
-[docs/scorecard.md](../../docs/scorecard.md#three-cells-one-of-them-in-trouble).
+[docs/scorecard.md](../../docs/scorecard.md#cells).
 
 | question | command | takes |
 |---|---|---|

@@ -31,8 +31,8 @@ ALT = "The slowest 1 in 100 requests against its target, in milliseconds. " + ",
 def draw(theme):
     order = sorted(SHOWN, key=lambda row: numbers()[row[0]][3])
     d = Drawing(1200, 640, theme, ALT)
-    d.text(40, 78, "Fast, even for the unlucky", 25, 700)
-    d.text(40, 107, "The slowest 1 in 100 requests, in milliseconds. 8 people asking at once, everything on one 4-core machine", 16.5, 400, "soft")
+    d.text(40, 78, "Latency by operation", 25, 700)
+    d.text(40, 107, "99th percentile in milliseconds, with 8 concurrent clients on one 4-core machine", 16.5, 400, "soft")
     d.box(916, 58, 26, 12, r=4, fill="app", rim=None)
     d.text(950, 69, "Measured", 15.5, 500, "soft")
     d.rule(1050, 53, 1050, 75, "faint", 2.5)

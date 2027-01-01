@@ -5,9 +5,9 @@ decisions, or check its work.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/system-dark.svg"><img src="../images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, whose events have fixed shapes. From there webhook_dispatcher tells shops&#x27; servers, mailer tells people, a feed fills ClickHouse for the shops&#x27; reports, and Flink looks for fraud across payments. Another process seals every entry into a signed log, and Spark and Iceberg keep all of history in a data lake. Everything is watched with OpenTelemetry, Prometheus, Loki, Tempo, Pyroscope and Grafana. On Kubernetes, Istio encrypts what services say to each other, Vault gives out database logins that last an hour, KEDA adds workers when queues grow, and Argo Rollouts releases to a few customers first."></picture>
 
-**Read next:** [Life of a payment](life-of-a-payment.md) · [How the books work](the-books.md) · [Speed and scale](performance.md) · [Staying right when things break](reliability.md) · [Where it runs](hosting.md) · [Security](security.md)
+**Read next:** [Life of a payment](life-of-a-payment.md) · [Ledger](the-books.md) · [Performance](performance.md) · [Reliability](reliability.md) · [Hosting](hosting.md) · [Security](security.md)
 
-## The services
+## Services
 
 | Service | Owns | Never does |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ A pack can use only what another one makes public, and a check refuses anything 
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/stack-dark.svg"><img src="../images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, watching it, running it, what is added on Kubernetes, and connections to others."></picture>
 
-## What it guarantees
+## Guarantees
 
 | Guarantee | How | Where |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ A pack can use only what another one makes public, and a check refuses anything 
 | **The books balance** | Every journal adds up to zero when it is saved. Saved lines cannot be changed or deleted, and an hourly job adds everything up again | `ledger.journals`, `ledger.postings` |
 | **A saved change is always announced** | The announcement is a row saved with the change, then published by the database ([0002](0002-outbox-via-changefeeds.md)) | `integration.outbox` |
 | **Stripe is asked once** | Our id is saved before Stripe is called, and Stripe's idempotency key is made from it | `payments.payment_attempts` |
-| **Nobody guesses** | No answer means `UNKNOWN` until Stripe says what happened | [Life of a payment](life-of-a-payment.md#when-stripe-does-not-answer) |
+| **Nobody guesses** | No answer means `UNKNOWN` until Stripe says what happened | [Life of a payment](life-of-a-payment.md#unknown-outcomes-from-stripe) |
 | **Nothing stays stuck** | Every money workflow can start again from the beginning and carry on. A sweep restarts lost ones every 5 minutes ([0010](0010-resumable-workflows-and-one-recovery-sweep.md)) | `RecoverySweepWorkflow` |
 | **No Stripe event is missed** | Events are stored once by id and applied until they stick. Every 15 minutes, Stripe's own list is compared with ours | `integration.stripe_events` |
 | **An email is sent once** | One row for each key, saved with the change it is about. After an unknown outcome it is sent again only while the provider still knows the key | `integration.emails` |

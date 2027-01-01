@@ -47,12 +47,12 @@ name with a reason that everybody sees at `/books`. A device accepts a new log o
 
 ## What it does not do
 
-- It does not stop a change. It makes one show, to whoever looked before. `make tamper-drill` tries [ten of them](../scorecard.md#changing-the-past).
+- It does not stop a change. It makes one show, to whoever looked before. `make tamper-drill` tries [ten of them](../scorecard.md#tamper-detection).
 - It does not say that an entry is right. A false payment that core itself wrote is sealed like any other. That is what the hourly check of
   the balances, and the comparison with Stripe, are for.
 - Whoever has the database and the signing key can write a new past and sign it. The nightly check then finds nothing. Every device
   that looked before does, and so does the public log if it is on. Somebody who never looked cannot know.
-- Between a payment and its seal lie [one to five seconds](../scorecard.md#changing-the-past). In that time it can still be changed unseen, and until somebody looks or
+- Between a payment and its seal lie [one to five seconds](../scorecard.md#tamper-detection). In that time it can still be changed unseen, and until somebody looks or
   a checkpoint is published there is nobody to contradict us.
 - The check in the browser is code that we serve. `check-receipt.py` is not, once it has been read and saved.
 

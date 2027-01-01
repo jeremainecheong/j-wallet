@@ -1,11 +1,11 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/store-dark.svg"><img src="images/icons/store-light.svg" width="26" alt=""></picture> Everything jwallet does
+# <picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/store-dark.svg"><img src="images/icons/store-light.svg" width="26" alt=""></picture> Features
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/features-dark.svg"><img src="images/features-light.svg" width="100%" alt="The features of jwallet in eight groups: paying, regulars, at the counter, selling online, billing, money, for customers, and for developers and for running it. docs/features.md lists them all with links."></picture>
 
 The last column links to the code. In [`core`](../ruby/core/packs), each subject has its own folder, and other folders can only use what it makes
 public.
 
-## Paying
+## Payments
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ public.
 | **Planned payments** | A transfer on a date, or every week or month | [`schedules`](../ruby/core/packs/schedules) |
 | **Refunds** | Refund all or part of a payment. Rewards, tax and prepaid money are returned in proportion | [`payments`](../ruby/core/packs/payments) |
 
-## Bringing people back
+## Loyalty
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ public.
 | **Discount codes** | With limits, dates and a minimum | [`orders`](../ruby/core/packs/orders) |
 | **Customers and campaigns** | See who comes back and who stopped coming, keep notes, and send messages to customers who agreed to them | [`customers`](../ruby/core/packs/customers) |
 
-## At the counter
+## Till
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ public.
 | **Several locations** | Each location has its own tills, opening hours and figures | [`locations`](../ruby/core/packs/locations) |
 | **Closing the day** | Totals for each till since it was last closed | [`till`](../ruby/core/packs/till) |
 
-## Selling online
+## Online sales
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ public.
 | **Tax** | Rates by item, included in prices or added | [`tax`](../ruby/core/packs/tax) |
 | **Plans for shops** | What a shop pays jwallet, and what each plan includes | [`billing`](../ruby/core/packs/billing) |
 
-## The shop's money
+## Shop finances
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ public.
 | **Fraud checks** | Each payment gets a score. From 60 it waits for a person, and from 90 it is refused | [`risk`](../ruby/core/packs/risk) |
 | **Teams** | Several people and shops in one organisation, [each role with its own rights](permissions.md) | [`accounts`](../ruby/core/packs/accounts) |
 
-## For customers
+## Customer app
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ public.
 | **Proof of a payment** | Your own device checks that the payment is in the signed log and that the log was never changed | [`ledger_log`](../ruby/core/packs/ledger_log) |
 | **Your data** | Download everything, or delete the account | [`personal_data`](../ruby/core/packs/personal_data) |
 
-## For developers
+## Developer tools
 
 | | What it does | Code |
 | --- | --- | --- |
@@ -84,9 +84,9 @@ public.
 | **Webhooks** | Signed, retried for three days, and sent again on request. On Kubernetes more senders start in a rush ([how](architecture/0036-workers-follow-their-queues.md)) | [`webhook_dispatcher`](../ruby/webhook_dispatcher) |
 | **Client libraries** | Ruby, Python and TypeScript, with a sample shop | [`sdks`](../sdks) |
 
-## Running the platform
+## Operations
 
-Some of these are in the code but not on the live demo yet. [This table](architecture/hosting.md#which-part-runs-where) shows which.
+Some of these are in the code but not on the live demo yet. [This table](architecture/hosting.md#feature-availability) shows which.
 
 | | What it does | Code |
 | --- | --- | --- |

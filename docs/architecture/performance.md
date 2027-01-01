@@ -1,4 +1,4 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/trendingup-dark.svg"><img src="../images/icons/trendingup-light.svg" width="26" alt=""></picture> Speed and scale
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/trendingup-dark.svg"><img src="../images/icons/trendingup-light.svg" width="26" alt=""></picture> Performance
 
 This page explains how jwallet stays fast when one shop is very busy, when everyone pays at once, and when the ledger holds years of
 business. All figures come from one 4-core machine that also generated the load, and you can repeat them. The [scorecard](../scorecard.md) has the
@@ -6,7 +6,7 @@ rest, including the targets we missed.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/speed-dark.svg"><img src="../images/speed-light.svg" width="100%" alt="The slowest 1 in 100 requests against its target, in milliseconds. A shop&#x27;s balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet&#x27;s home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
 
-## Sharded balances: payments to a busy shop do not queue
+## Sharded balances
 
 Every payment adds to the shop's pending money and to our fees. If each of these balances were a single row, all payments would wait for one another,
 because a database lets only one transaction at a time change a row. So these balances are split over several rows.
@@ -23,7 +23,7 @@ Reading a balance adds `ledger.balances.amount` to the 16 shards. The code is
 [`0160`](../../db/migrations/0160_balance_shards.sql), and [recon](../../python/packages/jwallet_recon/README.md) compares every
 balance with its postings each hour.
 
-## Payments that arrive together share a transaction
+## Group commit
 
 Payments that are waiting at the same moment are saved in one transaction. Each still gets its own journal, event and answer. A payment never waits
 for a group to fill. If it is alone it is saved right away, and groups only form while earlier payments are being saved.
@@ -63,7 +63,7 @@ We aimed for 10 times as fast and reached 7. That is with a small ledger. With 1
 447 a second. The [decision](0024-payments-that-arrive-together-share-a-transaction.md) explains what limits it
 and what we chose not to give up for more speed.
 
-## Overload: payments go first
+## Load shedding
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/overload-dark.svg"><img src="../images/overload-light.svg" width="100%" alt="Overload. As requests queue at edge_api it turns away the least important first: browsing from 35 percent full, opening a checkout from 70 percent, and payments only when it is full. Those turned away get a 503 that says when to come back. Behind it, core&#x27;s 256 threads, a fifth of them kept for paying, queue for 16 database connections for at most 4 seconds, and fraud checks have 8 connections of their own. At 200 requests a second, twice as many payments are answered as before."></picture>
 
@@ -79,7 +79,7 @@ and what we chose not to give up for more speed.
   needs nothing shared.
 - **Fraud checks cannot slow paying.** They have 8 connections of their own, 150 ms, and a breaker that opens after 5 failures. They add about 9 ms.
 
-## Transactions that rarely block each other
+## Transaction contention
 
 | Choice | What it does |
 | --- | --- |
@@ -88,7 +88,7 @@ and what we chose not to give up for more speed.
 | One statement for all journals | The journals of a group, their postings and the balance changes are written by one CTE: one trip, and locks held briefly |
 | No network calls inside | Anything that talks to Stripe is a [workflow](life-of-a-payment.md), never part of a transaction |
 
-## Reports: adding up years while the owner waits
+## Reports
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a report from ClickHouse is exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the id of every journal to Kafka, and from time to time says that everything up to a moment has been sent. The reports feed reads what those journals did from the ledger, writes it to ClickHouse, and then notes the moment. A report takes everything committed up to that moment from ClickHouse, and the seconds after it from the ledger, so no sale is missing and none counts twice. An audit compares each shop&#x27;s rows with the ledger&#x27;s balances, and the stored days in CockroachDB answer when ClickHouse cannot."></picture>
 
@@ -114,14 +114,14 @@ When ClickHouse cannot answer, reports use daily totals that CockroachDB keeps:
 A shop's finished days are added up once and kept; so are the hours of today that are over, once somebody looks. Only the last hour is added up while the owner waits, by the same SQL. Counters updated by each
 payment were [turned down](0022-reports-are-sums-of-the-ledger.md): they would have made all payments to a shop wait for one row again.
 
-## Python without its global lock
+## Free-threaded Python
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/threads-dark.svg"><img src="../images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core leaves a job as a row, recon claims it, reads our books as a read-only user and Stripe&#x27;s lists at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the usual global lock more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
 
 `recon` compares our books with Stripe's. In ordinary Python, a global lock lets only one thread compute at a time. We use the free-threaded build, which can use every
 processor. Comparing 400,000 items takes 0.7 s, 2.4 times faster than on one thread. A test fails if any library turns the lock back on ([0003](0003-python-is-read-only-for-money.md)).
 
-## Years of business in the books
+## Large datasets
 
 `jwallet-loadgen history` fills the database with 2.2 million customers, 20,000 shops, 44 million payments and 202 million ledger lines.
 
@@ -143,11 +143,11 @@ What keeps it that way:
 - **Figures of very big shops are kept for a minute**, and while one request refreshes them, the others see the previous ones.
 - **Sweeps work in pages** with a time limit, and carry on from where they stopped.
 - **The biggest shop is still too slow in places**, such as its list of payouts. Its month's report was the slowest page of all until
-  [ClickHouse](#reports-adding-up-years-while-the-owner-waits) took it over. The [scorecard](../scorecard.md) has every page and what missed its target.
+  [ClickHouse](#reports) took it over. The [scorecard](../scorecard.md) has every page and what missed its target.
 
 All of history also goes into a [data lake](0040-a-lake-for-all-of-history.md). 174 million rows from 20 million payments were loaded within 23 minutes. Each row was then compared with the database, with 0 differences.
 
-## What is cached
+## Caching
 
 | What | Where | For |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ All of history also goes into a [data lake](0040-a-lake-for-all-of-history.md). 
 | Photos | Browser | a year, under a name that changes with the picture |
 | The app's shell | Service worker | until the next version. Never a balance or a page about a person |
 
-## Where the time goes
+## Latency breakdown
 
 A profiler records 19 times a second which line each Ruby service is running, and which statement the database is working on
 ([0034](0034-we-can-see-which-code-is-busy.md)). `make observe` collects it, and it shows in Grafana under Processor time.
@@ -167,7 +167,7 @@ make profile                                                       # every servi
 make profile ARGS="--service core --under OrdersService#pay_with_wallet"    # one call, line by line
 ```
 
-## Measure it yourself
+## Reproducing the measurements
 
 | Command | Shows |
 | --- | --- |

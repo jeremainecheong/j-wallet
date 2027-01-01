@@ -65,9 +65,9 @@ the public pages and every file they ask for. Then everybody gets it.
 
 - Seven versions broken on purpose were each stopped by themselves, the worst after 16 failed first tries in 8,898 requests, and no payment
   was lost. A good one went live in 20 minutes with Argo Rollouts, Prometheus, the proxy and core killed on the way. [All
-  measurements](../scorecard.md#gradual-releases).
+  measurements](../scorecard.md#canary-releases).
 - A release takes about 10 minutes for each of the two services instead of one. `SKIP_CANARY=1` is for a fix that cannot wait.
-- A fault smaller than a point, or in something few people do, can get through: [what it notices, and after how long](../scorecard.md#gradual-releases).
+- A fault smaller than a point, or in something few people do, can get through: [what it notices, and after how long](../scorecard.md#canary-releases).
 - Database changes are not tried on a few customers: they reach everybody at once, before the first service. That is why they may only add.
 - The waypoint proxy is in the way of every call to `core` and `edge_api`.
 - `kubectl` commands for these three services say `rollout` where they said `deployment`.

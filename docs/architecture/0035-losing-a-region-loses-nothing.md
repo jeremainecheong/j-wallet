@@ -36,7 +36,7 @@ its own, [`jwallet.core.v1.near`](../../ruby/core/lib/jwallet/core/near_data.rb)
 That settles the way back, too: a region that returns has no leaders for a minute or two, and gets nobody until it does.
 
 **A request that got no answer goes to another region with the same key.** That is safe for the same reason as always: the key is saved with the
-money, in all regions ([Nothing happens twice](reliability.md#nothing-happens-twice)).
+money, in all regions ([Nothing happens twice](reliability.md#idempotency)).
 
 ## What it costs
 
@@ -56,8 +56,8 @@ each other's trips. Six database servers, the load and core shared four processo
 
 `make regions` builds all of it on one computer. A region is a few containers with a network of their own, and what they send to another region is held
 back for as long as the real trip takes ([`cable.py`](../../test/regions/cable.py)). `make regions-drill` takes regions away while customers pay, and
-`make regions-torture` breaks regions, cables and clocks at random while [the judge](../correctness.md#the-real-system-while-we-break-it) checks every answer.
-Results: [scorecard](../scorecard.md#losing-a-whole-region).
+`make regions-torture` breaks regions, cables and clocks at random while [the judge](../correctness.md#fault-injection-testing) checks every answer.
+Results: [scorecard](../scorecard.md#region-failover).
 
 **The distances and the disasters are simulated.** One machine shows that the design is right and how long the database needs to notice. It does not
 show real cables, which lose packets and get slower before they fail, or real load balancers, which take their own time to notice.

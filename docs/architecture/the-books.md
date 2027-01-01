@@ -1,9 +1,9 @@
-# How the books work
+# Ledger
 
 jwallet records every cent in one double-entry ledger. A **journal** is one event, such as a sale. Its **postings** say
 which accounts changed and by how much. The postings of a journal always add up to zero, because money only moves from one account to another.
 
-## One sale, all the way to the bank
+## Example: a $50 sale
 
 A customer pays $50.00 by card at a shop on the Starter plan. The shop pays 3.3% + 30¢, and Stripe takes 2.9% + 30¢ of that.
 
@@ -15,7 +15,7 @@ Stripe, which is the $1.95 we earned minus the $1.75 we paid in fees.
 **About the signs.** Money we owe to someone is positive, such as a shop's balance. Money we hold is negative,
 such as our money at Stripe. That is why a sale starts with −50.00. Stripe is holding $50.00 for us, and we owe the shop $48.05 of it.
 
-## The accounts
+## Accounts
 
 | Owner | Account | Holds |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ such as our money at Stripe. That is why a sale starts with −50.00. Stripe is 
 
 These are the main ones. A shop's rewards, disputes and bank top-ups have accounts of their own.
 
-## The signed log
+## Signed log
 
 Anyone can claim that they never change old entries in their own database. To make that checkable, every journal also goes into a signed log that can only grow. Whoever
 paid or was paid can check on their own device that their entry is in the log and that the log was never rewritten.
@@ -43,7 +43,7 @@ paid or was paid can check on their own device that their entry is in the log an
 The log does not prevent a change, but it makes any change visible. [How it works, what it cannot do, and the post by Stripe that started
 it](0023-the-books-are-sealed.md).
 
-## The tables
+## Tables
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/tables-dark.svg"><img src="../images/tables-light.svg" width="100%" alt="Entity relationship diagram of the money tables in CockroachDB. An order has funding plans and payment attempts; a payment and a refund each point at a journal; a journal has postings that add up to zero; each posting belongs to a ledger account, which has one balance row and, for accounts without a lower limit, 16 shards. Each wallet has a ledger account, each payout a journal, the outbox and idempotency rows are saved in the same transactions, and every journal is sealed as an entry of a log that only grows."></picture>
 

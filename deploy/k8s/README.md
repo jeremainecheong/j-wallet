@@ -157,7 +157,7 @@ stripe-bridge starts is it asked, until it says yes once, whether it reaches wha
 ## Workers that follow their queues
 
 `components/autoscale` adds webhook and email workers while their queues are long, and takes them away again. Which, how many and why:
-[ADR 0036](../../docs/architecture/0036-workers-follow-their-queues.md). What it gains: [scorecard](../../docs/scorecard.md#workers-that-follow-their-queues).
+[ADR 0036](../../docs/architecture/0036-workers-follow-their-queues.md). What it gains: [scorecard](../../docs/scorecard.md#autoscaling-workers).
 
 ```sh
 deploy/k8s/scripts/install-keda.sh   # once per cluster; again to upgrade, after changing the version and checksum in it

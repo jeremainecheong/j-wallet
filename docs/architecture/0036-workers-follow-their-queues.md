@@ -52,7 +52,7 @@ Adding workers did nothing at first. Six senders were no faster than two, becaus
 
 ## Checked
 
-`make queue-drill` on a real single-machine k3s cluster with KEDA; what it found is in the [scorecard](../scorecard.md#workers-that-follow-their-queues).
+`make queue-drill` on a real single-machine k3s cluster with KEDA; what it found is in the [scorecard](../scorecard.md#autoscaling-workers).
 
 ## Not chosen
 

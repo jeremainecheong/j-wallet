@@ -5,7 +5,7 @@ Status: accepted (2026-12-31). Changes one point of [0022](0022-reports-are-sums
 ## Context
 
 Stored days made reports quick for almost every shop. For the biggest shop in the
-[books with years of business](../scorecard.md#with-years-of-business-in-the-books) they were not enough: eight people asking for its month at
+[books with years of business](../scorecard.md#large-datasets) they were not enough: eight people asking for its month at
 once waited 3.2 seconds, because the hour that is not over and part of the month before are added up while they wait, by the same
 database that takes the payments.
 

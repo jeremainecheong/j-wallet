@@ -52,12 +52,12 @@ jwallet-engine simulate --seed 7 --story
 ```
 
 At the end [a judge](../../python/packages/jwallet_engine/src/jwallet_engine/simulator/judge.py) works the books out a second time, in the simplest way and from what the customers meant, and compares
-every answer anybody ever got. What it found, and whether it would notice mistakes, is in [Is the money ever wrong?](../correctness.md#the-ledger-engine-in-simulated-worlds)
+every answer anybody ever got. What it found, and whether it would notice mistakes, is in [Correctness](../correctness.md#simulation-testing-of-the-ledger-engine)
 
 ## What it costs, and what it does not do
 
 - **It is fast because it does less.** It records journals. A payment in jwallet also has an order, a fraud check, an event and a reward. So
-  [the comparison](../scorecard.md#our-own-ledger-engine) is with the ledger part alone, and jwallet would not become as many times faster by using it.
+  [the comparison](../scorecard.md#ledger-engine) is with the ledger part alone, and jwallet would not become as many times faster by using it.
 - **Everything has to fit in memory,** above all the ids of all journals: about 180 bytes for each, so 16 GB would hold some 80 million. Forgetting old ids would
   trust the clock with the promise that nothing happens twice, so it does not.
 - **Waiting for the second machine costs about 30%** with 300 people paying at once: 38,990 payments a second instead of 55,534. With lists of a thousand the middle is 7% lower, but the slowest 1% wait twice as long. Both were measured with the two

@@ -2,7 +2,7 @@
 
 One database spread over three simulated regions, a copy of core in each, and customers who pay while a region disappears. The design and its
 reasons: [docs/architecture/0035](../../docs/architecture/0035-losing-a-region-loses-nothing.md). The results:
-[docs/scorecard.md](../../docs/scorecard.md#losing-a-whole-region).
+[docs/scorecard.md](../../docs/scorecard.md#region-failover).
 
 | question | command | takes |
 |---|---|---|

@@ -24,7 +24,7 @@ the busier it gets the larger the groups. Each core has two lanes.
 them by a little while they finish in time and cuts them by a third when they do not.
 
 **Who goes together.** Two groups that need the same wallet would only wait for each other. So a lane leaves out anybody whose wallet
-the other lane is busy with, and takes them next. Each lane also keeps one of the 16 [balance shards](performance.md#sharded-balances-payments-to-a-busy-shop-do-not-queue)
+the other lane is busy with, and takes them next. Each lane also keeps one of the 16 [balance shards](performance.md#sharded-balances)
 for itself while it works, and moves to another when the database reports a conflict.
 
 **What stays the same.** Everything is `SERIALIZABLE`, locked in the same order, with one journal, one payment, one event and one idempotency key per

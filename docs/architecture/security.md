@@ -65,7 +65,7 @@ This page lists who may do what, where that is decided, and which limits we know
   ledger without being noticed by anyone who checked it before ([ADR 0023](0023-the-books-are-sealed.md)). Only one process has the signing key, and it
   accepts no requests (`core-ledger-log`). `make tamper-drill` attacks it.
 
-## Between services, on Kubernetes
+## Service mesh and database credentials
 
 Every service has a certificate for its name, and is called only by the services on its list.
 

@@ -131,7 +131,7 @@ uv run jwallet-loadgen books                                   # every balance a
 That is 44 million payments and 202 million ledger lines. On 4 processors and 16 GB it took 89 minutes to load, 48 GB of disk, and 5 GB of memory for the
 generator, so give the database `--cache=2GiB` while it loads. Adding everything up again takes 7 minutes. `nightly` has two years to
 catch up with for every shop, which takes hours: `--minutes 30` stops each job after that long. What was measured
-is in the [scorecard](../../docs/scorecard.md#with-years-of-business-in-the-books).
+is in the [scorecard](../../docs/scorecard.md#large-datasets).
 
 The rows go straight into the tables (`IMPORT INTO`), so nothing here says how fast jwallet takes payments; `run` does. It needs core and
 edge running, and the sign-ins it writes last 12 hours. With little room on the disk it cannot finish: CockroachDB

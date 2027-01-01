@@ -1,4 +1,4 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/landmark-dark.svg"><img src="../images/icons/landmark-light.svg" width="26" alt=""></picture> Where it runs
+# <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/landmark-dark.svg"><img src="../images/icons/landmark-light.svg" width="26" alt=""></picture> Hosting
 
 The same containers run in four places, and the code is the same in all of them.
 
@@ -11,9 +11,9 @@ The same containers run in four places, and the code is the same in all of them.
 | **Costs** | $0 | About $57 a month, $7 while stopped | Three servers or more | $0 |
 | **Command** | `jw-oracle up` | `jw-aws up` | `make copies` to try it | `make demo` |
 | **State** | Live | Ready, never created on a real account | Tested on a local cluster | |
-| **Guide** | [`deploy/oracle`](../../deploy/oracle/README.md) | [`deploy/aws`](../../deploy/aws/README.md) | [`deploy/k8s`](../../deploy/k8s/README.md) | [Run it](../../README.md#run-it) |
+| **Guide** | [`deploy/oracle`](../../deploy/oracle/README.md) | [`deploy/aws`](../../deploy/aws/README.md) | [`deploy/k8s`](../../deploy/k8s/README.md) | [Getting started](../../README.md#getting-started) |
 
-## Which part runs where
+## Feature availability
 
 We release the live demo by hand, and it is currently a few releases behind the code, at [pull request 227](https://github.com/jeremainecheong/j-wallet/pull/227). "Next release" means that it is
 in the code and in `make demo`, and not on the live demo yet.
@@ -36,7 +36,7 @@ in the code and in `make demo`, and not on the live demo yet.
 | [Workers that follow their queues](0036-workers-follow-their-queues.md) | No | | `components/autoscale` |
 | [Gradual releases](0038-new-versions-prove-themselves.md) | No | | `components/canary` |
 
-`overlays/k3s-everything` switches on all of the Kubernetes column at once. What that costs is in the [scorecard](../scorecard.md#everything-at-once). All Kubernetes runs so far were on one machine.
+`overlays/k3s-everything` switches on all of the Kubernetes column at once. What that costs is in the [scorecard](../scorecard.md#full-system-failure-test). All Kubernetes runs so far were on one machine.
 
 ## Oracle Cloud
 
@@ -63,10 +63,10 @@ server with 2 cores and 16 GB from the trial credit (`jw-oracle --trial`), set u
 
 A closed box is the same without the fixed address, the open ports and the bucket. It stops itself when forgotten.
 
-## Kubernetes with several copies
+## Multi-replica Kubernetes
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/copies-dark.svg"><img src="../images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
 
 [`components/copies`](../../deploy/k8s/components/copies) turns the single-copy setup into this one. What happens when a copy dies is
-under [Staying right when things break](reliability.md#several-copies). Three regions instead of three
+under [Reliability](reliability.md#replication). Three regions instead of three
 servers in one are ready and practised on one computer, but not part of any of these setups ([0035](0035-losing-a-region-loses-nothing.md)).

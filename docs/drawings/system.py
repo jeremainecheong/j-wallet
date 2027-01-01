@@ -15,7 +15,7 @@ ALT = (
 
 def draw(theme):
     d = Diagram(1290, 1150, theme, ALT)
-    d.group(148, 34, 990, 1066, "jwallet: containers, on Docker Compose or Kubernetes", "docker", "docker")
+    d.group(148, 34, 990, 1066, "jwallet, on Docker Compose or Kubernetes", "docker", "docker")
     d.group(322, 82, 478, 704, "Services", "app", glyph="Layers", dash="7 5")
     d.group(816, 82, 306, 704, "Data and events", "data", glyph="Activity", dash="7 5")
 
@@ -28,19 +28,19 @@ def draw(theme):
     web = d.node(398, 180, "nextjs", "web", ["Next.js 16", "TypeScript"])
     edge = d.node(560, 330, "rails", "edge_api", ["Rails 8.1", "sessions, limits"])
     redis = d.node(560, 150, "redis", "Redis", side=True)
-    core = d.node(728, 330, "ruby", "core", ["Ruby 4, moves", "the money"], size=76, rim="app")
+    core = d.node(728, 330, "ruby", "core", ["Ruby 4, all", "money logic"], size=76, rim="app")
     temporal = d.node(560, 550, "temporal", "Temporal", ["durable", "workflows"], badge="postgres")
     orchestrator = d.node(728, 550, "ruby", "orchestrator", ["sweeps,", "14 schedules"], badge="temporal")
-    bridge = d.node(398, 550, "ruby", "stripe_bridge", ["calls Stripe,", "hears events"], badge="stripe")
+    bridge = d.node(398, 550, "ruby", "stripe_bridge", ["API calls,", "webhooks"], badge="stripe")
     db = d.node(894, 330, "cockroach", "CockroachDB", ["SERIALIZABLE", "ledger, outbox"], size=76, rim="data")
     recon = d.node(868, 160, "python", "recon", side=True)
     monitor = d.node(1000, 160, "python", "monitor", side=True)
-    kafka = d.node(894, 550, "kafka", "Kafka", ["fixed shapes"], badge="apicurio")
+    kafka = d.node(894, 550, "kafka", "Kafka", ["typed events"], badge="apicurio")
     hooks = d.node(1054, 430, "ruby", "webhook_", "dispatcher", badge="kafka")
-    sealed = d.node(1054, 318, "ruby", "ledger-log", "seals the books", size=54, title_size=16.5, sub_size=14.5)
+    sealed = d.node(1054, 318, "ruby", "ledger-log", "signed log", size=54, title_size=16.5, sub_size=14.5)
     mail = d.node(1054, 580, "ruby", "mailer", badge="kafka")
     clickhouse = d.node(866, 710, "clickhouse", "ClickHouse", "reports", size=54, title_size=16, sub_size=14.5)
-    flink = d.node(958, 710, "flink", "Flink", "live fraud", size=54, title_size=16, sub_size=14.5)
+    flink = d.node(958, 710, "flink", "Flink", "fraud", size=54, title_size=16, sub_size=14.5)
     lake = d.node(1060, 710, "spark", "Data lake", "Spark, Iceberg", size=54, badge="iceberg", title_size=16, sub_size=14.5)
     stripe = d.node(72, 650, "stripe", "Stripe", ["cards, banks", "(test mode)"])
     shops = d.node(1212, 430, None, "Shops' servers", "signed webhooks", glyph="Webhook")
@@ -77,27 +77,27 @@ def draw(theme):
     d.wire(recon.B, (868, db.T[1]), ink="watch", dash="6 4")
     d.wire(monitor.B, (1000, 246), (916, 246), (916, db.T[1]), ink="watch", dash="6 4", label="read only", at=(1000, 246))
 
-    d.group(164, 802, 958, 146, "Watching it: metrics, logs, traces, and profiles of Ruby and the database", "watch", glyph="Eye", dash="7 5")
+    d.group(164, 802, 958, 146, "Observability", "watch", glyph="Eye", dash="7 5")
     for i, (name, title, sub) in enumerate(
         [
-            ("opentelemetry", "OpenTelemetry", ["a payment is", "one trace"]),
+            ("opentelemetry", "OpenTelemetry", ["trace", "collection"]),
             ("prometheus", "Prometheus", ["metrics, 74", "alert rules"]),
-            ("loki", "Loki", ["logs,", "masked"]),
+            ("loki", "Loki", ["logs, PII", "masked"]),
             ("tempo", "Tempo", ["traces,", "3 days"]),
-            ("pyroscope", "Pyroscope", ["which code", "is busy"]),
+            ("pyroscope", "Pyroscope", ["CPU", "profiles"]),
             ("grafana", "Grafana", ["7 dashboards"]),
         ]
     ):
         d.node((196, 388, 562, 694, 818, 984)[i], 884, name, title, sub, side=True, size=46)
-    d.group(164, 962, 958, 118, "On Kubernetes as well", "cluster", "kubernetes", dash="7 5")
+    d.group(164, 962, 958, 118, "Kubernetes only", "cluster", "kubernetes", dash="7 5")
     for i, (name, title, sub) in enumerate(
         [
-            ("istio", "Istio", ["encrypts and refuses,", "service by service"]),
-            ("vault", "Vault", ["database logins that", "last an hour"]),
-            ("keda", "KEDA", ["more workers when", "queues grow"]),
-            ("argo", "Argo Rollouts", ["a few customers", "first"]),
+            ("istio", "Istio", ["mutual TLS and", "access control"]),
+            ("vault", "Vault", ["one-hour database", "credentials"]),
+            ("keda", "KEDA", ["queue-based", "autoscaling"]),
+            ("argo", "Argo Rollouts", ["canary", "releases"]),
         ]
     ):
         d.node(208 + i * 240, 1034, name, title, sub, side=True, size=46)
-    d.legend(164, 1126, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "reads only"), ("outside", None, "leaves jwallet"))
+    d.legend(164, 1126, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "read only"), ("outside", None, "external"))
     return d

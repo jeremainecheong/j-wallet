@@ -4,7 +4,7 @@ Measured 2026-12-29 on one cloud machine (4 vCPU, 16 GB) that ran everything at 
 single CockroachDB node. Every number has a command that repeats it. What one machine cannot show is listed as a
 target, not as a result.
 
-## In short
+## Summary
 
 These results come from several test runs, some of them later than the date above. The sections below say how each was measured.
 
@@ -23,7 +23,7 @@ These results come from several test runs, some of them later than the date abov
 | Random payments, refunds and lost answers against a second set of books | Both sets agree to the cent |
 | 44 million payments and 202 million ledger lines | Paying takes 112 ms, inside its target. Some pages of the very largest shop miss theirs |
 
-## Speed
+## Latency
 
 Half of requests are faster than the median, and 1 in 100 is slower than the 99% figure. `make perf`, with
 8 people asking at once and never pausing.
@@ -78,7 +78,7 @@ Median 24 ms, 99% within 71 ms, 99.9% within 116 ms, slowest 206 ms. The last mi
 Open files and threads did not grow. Core's memory rose from 140 to 154 MB; under heavier load afterwards it levelled
 off at 170 MB, so we see no leak.
 
-### The most payments a second
+### Peak throughput
 
 Measured 2026-12-30 on the same kind of machine, the load, core and the database together, without edge_api. Buyers pay orders
 that are ready, at 200 shops, each asking again as soon as they have their answer. Old and new ran against the same database and took
@@ -126,7 +126,7 @@ the fraud check, which now reads only what it needs. Small books, 300 people pay
 | Median / 99% in the middle round | 462 / 1,455 ms | 386 / 993 ms |
 | Processor time for one payment, core / database | 1.45 / 3.10 ms | 1.14 / 2.43 ms |
 
-## With years of business in the books
+## Large datasets
 
 The speeds above are of a small database. These are with two years of business in it, 30 December 2026: 2.2 million customers,
 20,000 shops, 44 million payments, 3.3 million transfers and **202,246,298 ledger lines**. The hundreds of millions are the
@@ -260,7 +260,7 @@ needs three database machines with 8 processors each, two or three for the servi
 about $2 to $2.50 an hour at list prices (AWS, us-east-1, December 2026) plus disks, so $10 to $20 for an afternoon.
 Nothing was rented.
 
-## Our own ledger engine
+## Ledger engine
 
 [A program that does nothing but keep a ledger](architecture/0029-a-ledger-engine-of-our-own.md), against the ledger part of core and CockroachDB (`Ledger.book`: journals, lines
 and balances, no orders, events or fraud checks). Same machine, 31 December 2026: 4 processors shared by the engine or the database and by whoever makes the load. A payment is one journal of three lines, from one of 10,000 buyers to one of 200 shops and our fee,
@@ -276,14 +276,14 @@ added up again: none was wrong. `make engine-bench`, `test/load/ledger_only.rb`
 | Without a copy, free-threaded Python 3.14t | 50,526 (38,586 to 51,077) | 5.5 / 14.4 ms | 230,110 (197,946 to 262,629) | 29.8 / 66.9 ms |
 
 **So about 10 times as many with 300 people paying at once,** and 49 times when payments arrive in lists of a thousand. With the second copy, the default, a payment counts only once
-both logs have it on disk, so [no confirmed payment is lost](correctness.md#the-ledger-engine-in-simulated-worlds) when one of the two goes bad. Without it the engine is 13 times as fast as the database, but the newest payment is on one disk only. The two rows of 1 January were measured
+both logs have it on disk, so [no confirmed payment is lost](correctness.md#simulation-testing-of-the-ledger-engine) when one of the two goes bad. Without it the engine is 13 times as fast as the database, but the newest payment is on one disk only. The two rows of 1 January were measured
 in turns, about a day after the others, on the same kind of machine, which was some 10% faster that day. A machine's speed also
 changes by itself: three more rounds with the copy, an hour later, gave 45,796 to 47,655. We quote the lower ones. For the engine the 300 are connections that send one
 payment and wait for the answer; for the database they are 4 transactions of 75, without the network, which suits it better. The best the database ever did here, freshly
 warmed up, was 5,899 a second; against that the lists are 39 times. Threads that really run at the same time are worth 3.4 times with 300 people, 1.7 times with lists.
 
 **jwallet would not become 10 times faster with it.** Recording the money is one part of a payment. A whole one, with its order, event, key and fraud check, is
-[754 a second](#the-most-payments-a-second), and those parts would still be there.
+[754 a second](#peak-throughput), and those parts would still be there.
 
 | test | result |
 |---|---|
@@ -307,7 +307,7 @@ machine and one disk: with two machines each record also waits for a trip over t
 The middle of three rounds was 13.5 s for CockroachDB (13.3 to 13.9) and 1.4 s for the engine (1.2 to 1.5), so 10 times as quick. `TIMES=FILE GROUP=75 LANES=4 SECONDS=18` before `ledger_only.rb`, and
 `jwallet-engine bench --connections 300 --each 1 --times FILE` with `serve` and `copy` running.
 
-## Moving a busy shop to another database
+## Live shop migration
 
 One shop with 20,000 old sales moves from one CockroachDB cluster to a separate one and back, four times, while customers pay it: 15 a
 second there, 5 at the shop next door. Both clusters, two copies of core, the mover and the customers share the one machine, so the
@@ -338,7 +338,7 @@ just been filled. It still believed the table was empty, and read all of it for 
 two clusters were single servers on one machine, so there was no distance between them and no lost server. It was one shop at a time, for
 minutes and not days.
 
-## Three cells, one of them in trouble
+## Cells
 
 Three cells, each with a database that has one processor to itself, and its own core and mover, on the usual machine. Customers arrive at random and never
 wait for each other, through one caller with 48 threads, as edge_api has. The ideas come from [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html),
@@ -402,7 +402,7 @@ attacks we made up, 20 of each kind.
 | Time added, one payment at a time | 9 ms at the median, 10 to 18 ms for the slowest 5% |
 | The same with 8 people never pausing, two runs with and two without | Paying 100 to 102 ms without, 114 ms with. Sending money 88 to 96 ms without, 102 ms with. Both stay inside their targets |
 
-### Fraud across payments
+### Cross-payment fraud detection
 
 What Flink adds by looking across everybody's payments ([0028](architecture/0028-fraud-across-payments.md)). Measured 2027-01-01 on the same kind of machine.
 
@@ -431,7 +431,7 @@ Target: the ledger is never wrong, not by a cent.
 | A shop's report asked for right after a sale, while the feed, Kafka and ClickHouse are killed, the changefeed is cancelled and every table in ClickHouse is dropped. `make reports-drill` | 1,656 reports during 3,127 sales: every one had exactly the sales that were confirmed. Three mistakes put in on purpose were all caught. **Found a fault, now fixed**: a shop copied again while it was being emptied lost part of its copy, until the next check of the copy would have seen it |
 | Do these two notice mistakes? | 18 of 18 in the models, 7 of 7 in the real core |
 
-### Trying a new version first
+### Shadow testing
 
 Before a release, the new core and the running one are asked the same things on private copies of the database, and every answer and every
 table is compared ([decision 0031](architecture/0031-a-new-version-must-give-the-same-answers.md)). Measured 2026-12-31 with made-up customers
@@ -479,7 +479,7 @@ false alarms, all about the order in which the copies did things, and fixed them
 **It has found a real fault already**, in the version that was running: a customer's list of shops was sorted by whole seconds, so two shops
 visited in the same second could swap places from one look to the next. Fixed, and the version after it gave 3,129 equal answers of 3,129.
 
-### Changing the past
+### Tamper detection
 
 What if it is not a fault, but somebody? `make tamper-drill` starts a database of its own, writes and seals 3,000 payments with the real
 processes, and then attacks them with full rights on the database. Three readers look afterwards: ordinary bookkeeping (does every entry add up
@@ -512,7 +512,7 @@ What it costs, on the same machine:
 | The nightly check of every hash, 31,961 journals (three runs) | 4.8 to 5.4 s, about 6,500 a second. 3,757 on one thread instead of eight |
 | Proof that one of 20,000 entries is in the log, and that the log only grew | 26 ms and 9.7 ms |
 
-## When something breaks
+## Fault tolerance
 
 30 requests a second throughout. "Noticed for" runs from the first failed or slow (over 1 second) request to the last.
 A failed request is one that needed sending again; all of them then succeeded. `make kill-drill`
@@ -524,7 +524,7 @@ A failed request is one that needed sending again; all of them then succeeded. `
 | Redis | not noticed | 2 requests took just over a second | 0 | 0 |
 | CockroachDB, its only server | under 10 seconds | 4.5 s, one request took 12 s with its repeats | 35 | 0 |
 
-### With several copies
+### Multiple replicas
 
 The table above is one of everything. With three database servers and two copies of each service, at the same 30
 requests a second (`make copies-drill`; the last column is a small Kubernetes cluster with `components/copies`):
@@ -547,7 +547,7 @@ What had to change: core runs a request again by itself when its database server
 requests between the copies of core; and the "are you alive" checks no longer wait in line behind requests, because a pause
 in the database made them fail and took healthy copies away. That fault alone turned a 5-second wait into 158 failures.
 
-### Database logins that expire
+### Expiring database credentials
 
 On Kubernetes every process has a database user of its own that lasts an hour ([how it works](architecture/0039-database-logins-that-expire.md)). One run of each, on
 one k3s machine with four virtual processors that ran everything, with 10 requests a second through the servers of the website. `make login-cluster-drill`, `release.sh`, `backup.sh`
@@ -568,7 +568,7 @@ one k3s machine with four virtual processors that ran everything, with 10 reques
 | Every login ended at once | 4 of 992, all within 0.1 seconds |
 | Money in the accounts afterwards | the same to the cent |
 
-### Workers that follow their queues
+### Autoscaling workers
 
 500 sales a second for 30 seconds, by 40 shops whose servers take 0.15 seconds to answer, on one Kubernetes machine with four virtual processors
 that ran everything, the database and the shops too. One run of each, after another. `make queue-drill`
@@ -594,7 +594,7 @@ that need a bigger machine. In the first half minute the sales themselves keep t
 | One shop's server never answers, and 4,000 webhooks wait for it (`queue_drill.sh hang`) | It brought in one more sender, not six |
 | KEDA cannot read a queue | The number of workers stays as it is, and an alert follows |
 
-### Losing a whole region
+### Region failover
 
 One database over three regions, with a copy of core in each ([0035](architecture/0035-losing-a-region-loses-nothing.md)). **The regions, the distances between
 them and the disasters are simulated**, all on one cloud machine with 4 processors: 8, 17 and 26 ms there and back, as measured between Singapore, Kuala Lumpur and Jakarta.
@@ -618,7 +618,7 @@ one customer at a time, and 134 instead of 160 payments a second with 32 at a ti
 `test/regions/run.sh lose REPORT.json` writes the times next to the report.
 
 Regions, cables and clocks broken at random, 27 times in four runs, with a judge over every answer: 3,187 confirmed, none lost, doubled or untrue
-([more](correctness.md#the-real-system-while-we-break-it)).
+([more](correctness.md#fault-injection-testing)).
 
 What it found, all fixed: a region that came back got its customers before it led again, and they waited half a second for each payment; a frozen copy of core kept others waiting for as long
 as it was frozen, now 5 seconds at most; in one run of losing Singapore Jakarta took the lead instead of Kuala Lumpur, and payments took 450 ms until the database
@@ -642,7 +642,7 @@ none now, and going back to the version before lost none of 1,043.
 A database change that would break the version that is live, or that cannot be run again after an interruption, is
 refused before it is merged (`make check-migrations`, `db/README.md`).
 
-### Gradual releases
+### Canary releases
 
 With `components/canary` on a small Kubernetes cluster in the Istio mesh (one machine with 4 processors, 30 everyday requests a second),
 `test/recovery/canary_drill.sh` releases versions that are broken on purpose. Every one was stopped by itself, and every time the old version
@@ -674,7 +674,7 @@ What it does not see: a fault smaller than one point of the calls, or in somethi
 | Twice what the machine can do (300 a second), for 10 seconds; 20 seconds in the run before | Nobody was refused, and everybody waited up to 20 seconds, also after it ended | Everybody has an answer within 0.9 seconds. About half are told to try again, and normal speed is back 5 to 10 seconds after |
 | One shop with 80% of all sales | not measured | No effect: 99% within 61 ms |
 
-### Everything at once
+### Full-system failure test
 
 Every part above that fits one machine, on at the same time on a small Kubernetes cluster (`overlays/k3s-everything`: 4 virtual processors, 16 GB): the mesh, Vault's
 expiring logins, gradual releases, KEDA, ClickHouse, Flink, the data lake, the sealed log and the dashboards. First on a new database, from a release to the last check.
@@ -682,7 +682,7 @@ expiring logins, gradual releases, KEDA, ClickHouse, Flink, the data lake, the s
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/everything-dark.svg"><img src="images/everything-light.svg" width="100%" alt="Everything at once, on one Kubernetes machine with 4 processors. While customers paid, every part was killed without warning, one after another every 25 seconds: core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the data lake and its storage, Flink, Temporal and its database, Vault, the watchers, a proxy, the mesh, KEDA, Argo, the workers and CockroachDB. In two runs all 7,810 requests each were answered, 97.6 and 96.1 percent of them at the first try, and none of 2,329 confirmed money moves was lost. Afterwards the ledger, the sealed log, and the data lake agreed. Cells, regions, shadow testing, the ledger engine and the copies setup were not part of it."></picture>
 
 **What it costs.** With all of it on, this machine serves about 20 everyday requests a second. At 30 it turns pages away, never payments. That cannot be compared with
-[the 150 a second](#the-highest-load-it-takes) below, which was measured without these extras and in another setup.
+[the 150 a second](#maximum-load) below, which was measured without these extras and in another setup.
 
 **What was not part of it.** Cells, regions, shadow testing, the ledger engine and the setup with several copies (`make copies`) have never been on together with the rest.
 Nothing here ran on a real server or on several machines.
@@ -707,7 +707,7 @@ Cells and regions need databases of their own, so they ran on the same kind of m
 **Found here, now fixed.** With the mesh on, Prometheus was not let through to Argo Rollouts, so two alarms went off on a healthy cluster. Tempo did not know its memory limit and was
 killed when it wrote a block under load. The queue drill could not make its shops since logins come from Vault. On a new database, refunds of different payments waited for each other, and 53 of them had to be asked for again. In three more rounds with the fix none did.
 
-### The highest load it takes
+### Maximum load
 
 Everyday traffic, three requests in ten a payment or transfer, at one pace after another. `make ramp`
 
@@ -718,13 +718,13 @@ Everyday traffic, three requests in ten a payment or transfer, at one pace after
 | 200 | 65.7% | **100%** (52% before) | the rest, all of it browsing and opening checkouts | 0 |
 | 300 | 39.4% | **80.2%** (30% before) | the rest | 0 |
 
-Measured without the mesh, Vault, Flink, the lake and the dashboards. With everything switched on the same machine holds about 20 ([above](#everything-at-once)).
+Measured without the mesh, Vault, Flink, the lake and the dashboards. With everything switched on the same machine holds about 20 ([above](#full-system-failure-test)).
 
 What runs out first is the processor, most of it used by the database. Past the limit jwallet keeps doing as much
 work as at the limit, and gives up browsing first, then opening a checkout, and payments last. The website and the
 app wait and ask again by themselves for up to 6 seconds. Two alerts say when people are being turned away.
 
-## Getting the database back
+## Database restore
 
 `make restore-drill` loses the database under load, restores the backups on an empty server, and compares every
 journal, posting and balance with what the lost server held at the last backup.
@@ -735,7 +735,7 @@ journal, posting and balance with what the lost server held at the last backup.
 | Data lost when a service or the database process dies | none | none |
 | Data lost when the disk is gone | at most 15 minutes, the time between backups | what came after the last backup, and nothing else |
 
-## Still only a target
+## Not yet measured
 
 | target | what it needs |
 |---|---|

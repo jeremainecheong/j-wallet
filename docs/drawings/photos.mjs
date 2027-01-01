@@ -102,13 +102,13 @@ const words = (x, y, title, line) => `<figcaption style="left:${x}px;top:${y}px"
 
 const PICTURES = {
   till: () => `<div class="stage" style="height:830px">${at("screen", "till", 76, 170, 1020)}${at("phone", "store", 1190, 110, 330)}
-    ${words(76, 58, "At the counter, or ahead of time", "One list of items for the till and the online store")}</div>`,
+    ${words(76, 58, "Till and online store", "One product list for both")}</div>`,
   shop: () => `<div class="stage" style="height:830px">${at("screen", "reports", 800, 230, 900)}${at("screen", "customers", 76, 170, 900)}
-    ${words(76, 58, "The shop's side", "Every sale, every customer who comes back, every payout")}</div>`,
+    ${words(76, 58, "Shop dashboard", "Customers and sales reports")}</div>`,
   phones: () => `<div class="stage leather" style="height:860px">${["wallet", "cards", "spending", "pots"].map((name, i) => at("phone", name, 70 + i * 376, i % 2 ? 190 : 150, 332)).join("")}
-    ${words(76, 58, "The customer's side", "A wallet, its cards, where the money went, and saving for something")}</div>`,
+    ${words(76, 58, "Customer app", "Wallet, shops, spending and savings")}</div>`,
   engine: () => `<div class="stage" style="height:780px">${at("screen", "engine", 76, 190, 712)}${at("screen", "move", 812, 260, 712)}
-    ${words(76, 58, "Try to break it", "Hundreds of payments at once with things going wrong, and a shop that changes databases while it sells")}</div>`,
+    ${words(76, 58, "Engine and live migration", "500 concurrent payments with injected failures, and a shop moving to another database")}</div>`,
 };
 
 mkdirSync(SHOTS, { recursive: true });
