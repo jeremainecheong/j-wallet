@@ -25,7 +25,7 @@ export function useTrip(recorded: TripWire) {
       let latest: TripWire | null = null;
       try {
         const response = await fetch("/demo/map/trips", { signal: abort.signal });
-        if (response.ok) latest = (await response.json()) as TripWire;
+        if (response.ok) latest = (await response.json()) as TripWire | null;
       } catch {
         // The recorded one is always there.
       }
