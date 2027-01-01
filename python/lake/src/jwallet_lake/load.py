@@ -253,16 +253,20 @@ def balanced(spark: SparkSession, since: Decimal, at: Decimal) -> None:
     """Every journal that is new has all its lines, they cancel out, and their accounts are known."""
     new = (f.col("committed") > f.lit(since)) & (f.col("committed") <= f.lit(at))
     lines = spark.table(f"{engine.NAMESPACE}.lines").where(new)
-    journals = spark.table(f"{engine.NAMESPACE}.journals").where(new).select(f.col("id").alias("journal_id"))
+    journals = (
+        spark.table(f"{engine.NAMESPACE}.journals").where(new).select(f.col("id").alias("journal_id"), f.lit(True).alias("there"))
+    )
     accounts = spark.table(f"{engine.NAMESPACE}.accounts").select(f.col("id").alias("ledger_account_id"))
     sums = lines.groupBy("journal_id", "currency").agg(f.sum("amount").alias("sum"))
-    wrong = {
-        "journals that do not cancel out": sums.where("sum != 0"),
-        "journals without lines": journals.join(sums, "journal_id", "left_anti"),
-        "lines without a journal": sums.join(journals, "journal_id", "left_anti"),
-        "lines of an unknown account": lines.join(accounts, "ledger_account_id", "left_anti"),
-    }
-    found = {what: count for what, rows in wrong.items() if (count := rows.count())}
+    # Once through the books for all three.
+    both = sums.join(journals, "journal_id", "full")
+    wrong = both.agg(
+        f.count_if(f.expr("sum != 0")).alias("journals that do not cancel out"),
+        f.count_if(f.expr("sum IS NULL")).alias("journals without lines"),
+        f.count_if(f.expr("there IS NULL")).alias("lines without a journal"),
+    ).first().asDict()  # fmt: skip
+    wrong["lines of an unknown account"] = lines.join(accounts, "ledger_account_id", "left_anti").count()
+    found = {what: count for what, count in wrong.items() if count}
     if found:
         raise Unbalanced(", ".join(f"{count} {what}" for what, count in found.items()))
 

@@ -8,9 +8,11 @@ ARG MAVEN_URL=
 COPY python/lake/jars.txt ./
 COPY python/lake/bin/jars bin/
 RUN bin/jars /jars
-COPY python/lake/ ./
+COPY python/lake/pyproject.toml python/lake/uv.lock ./
 # Its own copy of Spark (430 MB) stays behind: the image below is Spark.
-RUN uv sync --frozen --no-dev --no-editable --managed-python && rm -rf .venv/lib/python3.12/site-packages/pyspark
+RUN uv sync --frozen --no-dev --no-install-project --managed-python --no-cache && rm -rf .venv/lib/python3.12/site-packages/pyspark
+COPY python/lake/ ./
+RUN uv build --wheel -q -o /tmp/wheel && uv pip install -q --no-deps /tmp/wheel/*.whl
 
 FROM apache/spark:4.1.3-scala2.13-java21-python3-ubuntu
 COPY --from=build /opt/python /opt/python

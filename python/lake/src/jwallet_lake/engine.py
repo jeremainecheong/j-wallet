@@ -29,6 +29,9 @@ def start(settings: Settings) -> SparkSession:
     conf = {
         "spark.jars": ",".join(sorted(map(str, Path(jars).glob("*.jar")))) if Path(jars).is_dir() else "",
         "spark.driver.memory": settings.memory,
+        # What Spark sorts goes to disk when it is too much. The files that are open meanwhile are not counted: more room for
+        # them than usual (0.6).
+        "spark.memory.fraction": "0.4",
         "spark.driver.extraJavaOptions": "-Duser.timezone=UTC",
         "spark.ui.enabled": "false",
         "spark.ui.showConsoleProgress": "false",

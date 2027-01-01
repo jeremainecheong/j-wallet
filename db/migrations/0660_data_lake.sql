@@ -5,14 +5,33 @@ USE jwallet;
 CREATE SCHEMA IF NOT EXISTS lake;
 CREATE USER IF NOT EXISTS python_lake;
 GRANT CONNECT ON DATABASE jwallet TO python_lake;
--- Iceberg makes its own two tables here: which file describes each table of the lake now.
-GRANT USAGE, CREATE ON SCHEMA lake TO python_lake;
+GRANT USAGE ON SCHEMA lake TO python_lake;
 GRANT USAGE ON SCHEMA ledger, orders, payments, onboarding, integration TO python_lake;
 GRANT SELECT, CHANGEFEED ON ledger.journals, ledger.postings, ledger.ledger_accounts, integration.outbox,
   orders.orders, payments.payments, payments.refunds, onboarding.merchants, wallet.wallets TO python_lake;
 
 -- Where the changes are sent, with the storage's keys, is kept as a connection of its own making.
 GRANT SYSTEM EXTERNALCONNECTION TO python_lake;
+
+-- Iceberg's catalog: which file describes each table of the lake now. The names and columns are Iceberg's (its JdbcCatalog, V1).
+-- It would make them itself, but on Kubernetes as a user who is gone an hour later and would own them.
+CREATE TABLE IF NOT EXISTS lake.iceberg_tables (
+  catalog_name               VARCHAR(255) NOT NULL,
+  table_namespace            VARCHAR(255) NOT NULL,
+  table_name                 VARCHAR(255) NOT NULL,
+  metadata_location          VARCHAR(1000),
+  previous_metadata_location VARCHAR(1000),
+  iceberg_type               VARCHAR(5),
+  PRIMARY KEY (catalog_name, table_namespace, table_name)
+);
+CREATE TABLE IF NOT EXISTS lake.iceberg_namespace_properties (
+  catalog_name   VARCHAR(255) NOT NULL,
+  namespace      VARCHAR(255) NOT NULL,
+  property_key   VARCHAR(255) NOT NULL,
+  property_value VARCHAR(1000),
+  PRIMARY KEY (catalog_name, namespace, property_key)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON lake.iceberg_tables, lake.iceberg_namespace_properties TO python_lake;
 
 -- One loader at a time.
 CREATE TABLE IF NOT EXISTS lake.lease (

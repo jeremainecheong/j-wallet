@@ -66,8 +66,7 @@ class Store:
 
     def forget_tables(self) -> None:
         """Iceberg's catalog. Not with DROP TABLE, which wants to read files that may be gone."""
-        if self.ask("SELECT to_regclass('lake.iceberg_tables')")[0][0]:
-            self.ask("DELETE FROM lake.iceberg_tables WHERE true RETURNING table_name")
+        self.ask("DELETE FROM lake.iceberg_tables WHERE true RETURNING table_name")
 
     def begun(self, began: uuid.UUID) -> None:
         self.ask("DELETE FROM lake.cuts WHERE true RETURNING cut")

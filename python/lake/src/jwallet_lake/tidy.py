@@ -37,9 +37,10 @@ def _rewrite(spark: SparkSession, name: str, lease: Lease) -> int:
     if engine.read(spark, name).limit(1).count() == 0:
         return 0
     lease.check()
-    row = spark.sql(f"""CALL lake.system.rewrite_data_files(table => 'books.{name}', options => map(
-        'delete-file-threshold', '1', 'remove-dangling-deletes', 'true', 'partial-progress.enabled', 'false'))""").first()
-    spark.sql(f"CALL lake.system.rewrite_manifests(table => 'books.{name}')")
+    row = spark.sql(f"""CALL lake.system.rewrite_data_files(table => '{engine.NAMESPACE}.{name}', options => map(
+        'max-concurrent-file-group-rewrites', '1', 'partial-progress.enabled', 'false',
+        'delete-file-threshold', '1', 'remove-dangling-deletes', 'true'))""").first()
+    spark.sql(f"CALL lake.system.rewrite_manifests(table => '{engine.NAMESPACE}.{name}')")
     return row.rewritten_data_files_count
 
 
@@ -60,7 +61,7 @@ def _same_rows(spark: SparkSession, name: str, published: int | None, now: int) 
 
 def _delete_old(spark: SparkSession, name: str, before: str, keep_days: float, lease: Lease) -> int:
     lease.check()
-    full = f"books.{name}"
+    full = f"{engine.NAMESPACE}.{name}"
     row = spark.sql(
         f"CALL lake.system.expire_snapshots(table => '{full}', older_than => TIMESTAMP '{before}', retain_last => 1)"
     ).first()
