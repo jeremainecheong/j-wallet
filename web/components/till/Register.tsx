@@ -6,6 +6,8 @@ import { useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { AlertCircle, Loader2, Minus, Plus, Trash } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PaperSlot } from "@/components/buyer/ReceiptLines";
+import { Rolling } from "@/components/motion/RollingMoney";
 import { Photo } from "@/components/products/Photo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -206,13 +208,26 @@ export function Register({
           <h2 className="font-display text-2xl">This sale</h2>
           {cart.length > 0 && <ClearButton onClear={() => setCart([])} />}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6">{lines}</div>
+        {/* The sale is printed as it is rung up. */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5">
+          <PaperSlot className="sticky top-0" />
+          {cart.length > 0 ? (
+            <div className="-mt-2 px-2.5 pb-6 drop-shadow-[0_10px_12px_#161a1724]">
+              <div className="receipt-edge on-paper px-4 pt-5 pb-6">{lines}</div>
+            </div>
+          ) : (
+            lines
+          )}
+        </div>
         <div className="space-y-3 p-6">
           {notices}
           {due > 0 && (
             <p className="flex items-baseline justify-between gap-4 font-semibold tracking-tight">
               <span className="text-xl">Total</span>
-              <span className="tabular text-3xl">{money(due)}</span>
+              <span className="text-3xl">
+                <span className="sr-only">{money(due)}</span>
+                <Rolling text={money(due)} />
+              </span>
             </p>
           )}
           {chargeButton}
@@ -299,7 +314,7 @@ function Lines({ cart, money, onChange }: { cart: Cart; money: (minor: number) =
   return (
     <ul className="divide-y">
       {cart.map((line) => (
-        <li key={line.key} className="flex items-center gap-3 py-3">
+        <li key={line.key} className="printed-line flex items-center gap-3 py-3">
           <div className="min-w-0 flex-1">
             <p className="font-medium break-words">{line.name}</p>
             {line.detail && <p className="text-muted-foreground text-sm break-words">{line.detail}</p>}
@@ -309,7 +324,9 @@ function Lines({ cart, money, onChange }: { cart: Cart; money: (minor: number) =
             <Button variant="outline" size="icon" className="size-10" aria-label={`One ${named(line)} less`} onClick={() => onChange(line.key, -1)}>
               {line.quantity === 1 ? <Trash /> : <Minus />}
             </Button>
-            <span className="tabular w-8 text-center font-semibold">{line.quantity}</span>
+            <span key={line.quantity} className="tabular animate-in zoom-in-75 w-8 text-center font-semibold duration-200 motion-reduce:animate-none">
+              {line.quantity}
+            </span>
             <Button variant="outline" size="icon" className="size-10" aria-label={`One ${named(line)} more`} onClick={() => onChange(line.key, 1)}>
               <Plus />
             </Button>

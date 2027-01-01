@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Page } from "@/components/motion/Page";
 import { Logo } from "@/components/shell/Logo";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
 import { cn } from "@/lib/utils";
@@ -9,18 +10,20 @@ const LOOK = { "open-up": "object-[50%_40%]", shopfront: "object-[34%_50%]", "ha
 // white one. A phone shows only the form, so its button is above the keyboard.
 export function AccountPage({ picture, children }: { picture: keyof typeof LOOK; children: React.ReactNode }) {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
-      <div className="bg-shelf relative max-lg:hidden">
-        <Image src={`/art/photos/${picture}.webp`} alt="" fill preload sizes="(min-width: 64rem) 50vw, 1px" className={cn("object-cover", LOOK[picture])} />
-      </div>
-      <div className="flex min-h-dvh flex-col px-5 py-4 md:px-8 md:py-6">
-        <div className="flex items-center justify-between">
-          <Logo suffix="Business" className="[&>span:first-child]:text-(--logo)" />
-          <SandboxBadge />
+    <Page>
+      <main className="grid min-h-dvh lg:grid-cols-2">
+        <div className="bg-shelf relative max-lg:hidden">
+          <Image src={`/art/photos/${picture}.webp`} alt="" fill preload sizes="(min-width: 64rem) 50vw, 1px" className={cn("object-cover", LOOK[picture])} />
         </div>
-        <div className="rise-in mx-auto w-full max-w-[25rem] pt-10 pb-12 md:my-auto">{children}</div>
-      </div>
-    </main>
+        <div className="flex min-h-dvh flex-col px-5 py-4 md:px-8 md:py-6">
+          <div className="flex items-center justify-between">
+            <Logo suffix="Business" className="[&>span:first-child]:text-(--logo)" />
+            <SandboxBadge />
+          </div>
+          <div className="rise-in mx-auto w-full max-w-[25rem] pt-10 pb-12 md:my-auto">{children}</div>
+        </div>
+      </main>
+    </Page>
   );
 }
 

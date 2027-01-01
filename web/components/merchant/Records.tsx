@@ -14,6 +14,8 @@ export type RecordRow = {
   status: React.ReactNode;
   when: React.ReactNode;
   amount: string;
+  // It came in while this list was on the screen.
+  fresh?: boolean;
 };
 
 // A list of orders, payouts or disputes. Wide screens get a column for each
@@ -36,7 +38,7 @@ export function Records({ what, rows, whenLabel = "Created", dense = false }: { 
       <TableBody className="big-text:block">
         {rows.map((row) => (
           // The link covers the whole row, so the row is one big target with one name.
-          <TableRow key={row.id} className={cn("group relative h-14 big-text:block big-text:h-auto", dense && "xl:h-11")}>
+          <TableRow key={row.id} className={cn("group relative h-14 big-text:block big-text:h-auto", dense && "xl:h-11", row.fresh && "arrives")}>
             <TableCell className={cn("py-3.5 max-md:w-full max-md:max-w-0 big-text:block big-text:max-w-none big-text:pb-0", dense && "xl:py-2")}>
               <div className={dense ? "xl:flex xl:items-baseline xl:gap-3" : undefined}>
               {row.href ? (

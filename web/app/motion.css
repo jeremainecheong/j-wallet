@@ -439,6 +439,37 @@
   }
 }
 
+/* The next line on a receipt that is still in the printer: the paper moves on by as much as the line is high. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .printed-line {
+      overflow: clip;
+      interpolate-size: allow-keywords;
+      animation: printed-line 0.26s steps(7, end) backwards;
+    }
+  }
+}
+@keyframes printed-line {
+  from {
+    height: 0;
+    padding-block: 0;
+  }
+}
+
+/* A row that came in while somebody was looking: lit for a moment. */
+.arrives {
+  animation: arrives 2.6s ease-out backwards;
+}
+@keyframes arrives {
+  0%,
+  25% {
+    background: color-mix(in srgb, #f7e8ae var(--lit, 78%), transparent);
+  }
+}
+.dark .arrives {
+  --lit: 26%;
+}
+
 /* One of the four things to do in the demo (components/demo/Thing): its moving part is nearer than the rest, so it follows the
    pointer further. */
 .watches.thing {

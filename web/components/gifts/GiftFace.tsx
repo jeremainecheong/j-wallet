@@ -26,6 +26,7 @@ export function GiftFace({
   return (
     <div className={cn("rise-in @container", className)} data-testid="gift-face">
       <section
+        data-tilt
         aria-label={`Gift card for ${shop}`}
         className="relative isolate flex aspect-[1.586] flex-col justify-between overflow-clip rounded-[4.5cqw] p-[6.5cqw] shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_12%,transparent)]"
         style={shopColours(shop)}

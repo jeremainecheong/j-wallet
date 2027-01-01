@@ -6,7 +6,7 @@ export function ReceiptLines({ rows, total, reference }: { rows: [string, React.
       <PaperSlot />
       <div className="-mx-4 -mt-2 overflow-clip px-4 pb-7">
         <div className="feed drop-shadow-[0_12px_14px_#161a1726]">
-          <div className="receipt-edge bg-[#fdfcf7] px-5 pt-7 pb-8 text-[#161a17]">
+          <div className="receipt-edge on-paper px-5 pt-7 pb-8">
             <dl>
               {rows.map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-6 py-1.5 big-text:flex-wrap big-text:gap-x-3 big-text:gap-y-0">

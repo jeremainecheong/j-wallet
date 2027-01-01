@@ -41,7 +41,7 @@ export function Film({ className }: { className?: string }) {
         }}
         aria-busy={state === "loading"}
         className={cn(
-          "group focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-3 rounded-full pr-3 text-[0.95rem] font-medium outline-none focus-visible:ring-[3px]",
+          "group cursor-play focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-3 rounded-full pr-3 text-[0.95rem] font-medium outline-none focus-visible:ring-[3px]",
           state === "playing" && "invisible",
           className,
         )}

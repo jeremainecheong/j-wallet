@@ -7,7 +7,6 @@ import { TryDemo } from "./TryDemo";
 
 // The two ways in from a public page, side by side: be the shop, or be its customer. Outside the demo they open real sign-ups.
 export function Actions({ dark = false, className }: { dark?: boolean; className?: string }) {
-  const first = dark ? "" : "";
   const second = dark
     ? "border-white/55 bg-transparent text-white shadow-none hover:bg-white/10 hover:text-white dark:border-white/55 dark:bg-transparent dark:hover:bg-white/10"
     : "border-foreground/20 bg-transparent shadow-none hover:border-foreground/60 hover:bg-transparent dark:border-foreground/25 dark:bg-transparent dark:hover:bg-transparent";
@@ -15,7 +14,7 @@ export function Actions({ dark = false, className }: { dark?: boolean; className
     <div className={cn("flex flex-wrap gap-3", className)}>
       {demoEnabled ? (
         <>
-          <TryDemo role="merchant" size="xl" className={first}>
+          <TryDemo role="merchant" size="xl" data-magnet>
             Try it as a shop
           </TryDemo>
           <TryDemo role="buyer" size="xl" variant="outline" className={second}>
@@ -24,7 +23,7 @@ export function Actions({ dark = false, className }: { dark?: boolean; className
         </>
       ) : (
         <>
-          <Button asChild size="xl" className={first}>
+          <Button asChild size="xl" data-magnet>
             <Link href="/sign-up">
               Open your shop <ArrowRight />
             </Link>

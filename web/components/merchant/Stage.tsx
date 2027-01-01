@@ -1,3 +1,4 @@
+import { Rolling } from "@/components/motion/RollingMoney";
 import { cn } from "@/lib/utils";
 
 const QUIET = "text-[var(--quiet,var(--muted-foreground))]";
@@ -19,8 +20,11 @@ export function Headline({ label, value, note, as: Label = "h2", testId }: { lab
     <div className="min-w-0">
       <Label className={cn(QUIET, "text-sm")}>{label}</Label>
       {typeof value === "string" ? (
-        <p className={AMOUNT} data-testid={testId}>
-          {value}
+        <p className={AMOUNT}>
+          <span className="sr-only" data-testid={testId}>
+            {value}
+          </span>
+          <Rolling text={value} />
         </p>
       ) : (
         value

@@ -19,6 +19,8 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
   const [tab, setTab] = useState<OrderTab>("all");
   const [search, setSearch] = useState(initialSearch);
   const [limit, setLimit] = useState(STEP);
+  // now moves on when the page is read again; what is younger than the first one came in while it was open.
+  const [opened] = useState(now);
   const query = useDeferredValue(search);
   const found = orders.filter((order) => matchesOrder(order, query));
   const shown = found.filter((order) => inTab(order, tab));
@@ -91,6 +93,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
                 status: <StatusBadge status={status} label={label} />,
                 when: timeAgo(order.created, now),
                 amount: restMoney(order.amount, order.currency),
+                fresh: (order.created ?? 0) > opened,
               };
             })}
           />

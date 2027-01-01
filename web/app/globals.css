@@ -1071,6 +1071,19 @@ body:has(.poster) {
 @utility receipt-edge {
   mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) 50% / 14px 100%;
 }
+/* Paper is white in either theme, and so is what stands on it. */
+@utility on-paper {
+  --background: #fdfcf7;
+  --card: #fdfcf7;
+  --foreground: #161a17;
+  --muted-foreground: #535a54;
+  --accent: #efeee6;
+  --accent-foreground: #161a17;
+  --border: #161a1726;
+  --input: #7e857f;
+  background: #fdfcf7;
+  color: #161a17;
+}
 @keyframes print {
   from {
     transform: translateY(-101%);

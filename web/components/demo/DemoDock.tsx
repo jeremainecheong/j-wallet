@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { ArrowRight, ChevronDownIcon, ChevronUpIcon, Loader2, Mail } from "@/components/icons";
 import { DEMO_ROLES, PERSONAS, roleAt, type DemoEvent } from "@/lib/demo/config";
@@ -17,6 +17,16 @@ import { Somebody } from "./Somebody";
 import { useEnter } from "./useEnter";
 
 const REFRESH_EVERY = 5000;
+const DOCK = "demo-dock";
+
+// A page that is not there is drawn ahead of time, before anybody knows whose address it is, so its HTML has no bar. The
+// browser then starts from that, and puts the bar in right after.
+const useDrawn = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => typeof document === "undefined" || document.getElementById(DOCK) !== null,
+  );
 
 // The demo's own control, floating over every page: who you are, what just happened, and the way to be someone else.
 export function DemoDock() {
@@ -30,6 +40,7 @@ export function DemoDock() {
   const refreshed = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const drawn = useDrawn();
 
   // Pages show what just happened without being asked to.
   const { status, events, shared } = useDemoLive(role, role !== null, (fresh: DemoEvent[]) => {
@@ -94,11 +105,11 @@ export function DemoDock() {
         <TourCard tour={tour} />
       </div>
     );
-  if (!role) return null;
+  if (!role || !drawn) return null;
   const { name, title } = PERSONAS[role];
 
   return (
-    <div ref={box} data-dock className="print:hidden relative z-50 bg-[#161a17] pt-[env(safe-area-inset-top)] text-[#f4f6f3]">
+    <div ref={box} id={DOCK} data-dock className="print:hidden relative z-50 bg-[#161a17] pt-[env(safe-area-inset-top)] text-[#f4f6f3]">
       <button
         type="button"
         aria-expanded={open}

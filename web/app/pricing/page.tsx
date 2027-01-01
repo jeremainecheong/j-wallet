@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Check, ChevronDownIcon } from "@/components/icons";
 import { PlanTable } from "@/components/home/PlanTable";
 import { BillOnPaper, YourMonth } from "@/components/home/YourMonth";
+import { Page } from "@/components/motion/Page";
 import { PAGE } from "@/components/site/page";
 import { PictureTop } from "@/components/site/PictureTop";
 import { PublicFooter } from "@/components/site/PublicFooter";
@@ -74,62 +75,64 @@ const QUESTIONS = [
 
 export default function PricingPage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <PublicHeader over="band" />
-      <main className="flex-1">
-        <YourMonth>
-          <PictureTop
-            src="/art/photos/pricing.webp"
-            alt="A thick stack of receipts under a clip, beside a brass counter bell."
-            near="max-md:[--ox:100%] max-md:[--oy:54%] max-md:[--x:100%] max-md:[--z:1.75]"
-            on={<BillOnPaper />}
-            className="md:pb-44"
-          >
-            <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[4.75rem]">
-              <span className="block">Free to start.</span> Loyalty included.
-            </h1>
-            <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-              You pay for the sales you make, and about half as much when a regular pays from their balance.
-            </p>
-          </PictureTop>
-          <div className={`${PAGE} relative -mt-5 max-md:px-3 md:-mt-18`}>
-            <PlanTable />
-          </div>
-        </YourMonth>
+    <Page>
+      <div className="flex min-h-dvh flex-col">
+        <PublicHeader over="band" />
+        <main className="flex-1">
+          <YourMonth>
+            <PictureTop
+              src="/art/photos/pricing.webp"
+              alt="A thick stack of receipts under a clip, beside a brass counter bell."
+              near="max-md:[--ox:100%] max-md:[--oy:54%] max-md:[--x:100%] max-md:[--z:1.75]"
+              on={<BillOnPaper />}
+              className="md:pb-44"
+            >
+              <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[4.75rem]">
+                <span className="block">Free to start.</span> Loyalty included.
+              </h1>
+              <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+                You pay for the sales you make, and about half as much when a regular pays from their balance.
+              </p>
+            </PictureTop>
+            <div className={`${PAGE} relative -mt-5 max-md:px-3 md:-mt-18`}>
+              <PlanTable />
+            </div>
+          </YourMonth>
 
-        <section aria-labelledby="every-plan" className={`${PAGE} grid gap-8 pt-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:pt-32`}>
-          <h2 id="every-plan" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
-            In every plan, free one included.
-          </h2>
-          <ul className="grid gap-x-10 sm:grid-cols-2">
-            {EVERY_PLAN.map((item) => (
-              <li key={item} className="flex gap-3 border-t py-3.5">
-                <Check className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
-                <span className="text-pretty">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <section aria-labelledby="every-plan" className={`${PAGE} grid gap-8 pt-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:pt-32`}>
+            <h2 id="every-plan" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
+              In every plan, free one included.
+            </h2>
+            <ul className="grid gap-x-10 sm:grid-cols-2">
+              {EVERY_PLAN.map((item) => (
+                <li key={item} className="flex gap-3 border-t py-3.5">
+                  <Check className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+                  <span className="text-pretty">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-        <section aria-labelledby="questions" className={`${PAGE} grid gap-8 py-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:py-32`}>
-          <h2 id="questions" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
-            Fair questions.
-          </h2>
-          {/* The first five are open. */}
-          <div className="border-b">
-            {QUESTIONS.map(([question, answer], i) => (
-              <details key={question} open={i < 5} className="group border-t">
-                <summary className="focus-visible:ring-ring/60 flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
-                  {question}
-                  <ChevronDownIcon className="text-muted-foreground size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-                </summary>
-                <p className="text-muted-foreground -mt-1 max-w-xl pb-6 text-pretty">{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      </main>
-      <PublicFooter />
-    </div>
+          <section aria-labelledby="questions" className={`${PAGE} grid gap-8 py-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:py-32`}>
+            <h2 id="questions" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
+              Fair questions.
+            </h2>
+            {/* The first five are open. */}
+            <div className="border-b">
+              {QUESTIONS.map(([question, answer], i) => (
+                <details key={question} open={i < 5} className="group border-t">
+                  <summary className="focus-visible:ring-ring/60 flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <ChevronDownIcon className="text-muted-foreground size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+                  </summary>
+                  <p className="text-muted-foreground -mt-1 max-w-xl pb-6 text-pretty">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        </main>
+        <PublicFooter />
+      </div>
+    </Page>
   );
 }

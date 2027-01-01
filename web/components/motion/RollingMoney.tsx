@@ -20,12 +20,12 @@ export function RollingMoney({ amount, className, testId }: { amount: Money; cla
 
 /** The same for any text with digits in it, for the eye alone. */
 export function Rolling({ text, className }: { text: string; className?: string }) {
-  const chars = [...text];
+  const parts = text.match(/\d|\D+/g) ?? [];
   return (
-    <span aria-hidden className={cn("tabular inline-flex whitespace-nowrap", className)}>
-      {chars.map((char, i) => {
+    <span aria-hidden className={cn("tabular inline-flex whitespace-pre", className)}>
+      {parts.map((char, i) => {
         // Keyed from the right, so cents stay cents when the amount gains a digit.
-        const place = chars.length - i;
+        const place = parts.length - i;
         if (!/\d/.test(char)) return <span key={`${place}${char}`}>{char}</span>;
         return (
           <span key={place} className="roll">

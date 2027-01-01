@@ -19,7 +19,7 @@ export function Begin() {
           {status.step}. {shared ? "It tries again by itself in a minute." : <StartOver className="ml-1 align-middle underline underline-offset-4" />}
         </p>
       ) : (
-        <Button asChild size="xl" className="max-sm:w-full">
+        <Button asChild size="xl" data-magnet className="max-sm:w-full">
           <Link href={startOf(ACTS[0].slug)}>
             Start the two-minute tour <ArrowRight />
           </Link>

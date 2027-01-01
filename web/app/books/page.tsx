@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
+import { Page } from "@/components/motion/Page";
 import { PAGE } from "@/components/site/page";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
@@ -23,52 +24,54 @@ export const metadata: Metadata = {
 
 export default function BooksPage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
-      <main className="flex-1 pb-20 md:pb-28">
-        <div className={`${PAGE} pt-12 md:pt-20`}>
-          <Suspense fallback={<Waiting />}>
-            <Hero />
-          </Suspense>
-        </div>
-        <div className={`${PAGE} mt-14 space-y-16 md:mt-20 md:space-y-28`}>
-          <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
-            <TryToCheat />
-          </Section>
-          <Section title="How it holds">
-            <dl className="grid gap-8 md:grid-cols-3">
-              {[
-                ["Written once", "Every movement of money becomes one entry at the end of the record. Entries are only ever added. A refund is a new entry, never a correction."],
-                ["Sealed together", "Each new entry changes one short seal that stands for all of them. Alter anything, however old, and the seal comes out different."],
-                ["Remembered by you", "Check a payment and your device keeps the seal. From then on we cannot show you another past, because you have the first one."],
-              ].map(([title, text]) => (
-                <div key={title}>
-                  <dt className="font-medium">{title}</dt>
-                  <dd className="text-muted-foreground mt-2 text-pretty">{text}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="text-muted-foreground max-w-prose text-pretty">
-              This does not make a change impossible. It means one cannot stay hidden from anybody who looked before. And it says nothing about what is written: a wrong entry is sealed as faithfully as a right one.
-            </p>
-          </Section>
-          <Section title="Your payment stays yours" lead="The proof you save shows your own side of the payment. Other lines of the same entry appear only as seals, and no name, email or shop is in it.">
-            <Button asChild size="lg">
-              <Link href="/wallet?view=activity">Check one of your payments</Link>
-            </Button>
-          </Section>
-          <Section folded title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
-            <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
-              <Commands />
+    <Page>
+      <div className="flex min-h-dvh flex-col">
+        <PublicHeader />
+        <main className="flex-1 pb-20 md:pb-28">
+          <div className={`${PAGE} pt-12 md:pt-20`}>
+            <Suspense fallback={<Waiting />}>
+              <Hero />
             </Suspense>
-          </Section>
-          <Suspense fallback={null}>
-            <Details />
-          </Suspense>
-        </div>
-      </main>
-      <PublicFooter />
-    </div>
+          </div>
+          <div className={`${PAGE} mt-14 space-y-16 md:mt-20 md:space-y-28`}>
+            <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
+              <TryToCheat />
+            </Section>
+            <Section title="How it holds">
+              <dl className="grid gap-8 md:grid-cols-3">
+                {[
+                  ["Written once", "Every movement of money becomes one entry at the end of the record. Entries are only ever added. A refund is a new entry, never a correction."],
+                  ["Sealed together", "Each new entry changes one short seal that stands for all of them. Alter anything, however old, and the seal comes out different."],
+                  ["Remembered by you", "Check a payment and your device keeps the seal. From then on we cannot show you another past, because you have the first one."],
+                ].map(([title, text]) => (
+                  <div key={title}>
+                    <dt className="font-medium">{title}</dt>
+                    <dd className="text-muted-foreground mt-2 text-pretty">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-muted-foreground max-w-prose text-pretty">
+                This does not make a change impossible. It means one cannot stay hidden from anybody who looked before. And it says nothing about what is written: a wrong entry is sealed as faithfully as a right one.
+              </p>
+            </Section>
+            <Section title="Your payment stays yours" lead="The proof you save shows your own side of the payment. Other lines of the same entry appear only as seals, and no name, email or shop is in it.">
+              <Button asChild size="lg">
+                <Link href="/wallet?view=activity">Check one of your payments</Link>
+              </Button>
+            </Section>
+            <Section folded title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
+              <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+                <Commands />
+              </Suspense>
+            </Section>
+            <Suspense fallback={null}>
+              <Details />
+            </Suspense>
+          </div>
+        </main>
+        <PublicFooter />
+      </div>
+    </Page>
   );
 }
 

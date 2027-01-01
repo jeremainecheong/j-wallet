@@ -2,8 +2,9 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { AlertCircle, Award, Check, ExternalLink, Loader2 } from "@/components/icons";
+import { AlertCircle, Award, ExternalLink, Loader2 } from "@/components/icons";
 import { QrImage } from "@/components/links/QrImage";
+import { PaidTick } from "@/components/motion/PaidTick";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -241,9 +242,7 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
   const amount = sale.status === "paid" ? sale.total : sale.subtotal;
   return (
     <section className="bg-paid flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center" aria-live="assertive">
-      <span className="pop-in grid size-28 place-items-center rounded-full bg-[#006b3c] text-[#fff] md:size-33">
-        <Check className="size-14 md:size-17" aria-hidden />
-      </span>
+      <PaidTick bits={null} className="size-28 bg-[#006b3c] text-[#fff] [--success:#006b3c] md:size-33" />
       <div>
         <h1 className="font-display text-4xl">Paid</h1>
         <p className="big-text:text-[14vw] mt-3 text-7xl leading-none font-figure md:text-[8.25rem]">{restMoney(amount, sale.currency)}</p>
