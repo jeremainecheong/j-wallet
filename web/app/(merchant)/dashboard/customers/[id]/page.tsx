@@ -84,7 +84,7 @@ async function Customer(params: Params) {
           <h2 id="visits" className="font-display text-xl">
             Visits
           </h2>
-          <div className="surface overflow-hidden">
+          <div className="sheet">
             <Records
               what="Order"
               whenLabel="Paid"

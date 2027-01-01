@@ -109,7 +109,7 @@ const lineTotal = ({ price, quantity }: TillSale["lines"][number]): Money => ({ 
 const choiceStyle = (on: boolean) =>
   cn(
     "tabular big-text:px-2 min-h-12 rounded-2xl px-1 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-60",
-    on ? "bg-white text-neutral-950" : "bg-white/10 text-white hover:bg-white/18",
+    on ? "bg-foreground text-background" : "bg-foreground/8 text-foreground hover:bg-foreground/14",
   );
 
 // No tip is where everyone starts, and it is the same size as the rest.

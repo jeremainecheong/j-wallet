@@ -34,7 +34,7 @@ export function Records({ what, rows, whenLabel = "Created" }: { what: string; r
       <TableBody className="big-text:block">
         {rows.map((row) => (
           // The link covers the whole row, so the row is one big target with one name.
-          <TableRow key={row.id} className="group relative big-text:block">
+          <TableRow key={row.id} className="group relative h-14 big-text:block big-text:h-auto">
             <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6 big-text:block big-text:max-w-none big-text:pb-0">
               {row.href ? (
                 <Link

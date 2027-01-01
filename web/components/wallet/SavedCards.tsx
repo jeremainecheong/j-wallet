@@ -61,7 +61,7 @@ export function SavedCards({
                   onSelect(order[next].id);
                   (event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
                 }}
-                className="leather-card outline-none focus-visible:ring-[3px] focus-visible:ring-[#f59db4]"
+                className="leather-card outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                 data-out={out || undefined}
                 style={{ "--i": out ? 0 : inside.indexOf(card) } as React.CSSProperties}
               >

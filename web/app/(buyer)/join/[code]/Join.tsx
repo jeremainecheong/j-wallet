@@ -196,7 +196,7 @@ function Joined({ subscription }: { subscription: Subscription }) {
         <h1 ref={heading} tabIndex={-1} className="font-display rise-in text-[2.5rem] leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
           You are in.
         </h1>
-        <p className="rise-in mx-auto mt-3 max-w-xs text-[#f3cfd9] text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
+        <p className="rise-in mx-auto mt-3 max-w-xs text-vault-muted text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
           {plan.name} at {shop}. {standing(subscription, new Date())}
         </p>
       </PutAway>

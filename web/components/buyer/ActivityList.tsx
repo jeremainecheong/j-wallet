@@ -157,7 +157,6 @@ export function ActivityRow({
   i?: number;
 }) {
   const look = describe(entry);
-  const credit = !entry.amount.amountMinor.startsWith("-");
   return (
     <li className="stagger-in" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
       <button
@@ -183,7 +182,7 @@ export function ActivityRow({
           <span
             className={cn(
               "tabular text-sm font-semibold",
-              entry.pending ? "text-muted-foreground" : credit && entry.amount.amountMinor !== "0" ? "text-success" : "text-foreground",
+              entry.pending ? "text-muted-foreground" : "text-foreground",
             )}
           >
             {signedAmount(entry)}

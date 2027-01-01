@@ -4,19 +4,21 @@ import { CollectedWidget } from "@/components/home/CollectedWidget";
 import { Film } from "@/components/home/Film";
 import { FreeOne } from "@/components/home/FreeOne";
 import { PayingHero } from "@/components/home/PayingHero";
+import { ShopRow } from "@/components/home/ShopRow";
 import { ShopWallet } from "@/components/home/ShopWallet";
 import { StampPhone } from "@/components/home/StampPhone";
 import { Actions } from "@/components/site/Actions";
-import { AlwaysBurgundy } from "@/components/shell/ThemeProvider";
+import { AlwaysLight } from "@/components/shell/ThemeProvider";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { shared } from "@/lib/share";
 
 // Written for one reader: the owner of a shop, whatever it sells. One idea, the same as the film's: big chains have an app
 // that keeps people coming back, and now every shop can. Everything claimed here is something the app does today.
-// It is always burgundy (AlwaysBurgundy), and opens on the moment of paying.
+// It is always in daylight (AlwaysLight), like its pictures, and opens on the moment of paying. Every section has one large
+// thing or one block of colour: a photograph, the colour of the shop in hand, pale sage, one big figure on navy.
 
-export const viewport: Viewport = { themeColor: "#1a0309" };
+export const viewport: Viewport = { themeColor: "#dfe4dd" };
 
 export const metadata: Metadata = {
   title: { absolute: "jwallet: big chain loyalty, for every shop" },
@@ -44,13 +46,13 @@ const CUSTOMERS = [
   ["All their shops together", "They see how far each card is and what waits at which shop, and split a bill to the cent."],
 ] as const;
 
-const TITLE = "font-display text-[2.5rem] leading-[1] tracking-[-0.05em] text-balance md:text-[4rem]";
+const TITLE = "font-display text-[2.5rem] leading-[1.02] tracking-[-0.035em] text-balance md:text-[4rem]";
 const WIDE = "mx-auto w-full max-w-6xl px-5";
 
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <AlwaysBurgundy />
+      <AlwaysLight />
       <PublicHeader over="picture" />
       <main className="flex-1">
         <PayingHero>
@@ -61,19 +63,28 @@ export default function Home() {
             <span>every shop.</span>
           </h1>
           <p>Customers pay, earn and order ahead, all in one.</p>
-          <Actions dark className="paying-ways" />
+          <Actions className="paying-ways" />
           <Film className="paying-film" />
         </PayingHero>
 
-        <section aria-labelledby="how" className="bg-[linear-gradient(#26030f,#3d0a20_45%,#1a0309)] py-24 md:py-36">
-          <div className={`${WIDE} grid items-center gap-16 lg:grid-cols-[1fr_26rem] lg:gap-24`}>
-            <div>
+        {/* The same moment, at a counter. */}
+        <section aria-labelledby="how" className="py-20 md:py-32">
+          <div className={`${WIDE} grid items-center gap-x-20 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]`}>
+            <Image
+              src="/art/photos/regular-paying.webp"
+              width={1400}
+              height={1747}
+              sizes="(min-width: 72rem) 34rem, (min-width: 64rem) 45vw, 100vw"
+              alt="A phone at a shop's counter says Paid, 8 dollars, your next visit is on us. Beside it stands a small sign with the shop's code to scan."
+              className="aspect-[4/5] w-full rounded-[1.75rem] object-cover max-lg:order-2"
+            />
+            <div className="contents lg:block">
               <h2 id="how" className={TITLE}>
                 Turn <span className="whitespace-nowrap">first-time</span> customers into regulars.
               </h2>
-              <ol className="mt-12 md:mt-16">
+              <ol className="max-lg:order-3 lg:mt-12">
                 {STEPS.map(([title, body], i) => (
-                  <li key={title} className="reveal grid grid-cols-[3.5rem_1fr] border-t py-7">
+                  <li key={title} className="reveal grid grid-cols-[3.5rem_1fr] border-t py-6">
                     <span aria-hidden className="font-display tabular text-primary text-[2.1rem] leading-8">
                       {i + 1}
                     </span>
@@ -85,12 +96,50 @@ export default function Home() {
                 ))}
               </ol>
             </div>
-            <StampPhone />
           </div>
         </section>
 
+        <section aria-labelledby="any" className="pb-20 md:pb-32">
+          <div className={`${WIDE} md:-mb-12`}>
+            <h2 id="any" className={TITLE}>
+              For any kind of shop.
+            </h2>
+          </div>
+          <ShopRow />
+        </section>
+
+        <StampPhone>
+          <h2 className={TITLE}>Pay, and the stamp lands by itself.</h2>
+          <p className="mt-6 max-w-md text-lg text-pretty md:text-xl">Pick a shop on the phone, tap Pay, and fill the card. The next one comes off the price on its own, so nobody at the counter has to ask.</p>
+        </StampPhone>
+
+        <section aria-labelledby="counter" className="pb-24 md:pb-32">
+          {/* The real till, on a tablet. The words lie on the empty wall, or above the picture on a phone. */}
+          <div className="relative overflow-clip max-lg:flex max-lg:flex-col-reverse">
+            <Image
+              src="/art/photos/counter.webp"
+              width={2048}
+              height={1152}
+              sizes="(min-width: 64rem) 100vw, 180vw"
+              alt="A tablet on a shop's counter shows the till: eight things to sell with their photographs, and a sale of three items ready to charge at $14.30."
+              className="max-lg:ml-[-72vw] max-lg:w-[178vw] max-lg:max-w-none lg:max-h-[58rem] lg:min-h-[40rem] lg:w-full lg:object-cover lg:object-right"
+            />
+            <div className="z-1 px-5 pt-20 pb-10 lg:absolute lg:top-[14%] lg:left-[max(1.25rem,calc(50vw-34.75rem))] lg:w-[30vw] lg:max-w-[27rem] lg:p-0">
+              <h2 id="counter" className={TITLE}>
+                Everything behind the counter.
+              </h2>
+              <p className="mt-6 max-w-sm text-lg text-pretty text-[#3b413c]">Payments, rewards and your till in one place, on what you already own.</p>
+            </div>
+          </div>
+          <div className={`${WIDE} mt-16 grid items-end gap-16 md:mt-24 lg:grid-cols-[1fr_32rem] lg:gap-20`}>
+            <Points points={COUNTER.slice(0, 3)} className="max-w-md" />
+            <CollectedWidget />
+          </div>
+          <Points points={COUNTER.slice(3)} className={`${WIDE} mt-14 gap-x-12 sm:grid-cols-2 lg:grid-cols-3`} />
+        </section>
+
         {/* The customer's reasons, or nobody would come back for the second stamp. */}
-        <section aria-labelledby="customers" className="bg-[radial-gradient(60rem_44rem_at_75%_45%,#7a1a3f,#3d0a20_55%,#1a0309)] py-24 md:py-36">
+        <section aria-labelledby="customers" className="bg-[#e6ece3] py-24 md:py-32">
           <div className={`${WIDE} grid items-center gap-16 lg:grid-cols-[1fr_30rem] lg:gap-20`}>
             <div>
               <h2 id="customers" className={TITLE}>
@@ -102,8 +151,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* The one bright place on the page: what it costs, in the shop's own numbers. */}
-        <section className="pink-paper py-24 md:py-32">
+        {/* What it costs, in the shop's own numbers. */}
+        <section className="dark bg-navy py-24 md:py-32">
           <div className={WIDE}>
             <FreeOne />
             <p className="text-muted-foreground mt-12 max-w-3xl text-sm text-pretty">
@@ -112,34 +161,9 @@ export default function Home() {
             </p>
           </div>
         </section>
-
-        <section aria-labelledby="counter" className="pb-24 md:pb-36">
-          {/* The real till, on a tablet. The words lie on the empty side of the picture, or above it on a phone. */}
-          <div className="relative overflow-clip max-lg:flex max-lg:flex-col-reverse">
-            <Image
-              src="/art/home/till.webp"
-              width={2560}
-              height={1440}
-              sizes="(min-width: 64rem) 100vw, 170vw"
-              alt="A tablet at the counter of Fern & Field with a sale of five items on its screen, ready to charge $29.12."
-              className="max-lg:ml-[-68vw] max-lg:w-[168vw] max-lg:max-w-none max-lg:mask-[linear-gradient(#0000,#000_12%,#000_88%,#0000)] lg:max-h-[56rem] lg:w-full lg:object-cover lg:object-right lg:mask-[linear-gradient(#0000,#000_14%,#000_82%,#0000)]"
-            />
-            <div className="z-1 px-5 pt-24 max-lg:-mb-4 lg:absolute lg:inset-y-0 lg:left-[6vw] lg:flex lg:w-[32vw] lg:flex-col lg:justify-center lg:p-0">
-              <h2 id="counter" className={TITLE}>
-                Everything behind the counter.
-              </h2>
-              <p className="text-muted-foreground mt-6 max-w-sm text-lg text-pretty">Payments, rewards and your till in one place, on what you already own.</p>
-            </div>
-          </div>
-          <div className={`${WIDE} mt-16 grid items-end gap-16 md:mt-24 lg:grid-cols-[1fr_32rem] lg:gap-20`}>
-            <Points points={COUNTER.slice(0, 3)} className="max-w-md" />
-            <CollectedWidget />
-          </div>
-          <Points points={COUNTER.slice(3)} className={`${WIDE} mt-14 gap-x-12 sm:grid-cols-2 lg:grid-cols-3`} />
-        </section>
       </main>
 
-      <PublicFooter />
+      <PublicFooter picture />
     </div>
   );
 }

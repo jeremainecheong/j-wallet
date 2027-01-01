@@ -32,7 +32,7 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
   const { title, text } = done ?? ask;
   return (
     <main className="mx-auto grid w-full max-w-[84rem] flex-1 grid-rows-[1fr_auto] gap-x-12 px-5 pb-4 lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-1 lg:items-center lg:pb-10">
-      <div className="z-10 max-lg:sticky max-lg:bottom-3 max-lg:order-2 max-lg:rounded-[1.75rem] max-lg:border max-lg:border-white/14 max-lg:bg-[#2b0413] max-lg:p-5 max-lg:shadow-[0_-24px_48px_-12px_#1a0309]">
+      <div className="z-10 max-lg:sticky max-lg:bottom-3 max-lg:order-2 max-lg:rounded-[1.75rem] max-lg:border max-lg:border-white/14 max-lg:bg-[#1a201b] max-lg:p-5 max-lg:shadow-[0_-24px_48px_-12px_#1a0309]">
         <div role="status" className="lg:min-h-[17rem]">
           <div key={done ? "done" : "ask"} className="view-in">
             <h1 className="font-display text-[1.75rem] leading-[1.06] text-balance lg:text-[3.1rem]">{title}</h1>

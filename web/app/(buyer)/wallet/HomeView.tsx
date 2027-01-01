@@ -50,7 +50,7 @@ const ACTIONS = [
   { sheet: "receive", icon: QrCode, label: "Receive" },
 ] as const;
 
-// The leather wallet with the shops and the balance, then everything else as rows on the burgundy: no boxes.
+// The leather wallet with the shops and the balance, then everything else as rows on white.
 export function HomeView({
   buyerId,
   wallet,
@@ -112,17 +112,17 @@ export function HomeView({
         <LeatherWallet rewards={rewards} holder={email ? holderName(email) : "Guest"} onScan={() => onSheet("scan")}>
           <section aria-label="Balance">
             <Balance wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} onFunds={() => onSheet("funds")} />
-            <Button size="xl" className="mt-4 h-15 w-full text-xl tracking-tight shadow-[inset_0_1px_#fff9,0_12px_22px_-10px_#0d0106]" onClick={() => onSheet("scan")}>
+            <Button size="xl" className="mt-4 h-15 w-full text-xl tracking-tight shadow-[inset_0_1px_#fff9,0_12px_22px_-10px_#14171c]" onClick={() => onSheet("scan")}>
               <Scan className="size-6.5" /> Scan to pay
             </Button>
-            {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
-            <div className="mt-4 flex justify-between big-text:grid big-text:grid-cols-2 big-text:gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
-              {ACTIONS.map(({ sheet, icon, label }) => (
-                <QuickAction key={sheet} icon={icon} label={label} onClick={() => onSheet(sheet)} />
-              ))}
-            </div>
           </section>
         </LeatherWallet>
+        {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
+        <div className="mt-6 grid grid-cols-4 gap-2 px-1.5 lg:px-0 big-text:grid-cols-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
+          {ACTIONS.map(({ sheet, icon, label }) => (
+            <QuickAction key={sheet} icon={icon} label={label} onClick={() => onSheet(sheet)} />
+          ))}
+        </div>
       </div>
 
       {/* One column on a phone, in the order the classes give; on a wide screen, what moves is on the right and what is kept sits under the wallet. */}
@@ -312,10 +312,10 @@ function Balance({
   onRefresh: () => void;
   onFunds: () => void;
 }) {
-  const quiet = "text-[#f3cfd9] hover:bg-white/10 hover:text-white dark:hover:bg-white/10";
+  const quiet = "text-vault-muted hover:bg-white/10 hover:text-white dark:hover:bg-white/10";
   return (
     <div className="min-w-0">
-      <div className="flex min-h-9 items-center gap-1 text-[0.95rem] text-[#f3cfd9]">
+      <div className="flex min-h-9 items-center gap-1 text-[0.95rem] text-vault-muted">
         <p>{staleSince ? `Last known balance, ${asOf(staleSince)}` : "Available balance"}</p>
         <Button variant="ghost" size="icon" className={quiet} aria-label="Refresh balance" disabled={refreshing} onClick={onRefresh}>
           <RefreshCw className={refreshing ? "animate-spin" : undefined} />
@@ -325,24 +325,22 @@ function Balance({
         </Button>
       </div>
       <RollingMoney amount={wallet.available} testId="wallet-balance" className={cn(balanceType(wallet.available), staleSince && "text-white/70")} />
-      <p className="mt-1.5 truncate text-sm text-[#f3cfd9]">
+      <p className="mt-1.5 truncate text-sm text-vault-muted">
         {wallet.currency} test money · {email ?? "Guest"}
       </p>
     </div>
   );
 }
 
-// An action pressed into the leather, its label underneath.
+// What else the wallet does, its label underneath.
 function QuickAction({ icon: Icon, label, ...props }: { icon: typeof Plus; label: string } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
-      className="group flex min-w-16 flex-col items-center gap-1.5 rounded-2xl text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-[#f59db4]"
+      className="bg-card hover:bg-accent pressable flex min-h-21 flex-col items-center justify-center gap-2 rounded-2xl text-sm font-medium whitespace-nowrap ring-1 ring-foreground/10 outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring"
       {...props}
     >
-      <span className="grid size-13 place-items-center rounded-[1.05rem] bg-[#1f030d80] shadow-[inset_0_1px_#ffffff40] transition-[background-color,scale] duration-150 group-hover:bg-[#1f030db3] group-active:scale-95 motion-reduce:transition-none">
-        <Icon className="size-6" aria-hidden />
-      </span>
+      <Icon className="size-6" aria-hidden />
       {label}
     </button>
   );

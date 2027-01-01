@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 const TALL = "(max-aspect-ratio: 1/1)";
 const ALT =
-  "A burgundy leather wallet holding a jwallet card and the cards of three shops: Fern & Field, Northside Books and Ash & Comb. A phone has just scanned the code on a shop's till and says Paid, 8 dollars, your next visit is on us.";
+  "A sage green leather wallet holding a jwallet card and the cards of three shops: Fern & Field, Northside Books and Ash & Comb. A phone has just scanned the code on a shop's till and says Paid, 8 dollars, your next visit is on us.";
 
 // The moment of paying, as large as the screen: the cards rise out of the wallet, a phone scans the till, and the stamp that
 // fills the card lands. It plays once, and its last frame is the still underneath, so without it (reduced motion, a browser
@@ -20,7 +20,7 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
     const video = film.current;
     const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!video || saving || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    video.src = matchMedia(TALL).matches ? "/art/home/paying-tall.mp4" : "/art/home/paying-wide.mp4";
+    video.src = matchMedia(TALL).matches ? "/art/home/hero-tall.mp4" : "/art/home/hero-wide.mp4";
     video.play().catch(() => {});
   }, []);
 
@@ -30,8 +30,8 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
     film.current.play().catch(() => setState("over"));
   };
   const common = { alt: ALT, sizes: "100vw", quality: 75, loading: "eager", fetchPriority: "high" } as const;
-  const wide = getImageProps({ ...common, src: "/art/home/paying-wide.webp", width: 2560, height: 1600 }).props;
-  const tall = getImageProps({ ...common, src: "/art/home/paying-tall.webp", width: 1170, height: 2532, sizes: "min(100vw, 40rem)" }).props;
+  const wide = getImageProps({ ...common, src: "/art/home/hero-wide.webp", width: 2560, height: 1600 }).props;
+  const tall = getImageProps({ ...common, src: "/art/home/hero-tall.webp", width: 1170, height: 2532, sizes: "min(100vw, 40rem)" }).props;
 
   return (
     <section className="paying">

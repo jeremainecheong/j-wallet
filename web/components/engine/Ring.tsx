@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Coin } from "@/components/brand/Coin";
 import { along, bend, over, seat, type Answer, type Burst } from "@/lib/demo/burst";
-import { PINK } from "@/lib/demo/ink";
+import { SAGE } from "@/lib/demo/ink";
 import { usd } from "@/components/demo/LiveFeed";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +54,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
       if (answer.result === "paid") {
         cloth.quadraticCurveTo(c.x, c.y, b.x, b.y);
         cloth.setLineDash([]);
-        cloth.strokeStyle = `rgba(${PINK},${size > 300 ? 0.26 : size > 150 ? 0.36 : 0.5})`;
+        cloth.strokeStyle = `rgba(${SAGE},${size > 300 ? 0.26 : size > 150 ? 0.36 : 0.5})`;
       } else {
         // Turned away: a broken line that stops short.
         for (let t = 0.05; t <= 0.4; t += 0.05) {
@@ -85,7 +85,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
             air.beginPath();
             air.moveTo(p.x, p.y);
             air.lineTo(q.x, q.y);
-            air.strokeStyle = `rgba(${PINK},${((i + 1) / 8) * (paid ? 0.95 : 0.4)})`;
+            air.strokeStyle = `rgba(${SAGE},${((i + 1) / 8) * (paid ? 0.95 : 0.4)})`;
             air.lineWidth = 1 + (i / 8) * 1.4;
             air.stroke();
           }
@@ -95,7 +95,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
           const age = Math.min(1, (t - 0.9) / 0.7);
           air.beginPath();
           air.arc(b.x, b.y, side * (0.035 + age * 0.035), 0, Math.PI * 2);
-          air.strokeStyle = `rgba(${PINK},${0.7 * (1 - age)})`;
+          air.strokeStyle = `rgba(${SAGE},${0.7 * (1 - age)})`;
           air.lineWidth = 1.5;
           air.stroke();
         }

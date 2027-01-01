@@ -6,8 +6,8 @@
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#5f0c27",
-  "theme_color": "#5f0c27",
+  "background_color": "#455d49",
+  "theme_color": "#455d49",
   "categories": [
     "business",
     "finance"

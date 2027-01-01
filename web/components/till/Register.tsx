@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { AlertCircle, Loader2, Minus, Plus, Trash } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Photo } from "@/components/products/Photo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,6 +20,7 @@ import { useItems } from "@/lib/till/useItems";
 import { fewLeft, soldOut } from "@/lib/products/choices";
 import type { Product } from "@/lib/products/types";
 import type { Sale } from "@/lib/till/types";
+import { cn } from "@/lib/utils";
 import { AmountPad } from "./AmountPad";
 import { ChooseDialog } from "./ChooseDialog";
 import { SaleScreen } from "./SaleScreen";
@@ -174,14 +176,14 @@ export function Register({
   return (
     <div className="flex flex-1 max-lg:flex-col">
       <h1 className="sr-only">Sell</h1>
-      <Tabs defaultValue={items.length ? "items" : "amount"} className="min-w-0 flex-1 gap-4 p-4 md:p-6">
+      <Tabs defaultValue={items.length ? "items" : "amount"} className="min-w-0 flex-1 gap-4 p-4 md:p-5">
         <TabsList className="h-11 w-full sm:w-72">
           <TabsTrigger value="items">Items</TabsTrigger>
           <TabsTrigger value="amount">Amount</TabsTrigger>
         </TabsList>
         <TabsContent value="items">
           {items.length ? (
-            <ul className="big-text:grid-cols-1 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <ul className="big-text:grid-cols-1 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
               {items.map((item, i) => (
                 <li key={item.id} className="stagger-in" style={{ "--i": i } as React.CSSProperties}>
                   <ItemTile item={item} quantity={quantityOf(cart, item.id)} price={money(item.price)} onAdd={() => tap(item)} />
@@ -199,14 +201,20 @@ export function Register({
 
       <ChooseDialog item={choosing} money={money} onClose={() => setChoosing(null)} onAdd={(item, choices) => setCart(addItem(cart, item, choices))} />
 
-      <aside aria-label="This sale" className="bg-card hidden w-[22rem] shrink-0 flex-col border-l lg:sticky lg:top-0 lg:flex lg:h-[calc(100dvh-3.75rem)] xl:w-[26rem]">
-        <div className="flex h-16 items-center justify-between px-6">
-          <h2 className="font-display text-xl">This sale</h2>
+      <aside aria-label="This sale" className="hidden w-[23rem] shrink-0 flex-col border-l lg:sticky lg:top-0 lg:flex lg:h-[calc(100dvh-3.75rem-var(--dock))]">
+        <div className="flex h-18 items-center justify-between px-6">
+          <h2 className="font-display text-2xl">This sale</h2>
           {cart.length > 0 && <ClearButton onClear={() => setCart([])} />}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6">{lines}</div>
-        <div className="space-y-3 border-t p-6">
+        <div className="space-y-3 p-6">
           {notices}
+          {due > 0 && (
+            <p className="flex items-baseline justify-between gap-4 font-semibold tracking-tight">
+              <span className="text-xl">Total</span>
+              <span className="tabular text-3xl">{money(due)}</span>
+            </p>
+          )}
           {chargeButton}
         </div>
       </aside>
@@ -246,6 +254,7 @@ const ClearButton = ({ onClear }: { onClear: () => void }) => (
   </Button>
 );
 
+// Its picture when it has one, so a hand finds it before the eye has read the name. The pictures stand on --shelf.
 function ItemTile({ item, quantity, price, onAdd }: { item: Product; quantity: number; price: string; onAdd: () => void }) {
   const gone = soldOut(item);
   return (
@@ -253,17 +262,27 @@ function ItemTile({ item, quantity, price, onAdd }: { item: Product; quantity: n
       type="button"
       onClick={onAdd}
       disabled={gone}
-      className="disabled:text-muted-foreground disabled:bg-muted bg-secondary hover:bg-accent rounded-3xl pressable focus-visible:ring-ring/60 relative flex min-h-28 w-full touch-manipulation flex-col justify-between gap-3 p-4 text-left outline-none select-none focus-visible:ring-[3px]"
+      className={cn(
+        "pressable bg-shelf focus-visible:ring-ring/60 relative flex h-full min-h-28 w-full touch-manipulation flex-col justify-between overflow-hidden rounded-[1.25rem] text-left outline-none select-none focus-visible:ring-[3px]",
+        quantity > 0 && "ring-primary ring-2",
+      )}
     >
-      <span className="pr-9 leading-snug font-medium text-balance break-words">{item.name}</span>
-      <span className="tabular text-muted-foreground flex w-full justify-between gap-2 text-sm">
-        {price}
-        {(gone || fewLeft(item)) && <span className="text-foreground font-medium">{gone ? "Sold out" : `${item.stock} left`}</span>}
+      {item.photo ? (
+        <Photo id={item.photo} eager className={cn("aspect-[5/4] w-full bg-transparent", gone && "opacity-40")} />
+      ) : (
+        <span aria-hidden className="h-3" />
+      )}
+      <span className="flex w-full flex-col gap-0.5 px-3.5 pt-1 pb-3">
+        <span className={cn("leading-snug font-semibold tracking-tight text-balance break-words", !item.photo && "pr-9 text-lg")}>{item.name}</span>
+        <span className="tabular text-muted-foreground flex w-full justify-between gap-2 text-sm">
+          {price}
+          {(gone || fewLeft(item)) && <span className="text-foreground font-semibold">{gone ? "Sold out" : `${item.stock} left`}</span>}
+        </span>
       </span>
       {quantity > 0 && (
         <span
           key={quantity}
-          className="bg-primary text-primary-foreground tabular animate-in zoom-in-75 absolute top-3 right-3 grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-semibold duration-200 motion-reduce:animate-none"
+          className="bg-primary text-primary-foreground tabular animate-in zoom-in-75 absolute top-2.5 right-2.5 grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-semibold duration-200 motion-reduce:animate-none"
         >
           {quantity}
           <span className="sr-only"> in this sale</span>

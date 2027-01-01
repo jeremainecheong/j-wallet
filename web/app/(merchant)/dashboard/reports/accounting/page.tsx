@@ -70,7 +70,7 @@ async function Accounting(asked: Asked) {
           parts.length > 0 && (
             <div className="mt-6 flex flex-wrap gap-3">
               {parts.map((entries, i) => (
-                <Button key={file(i)} asChild className="bg-white text-black hover:bg-white/90">
+                <Button key={file(i)} asChild>
                   <a href={file(i)} download>
                     <Download aria-hidden />
                     {parts.length === 1 ? "Download the file" : rangeText(entries[0].day, entries[entries.length - 1].day, today)}

@@ -13,6 +13,7 @@ export function ConsoleShell({
   footer,
   identity,
   search,
+  navy = false,
   children,
 }: {
   area: string;
@@ -22,14 +23,17 @@ export function ConsoleShell({
   identity?: React.ReactNode;
   /** Where words typed in the quick menu are looked up. */
   search?: CommandSearch;
+  /** The panel with the figure a page is about is navy (navy-panels in globals.css). */
+  navy?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <aside className="print:hidden bg-vault text-sidebar-foreground relative isolate flex shrink-0 flex-col md:sticky md:top-0 md:h-dvh md:w-64">
+      <aside className="print:hidden bg-sidebar text-sidebar-foreground border-sidebar-border relative isolate shrink-0 md:w-64 md:border-r">
+       <div className="flex flex-col md:sticky md:top-0 md:h-[calc(100dvh-var(--dock))]">
         <div className="flex h-16 items-center gap-2 px-5">
-          <Logo suffix={area} />
-          <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-white/10">
+          <Logo suffix={area} className="[&>span:first-child]:text-(--logo)" />
+          <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent">
             <CommandMenu items={items} search={search} compact />
             {footer}
             <ThemeToggle />
@@ -44,13 +48,14 @@ export function ConsoleShell({
         {identity && <div className="mt-auto hidden px-5 pb-4 md:block">{identity}</div>}
         <div className={cn("border-sidebar-border hidden items-center gap-2 border-t p-4 md:flex", !identity && "mt-auto")}>
           <SandboxBadge />
-          <div className="[&_button]:text-sidebar-foreground/80 [&_a]:text-sidebar-foreground/80 [&_button:hover]:text-sidebar-foreground [&_button:hover]:bg-white/10 ml-auto flex items-center gap-1">
+          <div className="[&_button]:text-sidebar-foreground/80 [&_a]:text-sidebar-foreground/80 [&_button:hover]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent ml-auto flex items-center gap-1">
             {footer}
             <ThemeToggle />
           </div>
         </div>
+       </div>
       </aside>
-      <main className="min-w-0 flex-1">
+      <main className={cn("min-w-0 flex-1", navy && "navy-panels")}>
         <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 md:px-10 md:py-12">{children}</div>
       </main>
     </div>

@@ -12,18 +12,18 @@ export function StoreHeader({ store, now }: { store: StoreFront; now: string }) 
   const { merchantName, photoId, address, about } = store;
   return (
     <header className="space-y-5">
-      <div className={cn("bg-brand relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-[2rem] p-6 text-white md:min-h-64 md:p-8", !photoId && "stitched")}>
+      <div className={cn("bg-brand relative isolate flex min-h-52 flex-col justify-end overflow-hidden rounded-[2rem] p-6 md:min-h-64 md:p-8", photoId ? "text-[#fff]" : "stitched")}>
         {photoId && (
           <>
             <Photo id={photoId} eager className="absolute inset-0 -z-10 size-full" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1a0309]/95 via-[#1a0309]/65 to-[#1a0309]/10" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0f1210]/95 via-[#0f1210]/65 to-[#0f1210]/10" />
           </>
         )}
         <div className="flex items-end gap-4">
           <ShopMark name={merchantName} className="size-16 shrink-0 text-2xl md:size-20 md:text-3xl" />
           <div className="min-w-0">
             <h1 className="font-display text-3xl leading-[1.05] text-balance break-words md:text-5xl">{merchantName}</h1>
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-white/85" data-testid="store-open">
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium opacity-85" data-testid="store-open">
               <Clock className="size-4 shrink-0" aria-hidden /> {openText(store, now)}
             </p>
           </div>

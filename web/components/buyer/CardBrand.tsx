@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 // Our own card stocks, one for each network, the same large and small. Text, not logos: brand artwork and brand colours
 // belong to the networks.
 const STOCKS: Record<string, { label: string; card: string; ink: string }> = {
-  visa: { label: "VISA", card: "linear-gradient(135deg, #8a2149, #4c0a22 62%, #5f0c27)", ink: "#ffe3ea" },
-  mastercard: { label: "MC", card: "linear-gradient(135deg, #ffd3de, #f59db4 60%, #f0889f)", ink: "#3a0519" },
-  amex: { label: "AMEX", card: "linear-gradient(135deg, #3b2a44, #1e1327 65%, #2a1c33)", ink: "#f4e9f6" },
-  discover: { label: "DISC", card: "linear-gradient(135deg, #fffaf6, #f1e1dc 70%, #e8d2cd)", ink: "#3a0519" },
+  visa: { label: "VISA", card: "linear-gradient(135deg, #33497a, #16233c 62%, #1f2e4a)", ink: "#eef3fb" },
+  mastercard: { label: "MC", card: "linear-gradient(135deg, #e3eadd, #b4c2ab 60%, #9aa890)", ink: "#17211a" },
+  amex: { label: "AMEX", card: "linear-gradient(135deg, #3c423d, #1b1f1c 65%, #262b27)", ink: "#f1f3ef" },
+  discover: { label: "DISC", card: "linear-gradient(135deg, #fbfbf9, #ebede8 70%, #dde1da)", ink: "#161a17" },
 };
 // Two wide rings of light, out of the corner.
 const RINGS = "radial-gradient(circle at 104% 128%, #ffffff17 46%, transparent 46.4%), radial-gradient(circle at 104% 128%, #ffffff12 74%, transparent 74.4%)";

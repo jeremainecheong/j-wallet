@@ -49,14 +49,14 @@ export function LeatherWallet({
         <h2 id="your-shops" className="sr-only">
           Your shops
         </h2>
-        <p className="text-[0.95rem] text-pretty text-[#f3cfd9]" data-testid="to-spend">
+        <p className="text-muted-foreground text-[0.95rem] text-pretty" data-testid="to-spend">
           {rewards === null ? " " : spend ? `${formatMoney(spend.total)} to spend at ${spend.shops === 1 ? "one shop" : `${spend.shops} shops`}` : "Every visit counts, whichever way you pay."}
         </p>
         {sorted.length > STANDING && (
           <button
             type="button"
             onClick={() => setAll(!all)}
-            className="-mr-2 min-h-11 shrink-0 rounded-xl px-3 text-[0.95rem] font-medium text-white outline-none hover:bg-white/8 focus-visible:ring-[3px] focus-visible:ring-[#f59db4]"
+            className="-mr-2 min-h-11 shrink-0 rounded-xl px-3 text-[0.95rem] font-medium outline-none hover:bg-foreground/5 focus-visible:ring-ring focus-visible:ring-[3px]"
           >
             {all ? "Show less" : `See all ${sorted.length}`}
           </button>
@@ -66,10 +66,10 @@ export function LeatherWallet({
       <div className="relative">
         <span aria-hidden className="leather-back" />
         <ul data-testid="shop-rewards" aria-labelledby="your-shops" aria-busy={rewards === null} className="leather-cards">
-          {rewards === null && [0, 1, 2].map((i) => <li key={i} className="leather-card bg-white/10" style={steps(i)} />)}
+          {rewards === null && [0, 1, 2].map((i) => <li key={i} className="leather-card bg-accent" style={steps(i)} />)}
           {rewards?.length === 0 && (
-            <li className="leather-card bg-white/8 text-white ring-1 ring-white/25 ring-inset" style={steps(0)}>
-              <button type="button" onClick={onScan} className="leather-strip w-full text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-[#f59db4] focus-visible:ring-inset">
+            <li className="leather-card bg-accent text-foreground" style={steps(0)}>
+              <button type="button" onClick={onScan} className="leather-strip w-full text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset">
                 <Scan className="size-6 shrink-0" aria-hidden /> Your first shop card goes here
               </button>
             </li>

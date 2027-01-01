@@ -7,8 +7,8 @@ export type ShopLook = { card: string; ink: string; tile: string; tileInk: strin
 // Shops cannot choose a colour yet, so the demo's shops have theirs here and every other shop gets one of the STOCKS, always
 // the same one, picked from its name.
 const OWN: Record<string, ShopLook> = {
-  "Fern & Field": { card: "#1f4034", ink: "#f4efe4", tile: "#f4efe4", tileInk: "#1f4034", mark: "leaf" },
-  "Ash & Comb Barbers": { card: "#f6efe6", ink: "#241019", tile: "#f6efe6", tileInk: "#241019", mark: "pole" },
+  "Fern & Field": { card: "#f7e8ae", ink: "#1f2e4a", tile: "#1f2e4a", tileInk: "#f7e8ae", mark: "leaf" },
+  "Ash & Comb Barbers": { card: "#f6f0e8", ink: "#1d1f24", tile: "#f6f0e8", tileInk: "#1d1f24", mark: "pole" },
   "Northside Books": { card: "#cfd9df", ink: "#1b2a3a", tile: "#cfd9df", tileInk: "#1b2a3a", mark: "books" },
   "Pearl & Pine Tea": { card: "#c8d6b9", ink: "#1d3024", tile: "#1d3024", tileInk: "#e6efdb", mark: "pine" },
   "Plum Harbor Ceramics": { card: "#4a2a52", ink: "#f6e9f4", tile: "#e9cfe6", tileInk: "#4a2a52", mark: "vase" },

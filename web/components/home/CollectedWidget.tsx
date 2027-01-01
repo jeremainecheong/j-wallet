@@ -12,7 +12,7 @@ const TOTAL = DAYS.reduce((sum, day) => sum + day, 0);
 export function CollectedWidget() {
   return (
     <div className="w-full">
-      <TrendChart points={POINTS} label="Sales to returning customers each day" className="text-primary mt-8 h-44 cursor-crosshair md:h-64">
+      <TrendChart points={POINTS} label="Sales to returning customers each day" className="text-chart-1 mt-8 h-44 cursor-crosshair md:h-64">
         {(day) => (
           <>
             <div className="flex items-start justify-between gap-4">

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Lockup } from "@/components/shell/Logo";
 import { demoEnabled } from "@/lib/demo/config";
@@ -35,10 +36,20 @@ const COLUMNS = [
   },
 ] as const;
 
-// The way in once more, then the links. Burgundy under every page.
-export function PublicFooter() {
+// The way in once more, then the links. Under every page. picture: a shop's front above it, for the homepage.
+export function PublicFooter({ picture = false }: { picture?: boolean }) {
   return (
-    <footer className="dark bg-vault text-foreground">
+    <footer className="bg-muted text-foreground">
+      {picture && (
+        <Image
+          src="/art/photos/shopfront.webp"
+          width={2048}
+          height={1152}
+          sizes="(min-width: 48rem) 100vw, 178vw"
+          alt="A shop painted sage green, with plants and pottery in its window. The sign over the window says Your shop."
+          className="h-[26rem] w-full object-cover object-[30%_0%] md:h-[min(56vw,46rem)] md:object-[50%_20%]"
+        />
+      )}
       <div className="mx-auto w-full max-w-6xl px-5">
         <div className="flex flex-col gap-8 py-16 md:flex-row md:items-end md:justify-between md:py-24">
           <div>
@@ -54,7 +65,7 @@ export function PublicFooter() {
 
         <div className="grid gap-12 border-t pt-12 pb-28 md:grid-cols-[1fr_auto] md:pb-14">
           <div>
-            <Lockup className="text-[1.5rem]" />
+            <Lockup className="text-(--logo) text-[1.5rem]" />
             <p className="text-muted-foreground mt-4 max-w-xs text-sm text-pretty">jwallet is a demo. The shops in it are invented and no real money moves.</p>
           </div>
           <nav className="grid grid-cols-2 gap-x-10 gap-y-9 text-sm sm:grid-cols-4 sm:gap-x-14" aria-label="Footer">

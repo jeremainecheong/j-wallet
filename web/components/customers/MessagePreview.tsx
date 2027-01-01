@@ -42,7 +42,7 @@ export function MessagePreview({ shop, name, title, body, button, reward, classN
           <p className="text-neutral-500">Your message</p>
         )}
         {reward && <p className="rounded-2xl border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600">Their own reward goes here, such as $4.50 waiting to spend or 3 of 9 stamps.</p>}
-        {button && <span className="mt-1 w-full rounded-full bg-[#5f0c27] py-3 text-center text-sm font-semibold text-white">See it</span>}
+        {button && <span className="mt-1 w-full rounded-full bg-[#455d49] py-3 text-center text-sm font-semibold text-white">See it</span>}
         <p className="mt-2 text-center text-sm text-neutral-500 underline">Stop messages from {shop}</p>
       </div>
     </figure>

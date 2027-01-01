@@ -9,15 +9,15 @@ const MARKS: Record<Mark, React.ReactNode> = {
   leaf: <path transform="translate(13 12) scale(.74)" d={LEAF} fill="currentColor" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />,
   pole: [-40, 0, 40, 80, 120].map((x) => (
     <g key={x}>
-      <path d={`M${x} 110L${x + 62} -10h18L${x + 18} 110Z`} fill="#8f1339" />
+      <path d={`M${x} 110L${x + 62} -10h18L${x + 18} 110Z`} fill="#b5322c" />
       <path d={`M${x + 20} 110L${x + 82} -10h14L${x + 34} 110Z`} fill="#27405a" />
     </g>
   )),
   books: (
     <>
-      <rect x="12" y="20" width="17" height="66" rx="4" fill="#7c1230" />
+      <rect x="12" y="20" width="17" height="66" rx="4" fill="#a8492b" />
       <rect x="32" y="32" width="15" height="54" rx="4" fill="#27405a" />
-      <rect x="50" y="14" width="18" height="72" rx="4" fill="#c4637c" />
+      <rect x="50" y="14" width="18" height="72" rx="4" fill="#d9a441" />
       <rect x="71" y="26" width="16" height="60" rx="4" fill="#1b2a3a" />
     </>
   ),
@@ -36,7 +36,7 @@ export function ShopMark({ name, className }: { name: string | null | undefined;
   return (
     <span
       aria-hidden
-      className={cn("font-display relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[28%] leading-none shadow-[inset_0_0_0_1px_#2410191f]", className)}
+      className={cn("font-display relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[28%] leading-none shadow-[inset_0_0_0_1px_#161a171f]", className)}
       style={{ background: tile, color: tileInk }}
     >
       {mark ? (

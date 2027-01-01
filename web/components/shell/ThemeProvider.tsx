@@ -3,11 +3,11 @@
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { useSyncExternalStore, useLayoutEffect } from "react";
 
-// How many always-burgundy pages are on the screen: none or one, and both for a moment between two of them.
-let burgundy = 0;
+// How many always-light pages are on the screen: none or one, and both for a moment between two of them.
+let light = 0;
 const listeners = new Set<() => void>();
 const count = (by: number) => {
-  burgundy += by;
+  light += by;
   listeners.forEach((listen) => listen());
 };
 const subscribe = (listen: () => void) => {
@@ -18,19 +18,19 @@ const subscribe = (listen: () => void) => {
 export function ThemeProvider({ children, ...props }: React.ComponentProps<typeof NextThemesProvider>) {
   const forced = useSyncExternalStore(
     subscribe,
-    () => burgundy > 0,
+    () => light > 0,
     () => false,
   );
   return (
-    <NextThemesProvider {...props} forcedTheme={forced ? "dark" : undefined}>
+    <NextThemesProvider {...props} forcedTheme={forced ? "light" : undefined}>
       {children}
     </NextThemesProvider>
   );
 }
 
-// A page that holds this is burgundy whatever the reader's theme, and has no theme button: the homepage and the wallet, which
-// are the leather and the cards. The script does it before the first paint, the effect when the page is reached from another.
-export function AlwaysBurgundy() {
+// A page that holds this is light whatever the reader's theme, and has no theme button: the homepage, whose pictures are in
+// daylight. The script does it before the first paint, the effect when the page is reached from another.
+export function AlwaysLight() {
   useLayoutEffect(() => {
     count(1);
     return () => count(-1);
@@ -38,7 +38,7 @@ export function AlwaysBurgundy() {
   return (
     <script
       suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: `{const r=document.documentElement;r.classList.remove("light");r.classList.add("dark");r.style.colorScheme="dark"}` }}
+      dangerouslySetInnerHTML={{ __html: `{const r=document.documentElement;r.classList.remove("dark");r.classList.add("light");r.style.colorScheme="light"}` }}
     />
   );
 }

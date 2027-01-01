@@ -191,7 +191,7 @@ export function Paid({
         <h1 ref={heading} tabIndex={-1} className="font-display rise-in text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
           {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : "Paid. That was it."}
         </h1>
-        <p className="rise-in mx-auto mt-3 max-w-xs text-[#f3cfd9] text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
+        <p className="rise-in mx-auto mt-3 max-w-xs text-vault-muted text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
           {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
           {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
           {guest?.email && ` Your receipt is on its way to ${guest.email}.`}

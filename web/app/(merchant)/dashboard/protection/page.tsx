@@ -80,7 +80,7 @@ function Payments({ seen }: { seen: Protection }) {
   return (
     <section className="rise-in" style={{ "--i": 2 } as React.CSSProperties}>
       <h2 className="mb-3 text-lg font-semibold tracking-tight">Stopped or looked at</h2>
-      <div className="surface overflow-hidden">
+      <div className="sheet">
         <Records
           what="Why"
           whenLabel="When"

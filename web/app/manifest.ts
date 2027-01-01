@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // The whole site, so signing in and paying a shop stay inside the app.
     scope: "/",
     display: "standalone",
-    background_color: "#5f0c27",
-    theme_color: "#5f0c27",
+    background_color: "#455d49",
+    theme_color: "#455d49",
     categories: ["finance", "shopping"],
     icons: [
       { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

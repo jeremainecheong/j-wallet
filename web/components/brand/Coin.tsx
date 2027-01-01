@@ -2,10 +2,10 @@ import { finishFor, type Finish } from "@/lib/engrave";
 import { cn } from "@/lib/utils";
 
 const FINISH_CLASS: Record<Finish, string> = {
-  silver: "coin-silver text-neutral-950",
-  graphite: "coin-graphite text-white",
-  pearl: "coin-pearl text-neutral-950",
-  ink: "coin-ink text-white",
+  silver: "coin-silver text-[#2f4235]",
+  graphite: "coin-graphite text-[#fff]",
+  pearl: "coin-pearl text-[#3a2d0c]",
+  ink: "coin-ink text-[#fff]",
 };
 
 // A shop's or a person's mark: a rounded tile with their first letter, in one of four paints drawn from the name, so it is the

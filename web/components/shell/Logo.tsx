@@ -11,11 +11,11 @@ export function LogoSymbol({ className }: { className?: string }) {
   );
 }
 
-// The symbol on its burgundy tile, as it looks on a home screen.
+// The symbol on its sage tile, as it looks on a home screen.
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={cn("size-7 shrink-0", className)}>
-      <rect x="0.5" y="0.5" width="63" height="63" rx="14.5" fill="#5f0c27" stroke="#ffffff" strokeOpacity="0.16" />
+      <rect x="0.5" y="0.5" width="63" height="63" rx="14.5" fill="#455d49" stroke="#ffffff" strokeOpacity="0.16" />
       <path d={FLAP} fill="#ffffff" />
     </svg>
   );

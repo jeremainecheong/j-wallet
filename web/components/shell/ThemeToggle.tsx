@@ -26,7 +26,7 @@ function ThemeAgain({ onRetry }: { onRetry: () => void }) {
 // Every page has this button and few visits open it, so the menu's code (about 30 KB) waits for a pointer or focus.
 export function ThemeToggle() {
   const [used, setUsed] = useState(false);
-  // A page that is always burgundy has nothing to choose.
+  // A page that is always light has nothing to choose.
   const { forcedTheme } = useTheme();
   if (forcedTheme) return null;
   if (used) return <ThemeMenu />;

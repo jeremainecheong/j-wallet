@@ -46,7 +46,7 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
     <li
       className={cn(
         "bg-card flex flex-col rounded-3xl border p-6 max-[22rem]:p-5 transition-[border-color,box-shadow] duration-300 md:p-7",
-        "shadow-[0_24px_60px_-40px_#3a051980]",
+        "shadow-[0_24px_60px_-40px_#161a1766]",
         best && "border-gold ring-gold ring-2",
       )}
     >

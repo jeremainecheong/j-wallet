@@ -10,8 +10,8 @@ const LEFT = 54;
 const RIGHT = 558;
 const WIDTH = RIGHT - LEFT;
 const BOTTOM = 712;
-const INK = "#260c13";
-const GREY = "#74535a";
+const INK = "#161a17";
+const GREY = "#59605a";
 const RULE = "#eddfe1";
 const FIGURES: PDFKit.Mixins.OpenTypeFeatures[] = ["tnum"];
 

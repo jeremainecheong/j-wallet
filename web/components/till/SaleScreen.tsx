@@ -109,18 +109,19 @@ function Showing({
   };
 
   return (
-    <section aria-label={`Payment for ${name}`} className="dark bg-brand text-foreground grid flex-1 items-center gap-8 p-4 md:p-8 lg:grid-cols-[minmax(0,30rem)_minmax(0,24rem)] lg:justify-center lg:gap-14">
-      <div className="surface view-in mx-auto w-full max-w-[min(30rem,62dvh)] overflow-hidden bg-white p-3">
+    <section aria-label={`Payment for ${name}`} className="dark bg-navy grid flex-1 items-center gap-8 p-4 md:p-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,25rem)] lg:justify-center lg:gap-20">
+      <div className="view-in mx-auto w-full max-w-[min(34rem,66dvh)] overflow-hidden rounded-[1.75rem] bg-[#fff] p-2 md:p-4">
         <QrImage qr={qrFor(address)} label={`Code to pay ${restMoney(sale.subtotal, sale.currency)} to ${name}`} />
       </div>
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="max-lg:text-center">
-          <h1 className="tabular big-text:text-[14vw] text-6xl leading-none font-semibold tracking-tight">{restMoney(sale.subtotal, sale.currency)}</h1>
+          <p className="text-muted-foreground mb-2 text-lg">{name}</p>
+          <h1 className="tabular big-text:text-[14vw] text-7xl leading-none font-semibold tracking-[-0.045em] lg:text-[6.25rem]">{restMoney(sale.subtotal, sale.currency)}</h1>
           <div role="status" className="mt-5">
             <p className="flex items-center gap-2.5 text-lg font-medium max-lg:justify-center">
               {online ? (
                 sale.status === "waiting" ? (
-                  <span className="bg-success size-2.5 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
+                  <span className="size-3 animate-pulse rounded-full bg-[#f7e8ae] motion-reduce:animate-none" aria-hidden />
                 ) : (
                   <Loader2 className="size-5 animate-spin" aria-hidden />
                 )
@@ -239,13 +240,13 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
   const reward = rewardText(sale);
   const amount = sale.status === "paid" ? sale.total : sale.subtotal;
   return (
-    <section className="pink-paper flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center" aria-live="assertive">
-      <span className="pop-in grid bg-[#5f0c27] text-white size-28 place-items-center rounded-full">
-        <Check className="size-14" aria-hidden />
+    <section className="bg-paid flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center" aria-live="assertive">
+      <span className="pop-in grid size-28 place-items-center rounded-full bg-[#006b3c] text-[#fff] md:size-33">
+        <Check className="size-14 md:size-17" aria-hidden />
       </span>
       <div>
         <h1 className="font-display text-4xl">Paid</h1>
-        <p className="tabular big-text:text-[14vw] mt-3 text-6xl leading-none font-semibold tracking-tight">{restMoney(amount, sale.currency)}</p>
+        <p className="tabular big-text:text-[14vw] mt-3 text-7xl leading-none font-semibold tracking-[-0.045em] md:text-[8.25rem]">{restMoney(amount, sale.currency)}</p>
         <p className="text-muted-foreground mt-4 text-pretty">
           {checked
             ? "Confirmed by the number on the customer's phone. The sale shows in your list once the till is connected again."

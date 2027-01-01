@@ -16,7 +16,7 @@ export function HelpSearch({ entries, title, children }: { entries: Entry[]; tit
       <Band>
         <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">{title}</h1>
         <form role="search" className="relative mt-8 max-w-xl" onSubmit={(event) => event.preventDefault()}>
-          <Search className="pointer-events-none text-[#74535a] absolute top-1/2 left-5 size-5 -translate-y-1/2" aria-hidden />
+          <Search className="pointer-events-none text-[#59605a] absolute top-1/2 left-5 size-5 -translate-y-1/2" aria-hidden />
           <input
             type="search"
             value={query}
@@ -25,7 +25,7 @@ export function HelpSearch({ entries, title, children }: { entries: Entry[]; tit
             placeholder="Where is my refund?"
             enterKeyHint="search"
             autoComplete="off"
-            className="border-transparent bg-white text-[#260c13] placeholder:text-[#74535a] focus-visible:border-ring focus-visible:ring-ring/50 h-14 w-full rounded-full border pr-6 pl-13 text-base shadow-xs outline-none focus-visible:ring-[3px]"
+            className="border-transparent bg-white text-[#161a17] placeholder:text-[#59605a] focus-visible:border-ring focus-visible:ring-ring/50 h-14 w-full rounded-full border pr-6 pl-13 text-base shadow-xs outline-none focus-visible:ring-[3px]"
           />
         </form>
       </Band>

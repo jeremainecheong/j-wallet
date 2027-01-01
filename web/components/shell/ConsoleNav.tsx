@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, Award, BookOpen, Browser, Contacts, Gavel, Gift, IdBadge, Invoice, Key, Landmark, LayoutDashboard, Mail, MapPin, QrCode, Receipt, Repeat, Scale, ShieldAlert, ShieldCheck, Settings, ShoppingCart, Store, Switches, Tag, TrendingUp, Users, UserRound, Wallet, Webhook, type Icon } from "@/components/icons";
@@ -12,7 +13,7 @@ const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, 
 >;
 
 // short is the label in the phone's top strip, where four items share 390 px.
-export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean };
+export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean; /** Starts a group of this name in the sidebar. */ group?: string };
 
 // The phone's strip is wider than the screen: slide it so the open section shows.
 function showInStrip(link: HTMLAnchorElement | null) {
@@ -22,27 +23,29 @@ function showInStrip(link: HTMLAnchorElement | null) {
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3 md:pt-4 md:pb-0" aria-label="Sections">
+    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-px md:overflow-y-auto md:px-3 md:pt-4 md:pb-4 md:[scrollbar-width:thin]" aria-label="Sections">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active =
           !!pathname && (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
         return (
+          <Fragment key={item.href}>
+          {item.group && <p className="text-sidebar-foreground/70 hidden px-3.5 pt-4 pb-1 text-xs md:block">{item.group}</p>}
           <Link
-            key={item.href}
             href={item.href}
             ref={active ? showInStrip : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors md:rounded-xl md:py-2.5",
+              "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors md:rounded-[10px] md:py-1.5",
               active &&
-                "bg-sidebar-accent text-sidebar-accent-foreground md:before:bg-gold before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-1 before:rounded-r-full [&_svg]:text-gold",
+                "bg-sidebar-accent text-sidebar-accent-foreground font-semibold",
             )}
           >
             <Icon className="hidden size-4 md:block" aria-hidden />
             <span className="md:hidden">{item.short ?? item.label}</span>
             <span className="hidden md:inline">{item.label}</span>
           </Link>
+          </Fragment>
         );
       })}
     </nav>

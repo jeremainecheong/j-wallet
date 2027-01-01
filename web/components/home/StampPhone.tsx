@@ -49,13 +49,20 @@ const SHOPS: Shop[] = [
   },
 ];
 
+// What the phone stands on, and the words beside it: a colour for each shop.
+const GROUND: Record<string, React.CSSProperties> = {
+  "Fern & Field": { background: "#97a58e", color: "#161a17" },
+  "Ash & Comb Barbers": { background: "#1f2e4a", color: "#ffffff" },
+  "Northside Books": { background: "#f7e8ae", color: "#161a17" },
+};
+
 type Paid = { shop: Shop; amount: Money; free: boolean };
 
 const add = (a: Money, b: Money): Money => ({ ...a, amountMinor: String(Number(a.amountMinor) + Number(b.amountMinor)) });
 
 // The whole idea in one gesture: pay, and the shop's stamp lands; fill the card, and the next one is free. The sums are the
 // real ones from lib/rewards. Sample money that lives only on this page.
-export function StampPhone() {
+export function StampPhone({ children }: { children: React.ReactNode }) {
   const [at, setAt] = useState(0);
   const [cards, setCards] = useState(() => SHOPS.map((shop) => shop.start));
   const [last, setLast] = useState<Paid | null>(null);
@@ -77,14 +84,15 @@ export function StampPhone() {
   const look = shopLook(shop.name);
 
   return (
-    <section
-      aria-label="Try paying with sample money"
-      className="mx-auto w-full max-w-[25rem] rounded-[3.4rem] bg-[#0d0106] p-2.5 text-left shadow-[inset_0_0_0_1.5px_#ffffff38,0_50px_80px_-30px_#0d0106]"
-    >
-      <div className="rounded-[2.8rem] bg-[#fbf0f2] p-2.5 pb-4 text-[#260c13]">
+    <section aria-label="Try paying with sample money" className="overflow-clip pt-20 transition-colors duration-500 md:pt-28" style={GROUND[shop.name]}>
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1fr_24rem] lg:gap-20">
+        <div className="lg:pb-28">{children}</div>
+        {/* It stands on the lower edge of the block, which cuts it off. */}
+        <div className="mx-auto -mb-10 w-full max-w-[24rem] rounded-[3.4rem] bg-[#0f1210] p-2.5 text-left shadow-[inset_0_0_0_1.5px_#ffffff38,0_40px_60px_-28px_#161a1799]">
+      <div className="rounded-[2.8rem] bg-[#f5f6f4] p-2.5 pb-16 text-[#161a17]">
         <div aria-hidden className="flex items-center justify-between px-6 pt-1.5 text-sm font-semibold">
           <span>9:41</span>
-          <span className="h-6 w-22 rounded-full bg-[#0d0106]" />
+          <span className="h-6 w-22 rounded-full bg-[#0f1210]" />
           <span className="h-3 w-6 rounded-[4px] bg-current" />
         </div>
         <div className="mt-5 grid grid-cols-3 gap-1">
@@ -94,7 +102,7 @@ export function StampPhone() {
               type="button"
               aria-pressed={i === at}
               onClick={() => setAt(i)}
-              className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-[#981c48] aria-pressed:bg-white aria-pressed:shadow-[0_6px_16px_-10px_#5f0c27]"
+              className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-[#62735d] aria-pressed:bg-white aria-pressed:shadow-[0_6px_16px_-10px_#161a17]"
             >
               <ShopMark name={each.name} className="size-12 text-lg" />
               {each.short}
@@ -124,17 +132,19 @@ export function StampPhone() {
         <div className="mt-4 flex items-baseline justify-between gap-3 px-3">
           <span>{shop.item}</span>
           <span className="tabular text-lg font-semibold">
-            {!isZero(used) && <s className="mr-2 font-normal text-[#74535a]">{formatMoney(shop.price)}</s>}
+            {!isZero(used) && <s className="mr-2 font-normal text-[#59605a]">{formatMoney(shop.price)}</s>}
             {formatMoney(due)}
           </span>
         </div>
         <button
           type="button"
           onClick={pay}
-          className="pressable mt-3 h-14 w-full rounded-full bg-[#5f0c27] text-lg font-semibold text-white outline-none hover:bg-[#7a1a3f] focus-visible:ring-[3px] focus-visible:ring-[#981c48] focus-visible:ring-offset-2"
+          className="pressable mt-3 h-14 w-full rounded-full bg-[#455d49] text-lg font-semibold text-white outline-none hover:bg-[#3a4f3e] focus-visible:ring-[3px] focus-visible:ring-[#62735d] focus-visible:ring-offset-2"
         >
           {free ? "Get it free" : `Pay ${formatMoney(due)}`}
         </button>
+      </div>
+        </div>
       </div>
     </section>
   );

@@ -5,9 +5,8 @@ import { AppRuntime } from "@/components/app/AppRuntime";
 import { BankStep } from "@/components/buyer/BankStep";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "./SiteHeader";
-import { AlwaysBurgundy } from "./ThemeProvider";
 
-// Everything a customer sees is burgundy, whatever their theme: the wallet, and paying with it.
+// What a customer sees: the wallet, and paying with it. The leather is the one burgundy thing on it.
 // walletLink is off on the wallet itself, which has its own tab bar. The inbox
 // holds the demo's emails; beside the wallet link there is no room for it on a phone.
 export function BuyerShell({
@@ -21,7 +20,6 @@ export function BuyerShell({
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <AlwaysBurgundy />
       <div aria-hidden className="wallet-ground fixed inset-0 -z-10 print:hidden" />
       <SiteHeader>
         {inboxLink && (

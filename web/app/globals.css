@@ -5,93 +5,112 @@
 /* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
 @custom-variant big-text (@media (max-width: 18rem));
 
-/* J-Wallet theme: burgundy and pink (DESIGN.md). One hue runs through every token, greys included; the money states keep
-   their own colours so every screen shows them alike. */
+/* J-Wallet theme: neutral paper and ink, so that the few coloured things count (DESIGN.md). Sage is the brand: a deep one for
+   the logo and the main button, the leather of the wallet, and a pale one for panels. Navy is the second colour: charts and the
+   one dark block of a page. The rest of the colour is the shops' own. */
 :root {
   --radius: 0.75rem;
-  --logo: #5f0c27;
-  /* White paper, burgundy ink. */
-  --background: oklch(1 0 0);
-  --foreground: #260c13;
-  --card: oklch(1 0 0);
-  --card-foreground: #260c13;
-  --popover: oklch(1 0 0);
-  --popover-foreground: #260c13;
-  --primary: #5f0c27;
+  --logo: #455d49;
+  /* How tall the demo's own bar is, on the pages that have one (components/demo/DemoDock). */
+  --dock: 0px;
+  /* The pale table of the pictures, where a page goes on from one. */
+  --table: #dfe4dd;
+  /* What a product stands on: the ground of its photograph, so the picture has no edge. */
+  --shelf: #e9ece8;
+  --background: #ffffff;
+  --foreground: #161a17;
+  --card: #ffffff;
+  --card-foreground: #161a17;
+  --popover: #ffffff;
+  --popover-foreground: #161a17;
+  --primary: #455d49;
   --primary-foreground: #ffffff;
-  --secondary: #fbf0f2;
-  --secondary-foreground: oklch(0.3 0.09 6);
-  --muted: #fbf0f2;
-  --muted-foreground: #74535a;
-  --accent: oklch(0.945 0.028 6);
-  --accent-foreground: oklch(0.32 0.115 8);
+  --secondary: #f1f3ef;
+  --secondary-foreground: #2b312c;
+  --muted: #f5f6f4;
+  --muted-foreground: #59605a;
+  --accent: #e9ede6;
+  --accent-foreground: #161a17;
   --destructive: #b80f0c;
-  --border: #eddfe1;
-  --input: oklch(0.87 0.025 6);
-  --ring: #981c48;
-  --success: #006e3a;
-  --success-foreground: oklch(0.985 0 0);
-  /* Gold (pink, the name is historical): the brand accent (dots, active marks, hero calls to action). */
-  --gold: #f59db4;
-  --gold-foreground: #2a0816;
-  --gold-ink: oklch(0.45 0.16 6);
+  --border: #e1e5df;
+  --input: #858c85;
+  --ring: #62735d;
+  --success: #006b3c;
+  --success-foreground: #ffffff;
+  /* Gold (the name is historical): what stands out on a panel. */
+  --gold: #455d49;
+  --gold-foreground: #ffffff;
+  --gold-ink: #3b503f;
   --warning: oklch(0.72 0.15 75);
   --warning-foreground: oklch(0.32 0.07 70);
-  /* Vault: the always-dark burgundy of hero bands and the console sidebar. */
-  --vault: #3a0519;
-  --vault-foreground: oklch(0.98 0.01 6);
-  --vault-muted: oklch(0.8 0.055 6);
-  --chart-1: oklch(0.35 0.125 8);
-  --chart-2: oklch(0.52 0.18 6);
-  --chart-3: oklch(0.67 0.17 6);
-  --chart-4: oklch(0.8 0.11 6);
-  --chart-5: oklch(0.89 0.055 6);
-  --sidebar: #3a0519;
-  --sidebar-foreground: oklch(0.95 0.02 6);
-  --sidebar-primary: #f59db4;
-  --sidebar-primary-foreground: #2a0816;
-  --sidebar-accent: oklch(1 0 0 / 8%);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.8 0.115 6);
+  /* Vault: the panel that holds the one figure a page is about. */
+  --vault: #e6ece3;
+  --vault-foreground: #161a17;
+  --vault-muted: #4c564d;
+  /* On a panel, white/12 and the like mean "a little of the ink". */
+  --vault-white: #161a17;
+  --vault-black: #ffffff;
+  --chart-1: #27477a;
+  --chart-2: #62735d;
+  --chart-3: #7288a8;
+  --chart-4: #b98a2f;
+  --chart-5: #c9cfc7;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #2b312c;
+  --sidebar-primary: #455d49;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6ece3;
+  --sidebar-accent-foreground: #161a17;
+  --sidebar-border: #e1e5df;
+  --sidebar-ring: #62735d;
 }
 
 .dark {
   --logo: #ffffff;
-  --background: #1a0309;
-  --foreground: #ffffff;
-  --card: #2b0a16;
-  --card-foreground: #ffffff;
-  --popover: #3d0a20;
-  --popover-foreground: #ffffff;
-  --primary: #f59db4;
-  --primary-foreground: #2a0816;
-  --secondary: oklch(0.27 0.06 6);
-  --secondary-foreground: oklch(0.95 0.02 6);
-  --muted: oklch(0.25 0.05 6);
-  --muted-foreground: #dcb0bd;
-  --accent: oklch(0.29 0.07 6);
-  --accent-foreground: oklch(0.96 0.015 6);
+  --background: #0f1210;
+  --foreground: #f4f6f3;
+  --card: #171b18;
+  --card-foreground: #f4f6f3;
+  --popover: #1e231f;
+  --popover-foreground: #f4f6f3;
+  --primary: #b9c8b1;
+  --primary-foreground: #18211a;
+  --secondary: #232924;
+  --secondary-foreground: #e8ece6;
+  --muted: #1e231f;
+  --muted-foreground: #a6afa6;
+  --accent: #283029;
+  --accent-foreground: #f4f6f3;
   --destructive: oklch(0.75 0.15 22);
-  --border: #ffffff1f;
-  --input: oklch(1 0 0 / 14%);
-  --ring: #f59db4;
+  --border: #ffffff1c;
+  --input: #ffffff2b;
+  --ring: #b9c8b1;
   --success: oklch(0.72 0.15 155);
   --success-foreground: oklch(0.15 0.02 155);
-  --gold: oklch(0.82 0.105 6);
-  --gold-foreground: oklch(0.22 0.08 8);
-  --gold-ink: oklch(0.86 0.08 6);
+  --gold: #b9c8b1;
+  --gold-foreground: #18211a;
+  --gold-ink: #cfdac9;
   --warning: oklch(0.78 0.14 75);
   --warning-foreground: oklch(0.86 0.12 80);
-  --vault: oklch(0.225 0.085 8);
-  --sidebar: oklch(0.185 0.06 8);
-  --sidebar-foreground: oklch(0.95 0.02 6);
-  --sidebar-primary: oklch(0.82 0.105 6);
-  --sidebar-primary-foreground: oklch(0.22 0.08 8);
-  --sidebar-accent: oklch(1 0 0 / 7%);
-  --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.82 0.105 6);
+  --shelf: #222824;
+  --vault: #1a201b;
+  --vault-foreground: #f4f6f3;
+  --vault-muted: #a8b2a7;
+  --vault-white: #ffffff;
+  --vault-black: #000000;
+  --chart-1: #9db4d9;
+  --chart-2: #b9c8b1;
+  --chart-3: #7288a8;
+  --chart-4: #e0b65c;
+  --chart-5: #3b443c;
+  --sidebar: #131613;
+  --sidebar-foreground: #e8ece6;
+  --sidebar-primary: #b9c8b1;
+  --sidebar-primary-foreground: #18211a;
+  --sidebar-accent: #232924;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #ffffff17;
+  --sidebar-ring: #b9c8b1;
 }
 
 /* Double-size text needs the room, so the space around it stays as it was. */
@@ -102,6 +121,40 @@
 }
 
 /* Motion: one exponential ease-out for arrivals, a quick ease-in for exits (about a third shorter). */
+/* The navy block (bg-navy, with "dark" beside it) has its own quiet text and lines. In a shop's dashboard the panel that holds
+   the figure a page is about is that block: one a page. */
+.navy-panels .bg-vault {
+  --vault: #1f2e4a;
+  --vault-foreground: #ffffff;
+  --vault-muted: #c3cfe0;
+  --vault-white: #ffffff;
+  --vault-black: #000000;
+}
+.dark.bg-navy,
+.navy-panels .bg-vault {
+  --background: #1f2e4a;
+  --foreground: #ffffff;
+  --muted-foreground: #c3cfe0;
+  --secondary: #ffffff1f;
+  --secondary-foreground: #ffffff;
+  --accent: #ffffff33;
+  --muted: #ffffff14;
+  --card: #ffffff14;
+  --border: #ffffff2b;
+  --input: #ffffff59;
+  --ring: #9db4d9;
+  --primary: #ffffff;
+  --primary-foreground: #1f2e4a;
+  --gold: #ffffff;
+  --gold-foreground: #1f2e4a;
+  --gold-ink: #ffffff;
+  --success: #a7d9b8;
+  --destructive: #ffb3a6;
+  --chart-1: #c9d9e4;
+  --chart-2: #b9c8b1;
+  --chart-3: #8fa3c4;
+}
+
 @theme {
   /* Nothing is set smaller than 14 px. */
   --text-xs: 0.875rem;
@@ -110,19 +163,19 @@
   --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
 }
 
-/* The stock greys, in the same hue, for papers and devices that stay light or dark in both themes. */
+/* The stock greys, with a breath of sage, for papers and devices that stay light or dark in both themes. */
 @theme {
-  --color-neutral-50: oklch(0.985 0.006 6);
-  --color-neutral-100: oklch(0.965 0.014 6);
-  --color-neutral-200: oklch(0.92 0.025 6);
-  --color-neutral-300: oklch(0.86 0.04 6);
-  --color-neutral-400: oklch(0.72 0.06 6);
-  --color-neutral-500: oklch(0.57 0.065 6);
-  --color-neutral-600: oklch(0.46 0.065 6);
-  --color-neutral-700: oklch(0.38 0.09 6);
-  --color-neutral-800: oklch(0.31 0.095 6);
-  --color-neutral-900: oklch(0.255 0.09 6);
-  --color-neutral-950: oklch(0.205 0.07 6);
+  --color-neutral-50: #f9faf8;
+  --color-neutral-100: #f1f3ef;
+  --color-neutral-200: #e1e5df;
+  --color-neutral-300: #c9cfc7;
+  --color-neutral-400: #979f97;
+  --color-neutral-500: #6a726b;
+  --color-neutral-600: #535a54;
+  --color-neutral-700: #3b413c;
+  --color-neutral-800: #2b312c;
+  --color-neutral-900: #1b1f1c;
+  --color-neutral-950: #161a17;
 }
 
 @theme inline {
@@ -151,6 +204,7 @@
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
   --color-gold-ink: var(--gold-ink);
+  --color-shelf: var(--shelf);
   --color-vault: var(--vault);
   --color-vault-foreground: var(--vault-foreground);
   --color-vault-muted: var(--vault-muted);
@@ -177,6 +231,13 @@
   --radius-3xl: calc(var(--radius) + 16px);
 }
 
+body:has([data-dock]) {
+  --dock: 2.5rem;
+  & .min-h-dvh {
+    min-height: calc(100dvh - var(--dock));
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -198,6 +259,16 @@
   }
 }
 
+/* A table that lies open on the page: lines and no card, its first and last columns in line with what is above it. */
+@utility sheet {
+  & :is(th, td):first-child {
+    padding-left: 0.25rem;
+  }
+  & :is(th, td):last-child {
+    padding-right: 0.25rem;
+  }
+}
+
 @utility pressable {
   @apply transition-transform duration-100 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-none;
 }
@@ -208,28 +279,63 @@
   letter-spacing: -0.04em;
 }
 
-/* Pink on text: the accent clause inside a headline. */
+/* Pale sage on text: the accent clause inside a headline. */
 @utility text-foil {
   font-style: normal;
-  background: linear-gradient(100deg, oklch(0.9 0.06 6), oklch(0.78 0.13 6));
+  background: linear-gradient(100deg, #dbe5d5, #b9c8b1);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* The same light at the same size on a page that is burgundy from top to bottom, however long it is. */
+/* The dark of a page that is dark from top to bottom: the demos and the map. Put class "dark" beside it. */
 @utility bg-stage {
-  background: radial-gradient(70rem 42rem at 88% -8rem, #7a1a3f, transparent 70%) var(--vault);
-  color: var(--vault-foreground);
+  background: #0f1210;
+  color: #f4f6f3;
 }
-/* The vault: burgundy with a soft light at the top right, for hero bands and the console sidebar. */
+/* The pale table of the pictures, with the light of a window on it. */
+@utility bg-table {
+  background: url("/art/home/table.webp") 0 50% / cover var(--table);
+}
+/* One solid block of colour on a light page, for the thing it is about. Put class "dark" beside it. */
+@utility bg-navy {
+  background: #1f2e4a;
+  color: #ffffff;
+}
+/* Paid, at the till: seen from across the counter. */
+@utility bg-paid {
+  background: #8f9d86;
+  color: #161a17;
+  --background: #ffffff;
+  --foreground: #161a17;
+  --muted-foreground: #232a24;
+  --primary: #161a17;
+  --primary-foreground: #ffffff;
+}
+/* The panel that holds the one figure a page is about, and its own idea of white. */
 @utility bg-vault {
-  background: radial-gradient(70rem 34rem at 88% -20%, #7a1a3f, transparent 65%) var(--vault);
+  --color-white: var(--vault-white);
+  --color-black: var(--vault-black);
+  background: var(--vault);
   color: var(--vault-foreground);
 }
-/* A piece of the wallet's leather, for what is paid and who is paid. The picture comes from design/paying. */
+/* A piece of the wallet's leather, for what is paid and who is paid. The picture comes from design/paying. It is a middle
+   sage, so what is written on it is ink, and "white" on it means ink too. */
 @utility bg-brand {
-  background: url("/art/wallet/hide.webp") 100% 0 / cover #5a0e2a;
+  --color-white: #17211a;
+  --foreground: #17211a;
+  --muted-foreground: #27342a;
+  --border: #17211a38;
+  --primary: #2c4033;
+  --primary-foreground: #ffffff;
+  --ring: #17211a;
+  --gold: #2c4033;
+  --gold-foreground: #ffffff;
+  --gold-ink: #17211a;
+  --vault-foreground: #17211a;
+  --vault-muted: #27342a;
+  background: url("/art/wallet/hide.webp") 100% 0 / cover #96a48d;
+  color: #17211a;
 }
 /* The leather's thread, a little inside its edge. Needs a positioned parent. */
 @utility stitched {
@@ -256,8 +362,7 @@
 }
 @utility ring-foil {
   box-shadow:
-    inset 0 0 0 1px #ffffff14,
-    0 24px 48px -24px #3a051980;
+    inset 0 0 0 1px #161a170d;
 }
 @keyframes rise {
   from {
@@ -371,15 +476,7 @@ main:focus {
   min-height: 41rem;
   max-height: 75rem;
   overflow: hidden;
-  background: #26030f;
-  color: #fff;
-  &::after {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(90deg, #1a0309cc, #1a030900 46%), linear-gradient(#1a030966, #1a030900 16%), linear-gradient(#26030f00 82%, #26030f);
-    content: "";
-  }
+  background: var(--table);
 }
 .paying-scene {
   position: absolute;
@@ -419,7 +516,7 @@ main:focus {
   & > p {
     max-width: 15em;
     margin-block: 1.6rem;
-    color: #f3cfd9;
+    color: #3b413c;
     font-size: 1.25rem;
     line-height: 1.4;
     text-wrap: balance;
@@ -441,11 +538,12 @@ main:focus {
   min-height: 2.75rem;
   align-items: center;
   gap: 0.5rem;
-  color: #f3cfd9;
+  color: #161a17;
   font-size: 0.95rem;
   font-weight: 560;
   &:hover {
-    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 }
 @media (max-aspect-ratio: 1/1) {
@@ -455,10 +553,6 @@ main:focus {
     --t: calc(17.6rem + 2.76 * var(--h) - 0.845 * var(--s));
     height: max(100svh, calc(var(--t) + 2.164 * var(--s)));
     max-height: none;
-    background: #35101c;
-    &::after {
-      background: linear-gradient(#1a0309e6, #1a030900 48%), linear-gradient(#26030f00 86%, #26030f);
-    }
   }
   .paying-scene {
     inset: auto;
@@ -548,7 +642,7 @@ main:focus {
 
 /* The header while it lies on the opening picture: no ground until the page moves. */
 @utility header-over {
-  background: #1a0309f2;
+  background: #fffffff0;
   backdrop-filter: blur(20px) saturate(1.5);
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: scroll()) {
@@ -560,21 +654,9 @@ main:focus {
 }
 @keyframes header-over {
   from {
-    background: #1a030900;
+    background: #ffffff00;
     backdrop-filter: blur(0) saturate(1);
   }
-}
-
-/* Pink paper with burgundy ink, for one bright section of a burgundy page. */
-.pink-paper {
-  --foreground: #2a0816;
-  --muted-foreground: #5c1b33;
-  --primary: #5f0c27;
-  --primary-foreground: #ffffff;
-  --border: #2a081633;
-  --ring: #5f0c27;
-  background: #f59db4;
-  color: var(--foreground);
 }
 
 /* Home page sections lift into place as they scroll into view. Scroll-driven, so nothing is hidden by script and
@@ -642,18 +724,16 @@ main:focus {
 
 /* Struck metal for coins: a conic sweep reads as light turning on a flat face. */
 @utility coin-silver {
-  background: linear-gradient(160deg, oklch(0.88 0.075 6), oklch(0.8 0.115 6));
+  background: #dde6d8;
 }
 @utility coin-graphite {
-  background: linear-gradient(160deg, oklch(0.56 0.175 8), oklch(0.47 0.165 8));
+  background: #62735d;
 }
 @utility coin-pearl {
-  background: linear-gradient(160deg, oklch(0.97 0.018 6), oklch(0.925 0.04 6));
-  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.08);
+  background: #f3e3b6;
 }
 @utility coin-ink {
-  background: linear-gradient(160deg, oklch(0.37 0.12 8), oklch(0.29 0.105 8));
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12);
+  background: #1f2e4a;
 }
 
 /* Rolling digits: each is a strip of 0 to 9 behind a one-line window. */
@@ -715,9 +795,12 @@ main:focus {
   }
 }
 
-/* The burgundy the wallet lies on, lit from above. */
+/* The table the wallet lies on. */
 @utility wallet-ground {
-  background: radial-gradient(130% 40rem at 50% 4rem, #7a1a3f, #3d0a20 60%, #1a0309) #1a0309;
+  background: linear-gradient(#ffffff, #f3f5f2 34rem) #f3f5f2;
+  .dark & {
+    background: linear-gradient(#171b18, #0f1210 34rem) #0f1210;
+  }
 }
 
 /* The leather wallet (components/wallet/LeatherWallet). Its pictures come from design/paying; every length is a share of its
@@ -731,7 +814,6 @@ main:focus {
   container-type: inline-size;
   width: 100%;
   max-width: 28.75rem;
-  color: #fff;
   &[data-open] {
     --lift: var(--more);
   }
@@ -739,7 +821,7 @@ main:focus {
 .leather-back {
   position: absolute;
   inset: auto 0 0;
-  height: 102cqw;
+  height: 88cqw;
   background: url("/art/wallet/leather-back.webp") 0 0 / 100% 100%;
 }
 .leather-cards {
@@ -754,7 +836,7 @@ main:focus {
   height: 57.4cqw;
   overflow: hidden;
   border-radius: 3.9cqw;
-  box-shadow: 0 -8px 16px -7px #12020699, inset 0 1px #ffffff73;
+  box-shadow: 0 -6px 14px -7px #161a1766, inset 0 0 0 1px #161a1714, inset 0 1px #ffffff73;
   transition: transform 0.42s var(--ease-out-expo);
   animation: leather-card 0.85s calc(var(--i) * 70ms + 100ms) var(--ease-out-expo) backwards;
   &[data-pushed] {
@@ -775,7 +857,7 @@ main:focus {
 }
 .leather-own {
   background: url("/art/wallet/card-pay.webp") 0 0 / 100% 100%;
-  color: #ffe3ea;
+  color: #3f5544;
 }
 /* Its front at any height: only the leather between the curve and the bottom seam stretches. */
 .leather-low .leather-front {
@@ -817,22 +899,32 @@ main:focus {
   position: relative;
   z-index: 1;
   display: flex;
-  min-height: 92cqw;
+  min-height: 77cqw;
   flex-direction: column;
   justify-content: flex-end;
   padding: 15cqw 8.5cqw 7cqw;
+  color: #17211a;
+  --color-white: #17211a;
+  --foreground: #17211a;
+  --muted-foreground: #27342a;
+  --primary: #2c4033;
+  --primary-foreground: #ffffff;
+  --ring: #17211a;
+  --vault-foreground: #17211a;
+  --vault-muted: #27342a;
   &::before {
     position: absolute;
     inset: 0;
     z-index: -1;
     background: url("/art/wallet/leather-front.webp") 0 0 / 100% 100%;
-    filter: drop-shadow(0 -9px 12px #12020680) drop-shadow(0 26px 26px #0d010699);
+    filter: drop-shadow(0 -5px 9px #161a1759) drop-shadow(0 22px 24px #161a1738);
     content: "";
   }
 }
 @media (max-height: 58rem) {
   .leather {
-    --show: 32cqw;
+    --strip: 2.75rem;
+    --show: 27cqw;
   }
 }
 @media (max-width: 18rem) {

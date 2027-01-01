@@ -36,7 +36,7 @@ export function FreeOne() {
       <div className="flex flex-col justify-between gap-10">
         <div aria-live="polite">
           <p className="text-muted-foreground text-[0.95rem]">{cost >= 0 ? `The ${ordinal(every)} one really costs you` : "You are ahead by"}</p>
-          <RollingMoney amount={usd(Math.abs(cost))} className="mt-2 text-[4.2rem] leading-none font-semibold tracking-[-0.045em] md:text-[7rem]" />
+          <RollingMoney amount={usd(Math.abs(cost))} className="mt-2 text-[5rem] leading-none font-semibold tracking-[-0.035em] md:text-[10rem]" />
           <p className="text-muted-foreground mt-3 text-sm">for the whole round, paid from a balance, counting the free one at full price</p>
         </div>
         <dl className="grid border-t border-border">
@@ -72,7 +72,7 @@ function Choice({ legend, options, value, onChange, label }: { legend: string; o
             onClick={() => onChange(option)}
             className={cn(
               "pressable tabular h-11 rounded-full px-4 text-[0.95rem] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-              option === value ? "bg-primary text-primary-foreground" : "bg-primary/5 hover:bg-primary/10",
+              option === value ? "bg-foreground text-background" : "bg-secondary hover:bg-accent",
             )}
           >
             {label(option)}

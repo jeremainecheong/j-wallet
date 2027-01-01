@@ -21,7 +21,7 @@ export function SubscriptionResults({ results }: { results: Results }) {
   return (
     <section aria-label="How subscriptions are doing" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]" data-testid="subscription-results">
       <div className="p-6 md:p-8">
-        <TrendChart points={points} label="Taken from subscriptions each week, last 12 weeks" className="text-gold mt-6 h-32 cursor-crosshair md:h-40">
+        <TrendChart points={points} label="Taken from subscriptions each week, last 12 weeks" className="text-chart-1 mt-6 h-32 cursor-crosshair md:h-40">
           {(week) => (
             <div>
               <h2 className="text-vault-muted text-sm">{week ? `Taken in the week of ${week.label}` : "Coming in every month"}</h2>

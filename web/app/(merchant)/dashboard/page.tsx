@@ -58,7 +58,7 @@ async function Orders(searchParams: SearchParams) {
 function OrdersSkeleton() {
   return (
     <div className="space-y-8" aria-busy="true" aria-label="Loading orders">
-      <Skeleton className="h-[34rem] rounded-[2rem] sm:h-[29rem] md:h-[31rem]" />
+      <Skeleton className="h-[34rem] rounded-3xl sm:h-[28rem] lg:h-72" />
       <Skeleton className="h-96 rounded-3xl" />
     </div>
   );

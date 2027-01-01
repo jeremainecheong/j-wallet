@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cellOf, isBroken, loadAt, needs, visits, type Run } from "@/lib/demo/cells";
-import { PINK } from "@/lib/demo/ink";
+import { SAGE } from "@/lib/demo/ink";
 import { ranAt, shownAt, type Stretch } from "@/lib/demo/move";
 
 // How long a customer is seen on the way in, and their money from there to the shop.
@@ -66,7 +66,7 @@ export function Stage({ run, parts, film }: { run: Run; parts: Stretch[]; film: 
       const dot = (x: number, y: number, size: number, light: number, hollow = false) => {
         pen.beginPath();
         pen.arc(x, y, size, 0, Math.PI * 2);
-        pen.fillStyle = pen.strokeStyle = `rgba(${PINK},${light})`;
+        pen.fillStyle = pen.strokeStyle = `rgba(${SAGE},${light})`;
         pen.lineWidth = 1.2;
         if (hollow) pen.stroke();
         else pen.fill();
@@ -78,10 +78,10 @@ export function Stage({ run, parts, film }: { run: Run; parts: Stretch[]; film: 
         const load = loadAt(run, cell, ms);
         pen.beginPath();
         pen.roundRect(left(cell), top - 8, wide, bottom - top + 16, small ? 12 : 18);
-        pen.fillStyle = `rgba(${PINK},${off ? 0 : 0.045 + (load > 0.7 ? 0.08 : 0)})`;
+        pen.fillStyle = `rgba(${SAGE},${off ? 0 : 0.045 + (load > 0.7 ? 0.08 : 0)})`;
         pen.fill();
         pen.setLineDash(off ? [4, 6] : []);
-        pen.strokeStyle = `rgba(${PINK},${off ? 0.4 : 0.3})`;
+        pen.strokeStyle = `rgba(${SAGE},${off ? 0.4 : 0.3})`;
         pen.lineWidth = 1;
         pen.stroke();
         pen.setLineDash([]);
@@ -116,9 +116,9 @@ export function Stage({ run, parts, film }: { run: Run; parts: Stretch[]; film: 
         const own = place[shop].cell === 0;
         pen.beginPath();
         pen.arc(x, y, radius, 0, Math.PI * 2);
-        pen.fillStyle = off ? `rgba(${PINK},0.05)` : `rgba(${PINK},${(own ? 0.62 : 0.2) + glow[shop] * 0.3})`;
+        pen.fillStyle = off ? `rgba(${SAGE},0.05)` : `rgba(${SAGE},${(own ? 0.62 : 0.2) + glow[shop] * 0.3})`;
         pen.fill();
-        pen.strokeStyle = `rgba(${PINK},${off ? 0.25 : 0.7})`;
+        pen.strokeStyle = `rgba(${SAGE},${off ? 0.25 : 0.7})`;
         pen.lineWidth = 1;
         pen.stroke();
       });

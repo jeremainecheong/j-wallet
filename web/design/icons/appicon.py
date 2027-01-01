@@ -12,7 +12,7 @@ from PIL import Image
 
 from pen import *
 
-INK, PAPER = "#5f0c27", "#ffffff"  # INK is the brand burgundy, web/app/globals.css --primary
+INK, PAPER = "#455d49", "#ffffff"  # INK is the brand sage, web/app/globals.css --primary
 FONT = pathlib.Path(__file__).parent / "fonts/HankenGrotesk-jwallet.ttf"  # only the letters of the name; licence beside it
 
 

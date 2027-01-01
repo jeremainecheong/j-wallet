@@ -35,7 +35,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
                 setTab(id);
                 setLimit(STEP);
               }}
-              className="pressable bg-primary/6 hover:bg-primary/10 aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
+              className="pressable text-muted-foreground hover:bg-accent/60 hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-[10px] px-3.5 text-sm font-medium outline-none focus-visible:ring-[3px]"
             >
               {label}
               <span className="tabular opacity-80">{found.filter((order) => inTab(order, id)).length}</span>
@@ -77,7 +77,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
           </Button>
         </div>
       ) : (
-        <div className="surface overflow-hidden">
+        <div className="sheet">
           <Records
             what="Order"
             rows={shown.slice(0, limit).map((order) => {

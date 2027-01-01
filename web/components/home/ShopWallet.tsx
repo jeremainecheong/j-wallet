@@ -29,7 +29,7 @@ export function ShopWallet() {
   return (
     <div className="shop-wallet">
       <LeatherWallet rewards={SHOPS} holder="Ines Calder">
-        <p className="text-[1.05rem] text-[#f3cfd9]">Available balance</p>
+        <p className="text-[1.05rem] text-vault-muted">Available balance</p>
         <p className="tabular text-[16.6cqw] leading-none font-semibold tracking-[-0.055em]">$1,284.60</p>
         <p className="mt-4 mb-2 text-[1.05rem] text-pretty text-white">One wallet, one code to scan, and a card for every shop they go back to.</p>
       </LeatherWallet>

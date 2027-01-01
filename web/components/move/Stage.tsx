@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { cn } from "@/lib/utils";
-import { PINK } from "@/lib/demo/ink";
+import { SAGE } from "@/lib/demo/ink";
 import { openOn, ranAt, shownAt, type Payment, type Recording, type Stretch } from "@/lib/demo/move";
 
 // How long a payment is seen on its way to the shop and from there to the books. The wait in between is the real one.
@@ -51,7 +51,7 @@ export function Stage({ run, all, parts, film, className }: { run: Recording; al
     const dot = (x: number, y: number, size: number, light: number) => {
       pen.beginPath();
       pen.arc(x, y, size, 0, Math.PI * 2);
-      pen.fillStyle = `rgba(${PINK},${light})`;
+      pen.fillStyle = `rgba(${SAGE},${light})`;
       pen.fill();
     };
 
@@ -74,8 +74,8 @@ export function Stage({ run, all, parts, film, className }: { run: Recording; al
           pen.ellipse(x, level, wide, flat, 0, Math.PI, 0, true);
           pen.closePath();
           const ink = pen.createLinearGradient(x - wide, 0, x + wide, 0);
-          ink.addColorStop(0, `rgba(${PINK},${open ? 0.3 : 0.14})`);
-          ink.addColorStop(1, `rgba(${PINK},${open ? 0.08 : 0.04})`);
+          ink.addColorStop(0, `rgba(${SAGE},${open ? 0.3 : 0.14})`);
+          ink.addColorStop(1, `rgba(${SAGE},${open ? 0.08 : 0.04})`);
           pen.fillStyle = ink;
           pen.fill();
         }
