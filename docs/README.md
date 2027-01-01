@@ -23,6 +23,7 @@
 | | |
 | --- | --- |
 | See everything it does | [Features](features.md) |
+| Know what is on the live demo and what is not | [Which part runs where](architecture/hosting.md#which-part-runs-where) |
 | Run it on your machine | [Run it](../README.md#run-it) |
 | Take payments from your own code | `/docs` on the website, the [client libraries](../sdks/README.md), the [sample shop](../examples/shop/README.md) |
 | Know why something was built this way | [Decisions](architecture/README.md#decisions) |

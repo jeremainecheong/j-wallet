@@ -30,6 +30,16 @@ Each hop has a key of its own, so any of them can be repeated without looking at
 | Hour | The whole ledger added up again, Stripe's books against ours, pending money that is due, plan billing, personal data that is too old |
 | Day | Payouts, and every sealed entry against [the books](the-books.md) |
 
+## Everything killed in turn
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/everything-dark.svg"><img src="../images/everything-light.svg" width="100%" alt="Everything at once, on one Kubernetes machine with 4 processors. While customers paid, every part was killed without warning, one after another every 25 seconds: core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the data lake and its storage, Flink, Temporal and its database, Vault, the watchers, a proxy, the mesh, KEDA, Argo, the workers and CockroachDB. In two runs all 7,810 requests each were answered, 97.6 and 96.1 percent of them at the first try, and none of 2,329 confirmed money moves was lost. Afterwards the ledger, the sealed log, and the data lake agreed. Cells, regions, shadow testing, the ledger engine and the copies setup were not part of it."></picture>
+
+On one Kubernetes machine with everything that fits on it switched on, `make everything-drill` kills every part while customers pay. All 7,810 requests were
+answered in each of two runs, and none of 2,329 confirmed money moves was lost ([scorecard](../scorecard.md#everything-at-once)).
+
+Cells, regions, shadow testing, the ledger engine and the setup with several copies were each tried on their own, never at the same time as the rest, and nothing
+ran on a real server or on several machines yet.
+
 ## Several copies
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/copies-dark.svg"><img src="../images/copies-light.svg" width="100%" alt="Running several copies on Kubernetes. A load balancer spreads visitors over two to four copies of web, edge_api and core, which Kubernetes adds when their processors pass 600 millicores. edge_api finds every copy of core through a headless service and takes turns. Core knows three CockroachDB servers, each on its own machine; every row is on all three and a commit needs two, so losing one loses nothing."></picture>
@@ -71,6 +81,14 @@ so far ([0035](0035-losing-a-region-loses-nothing.md), [scorecard](../scorecard.
 [`release.sh`](../../deploy/k8s/scripts/release.sh) does all of it, and keeps the last three releases to go back to. The rules for database changes are in
 [`db`](../../db/README.md), and `make check-migrations` enforces them.
 
+### Real requests first, on a copy
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/shadow-dark.svg"><img src="../images/shadow-light.svg" width="100%" alt="Trying a new version first. Customers ask the running core, which also notes requests and answers on a tape in memory. The database is copied twice, as of one moment. The running version and the new one are then asked the same things, each on its own copy, in a network without a way out. Every answer is compared, then every table. The verdict is ready, not ready, or none, and only ready lets a release go on. All 22 mistakes that were hidden in new versions were found."></picture>
+
+Before anybody meets a new version of `core`, it can answer what the running one is being asked, on a private copy of the database. Every answer
+and every table is compared, and one cent of difference stops the release. All 22 mistakes put in on purpose were found
+([0031](0031-a-new-version-must-give-the-same-answers.md)).
+
 ### A few customers first
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/canary-dark.svg"><img src="../images/canary-light.svg" width="100%" alt="A gradual release on Kubernetes. Requests from the website and from shops go through Istio&#x27;s waypoint proxy, which sends 95% to the old version and 5% to the new one. Prometheus compares the two at the same moment: failed, refused and slow calls, crashes, and whether the books still add up. Argo Rollouts asks every 15 seconds. No worse eight times in a row: the new version goes to 25%, to 50%, to everybody. Worse twice in a row: the old version, which never stopped, has everything back within seconds. Too quiet to tell for half an hour: a person decides."></picture>
@@ -85,6 +103,13 @@ Compose and replaces one service at a time.
 Staff switch a feature on for one shop first and off for everybody within half a second. One that keeps failing turns itself off, and what
 customers already hold goes on working. With the fast way of paying broken on purpose, 16 of 200 buyers had to try again and all of them
 paid, once each. Decision and measurements: [0027](0027-features-have-switches.md).
+
+## Workers follow their queues
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/workers-dark.svg"><img src="../images/workers-light.svg" width="100%" alt="Workers follow their queues. Payments become events in Kafka. One kind of worker notes which shops to tell, another sends the webhooks, a third turns events into emails. KEDA counts the events nobody has read in Kafka, and asks the money monitor how many webhooks are due, and tells Kubernetes how many workers that needs: from one to four or six. In a rush of 15,000 webhooks all were delivered after 82 seconds instead of 119, and none was lost."></picture>
+
+In a rush, KEDA adds workers for webhooks and emails by how much waits, and takes them away slowly. On Kubernetes only
+([0036](0036-workers-follow-their-queues.md), [scorecard](../scorecard.md#workers-that-follow-their-queues)).
 
 ## A shop can change databases while it sells
 
