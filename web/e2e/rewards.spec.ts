@@ -101,6 +101,12 @@ test("someone pays by card, keeps what they earned, and it pays next time", asyn
     await buyer.goto("/wallet");
     await signInAsBuyer(buyer, email);
     await expect(buyer.getByTestId("shop-rewards")).toContainText("$2.00");
+    // A tap lifts the shop's card out of the wallet.
+    const card = buyer.getByTestId("shop-rewards").getByRole("button").first();
+    await card.click({ position: { x: 90, y: 15 } });
+    await expect(card).toHaveAttribute("aria-expanded", "true");
+    await expect(buyer.getByText("$2.00 to spend here.")).toBeVisible();
+    await expectUsable(buyer);
     await expectUsable(buyer);
   });
 
