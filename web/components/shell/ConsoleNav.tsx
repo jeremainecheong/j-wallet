@@ -26,27 +26,27 @@ export function showInStrip(link: HTMLAnchorElement | null) {
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
-    <nav className="glides flex gap-1 overflow-x-auto px-3 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-px md:overflow-y-auto md:px-3 md:pt-4 md:pb-4 md:[scrollbar-width:thin]" aria-label="Sections">
+    <nav className="glides flex gap-1 overflow-x-auto px-3 pb-3 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-px lg:overflow-y-auto lg:px-3 lg:pt-4 lg:pb-4 lg:[scrollbar-width:thin]" aria-label="Sections">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active =
           !!pathname && (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
         return (
           <Fragment key={item.href}>
-          {item.group && <p className="text-sidebar-foreground/70 hidden px-3.5 pt-4 pb-1 text-xs md:block">{item.group}</p>}
+          {item.group && <p className="text-sidebar-foreground/70 hidden px-3.5 pt-4 pb-1 text-xs lg:block">{item.group}</p>}
           <Link
             href={item.href}
             ref={active ? showInStrip : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors md:rounded-[10px] md:py-1.5",
+              "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-colors lg:rounded-[10px] lg:py-1.5",
               active &&
                 "bg-sidebar-accent text-sidebar-accent-foreground font-semibold",
             )}
           >
-            <Icon className="hidden size-4 md:block" aria-hidden />
-            <span className="md:hidden">{item.short ?? item.label}</span>
-            <span className="hidden md:inline">{item.label}</span>
+            <Icon className="hidden size-4 lg:block" aria-hidden />
+            <span className="lg:hidden">{item.short ?? item.label}</span>
+            <span className="hidden lg:inline">{item.label}</span>
           </Link>
           </Fragment>
         );

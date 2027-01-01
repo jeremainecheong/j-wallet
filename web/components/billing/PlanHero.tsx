@@ -56,7 +56,7 @@ function Rate({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-vault-muted text-sm">{label}</dt>
-      <dd className="tabular mt-1 text-xl font-semibold tracking-tight whitespace-nowrap md:text-2xl">{value}</dd>
+      <dd className="font-figure mt-1 text-xl whitespace-nowrap md:text-2xl">{value}</dd>
     </div>
   );
 }

@@ -141,7 +141,7 @@ function PotName({ pot }: { pot: Pot }) {
 
 // As large as the tile has room for, up to 40px.
 const PotAmount = ({ amount }: { amount: string }) => (
-  <span className="tabular block leading-none font-semibold tracking-[-0.045em]" style={{ fontSize: `min(2.5rem, ${(150 / amount.length).toFixed(1)}cqw)` }}>
+  <span className="font-figure block leading-none" style={{ fontSize: `min(2.5rem, ${(150 / amount.length).toFixed(1)}cqw)` }}>
     {amount}
   </span>
 );
@@ -255,7 +255,7 @@ function OnePot({
               {pot.goal && <p className="tabular font-display text-[2rem] leading-[0.95]">{Math.floor(filled(pot) ?? 0)}%</p>}
             </div>
             <div className="relative">
-              <p className="leading-none font-semibold tracking-[-0.045em]" style={{ fontSize: `min(4.5rem, ${(138 / formatMoney(pot.balance).length).toFixed(1)}cqw)` }}>
+              <p className="font-figure leading-none" style={{ fontSize: `min(4.5rem, ${(138 / formatMoney(pot.balance).length).toFixed(1)}cqw)` }}>
                 <RollingMoney amount={pot.balance} testId="pot-balance" />
               </p>
               <p className="mt-4 max-w-xs text-pretty">

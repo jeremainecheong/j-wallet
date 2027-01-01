@@ -37,7 +37,7 @@ export function ContactForm({ topic }: { topic: string }) {
         </p>
         <dl className="mt-6 border-t pt-5">
           <dt className="text-muted-foreground text-sm">Your reference</dt>
-          <dd className="tabular mt-1 text-2xl font-semibold tracking-tight">{state.reference}</dd>
+          <dd className="font-figure mt-1 text-2xl">{state.reference}</dd>
         </dl>
         <p className="text-muted-foreground mt-6 text-sm text-pretty">No email after a few minutes? The address may have a typing mistake in it, or it is in your spam folder.</p>
       </div>

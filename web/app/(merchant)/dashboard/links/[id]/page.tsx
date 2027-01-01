@@ -78,8 +78,8 @@ async function LinkDetail({ params }: { params: Params }) {
           </div>
         </Can>
       </div>
-      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-10 max-lg:order-2">
+      <div className="grid items-start gap-x-14 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-10 max-xl:order-2">
           <Tally aria-label="Collected">
             <Headline label="Collected" value={restMoney(link.amount_collected, link.currency)} note={`${salesText(link.sales)}, before fees and refunds.`} />
             {link.quantity !== null && link.remaining !== null && <Stock quantity={link.quantity} remaining={link.remaining} />}

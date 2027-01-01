@@ -8,7 +8,7 @@ import path from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const dir = process.env.PAYING_DIR ?? ".";
 const face = (file) => `data:font/woff2;base64,${fs.readFileSync(file).toString("base64")}`;
-const ours = path.join(import.meta.dirname, "../../app/fonts/jwallet-display.woff2");
+const ours = path.join(import.meta.dirname, "../../public/fonts/jwallet-display.woff2");
 const css = `
   @font-face{font-family:D;src:url(${face(ours)});font-weight:600 800}
   @font-face{font-family:H;src:url(${face(path.join(dir, "hanken-grotesk.woff2"))});font-weight:100 900}

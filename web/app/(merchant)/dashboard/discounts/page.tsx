@@ -87,9 +87,9 @@ function Row({ discount, manage }: { discount: Discount; manage: boolean }) {
   const state = discountState(discount);
   const used = discount.max_uses ? `${discount.uses} of ${discount.max_uses.toLocaleString("en-US")} used` : `${discount.uses} used`;
   return (
-    <li className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5" data-testid={`discount-${discount.code}`}>
+    <li className="flex flex-wrap items-center gap-x-6 gap-y-3 py-5 xl:gap-x-8" data-testid={`discount-${discount.code}`}>
       {/* The code as it stands on the flyer. */}
-      <p className={cn("ticket font-display w-full px-7 py-5 text-center text-[1.35rem] leading-[1.02] tracking-[0.02em] break-all sm:w-60", state === "ended" ? "bg-muted text-muted-foreground" : "bg-[#f7e8ae] text-[#161a17]")}>{discount.code}</p>
+      <p className={cn("ticket font-display w-full px-7 py-5 text-center text-[1.35rem] leading-[1.02] tracking-[0.02em] break-all sm:w-52 xl:w-60", state === "ended" ? "bg-muted text-muted-foreground" : "bg-[#f7e8ae] text-[#161a17]")}>{discount.code}</p>
       <div className="min-w-0 flex-1 basis-52">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[1.05rem] font-semibold tracking-tight">
           {offText(discount)}

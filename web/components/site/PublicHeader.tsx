@@ -27,7 +27,7 @@ export function PublicHeader({ over }: { over?: "picture" | "band" }) {
           <Link href="/sign-in" className={cn(link, "max-sm:hidden")}>
             Sign in
           </Link>
-          <Button asChild className={cn("ml-1 max-[22rem]:ml-0 max-[22rem]:px-3 sm:ml-2", "bg-foreground text-background hover:bg-foreground/85 shadow-none")}>
+          <Button asChild className="ml-1 shadow-none max-[22rem]:ml-0 max-[22rem]:px-3 sm:ml-2">
             <Link href={demoEnabled ? "/demo" : "/sign-up"}>
               <span className="big-text:hidden">{demoEnabled ? "See the demo" : "Open your shop"}</span>
               <span className="hidden big-text:inline">{demoEnabled ? "Demo" : "Sign up"}</span>

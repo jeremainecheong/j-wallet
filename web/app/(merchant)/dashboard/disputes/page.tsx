@@ -69,7 +69,7 @@ async function Disputes() {
                       Answer by <Time at={dispute.evidence_details.due_by} />
                     </p>
                   </div>
-                  <p className="tabular flex items-center gap-4 text-xl font-semibold tracking-tight">
+                  <p className="font-figure flex items-center gap-4 text-xl">
                     {restMoney(dispute.amount, dispute.currency)}
                     <ArrowRight className="text-muted-foreground size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none max-sm:hidden" aria-hidden />
                   </p>

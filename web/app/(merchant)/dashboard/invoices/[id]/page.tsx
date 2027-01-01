@@ -102,7 +102,7 @@ async function Detail({ params }: { params: Params }) {
           </div>
         </Can>
       </div>
-      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem] print:block">
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_21rem] print:block">
         <div className="min-w-0 space-y-10">
           <Money invoice={invoice} />
           {invoice.payments.length > 0 && <Payments invoice={invoice} />}

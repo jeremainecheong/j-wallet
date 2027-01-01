@@ -52,7 +52,7 @@ export function PlanPicker({
         <div>
           <label htmlFor={slider} className="flex items-baseline justify-between">
             <span>Monthly sales</span>
-            <output htmlFor={slider} className="tabular text-2xl font-semibold tracking-tight">
+            <output htmlFor={slider} className="font-figure text-2xl">
               {sales}
             </output>
           </label>

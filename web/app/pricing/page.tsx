@@ -87,10 +87,10 @@ export default function PricingPage() {
               on={<BillOnPaper />}
               className="md:pb-44"
             >
-              <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[4.75rem]">
+              <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[3.4rem] lg:text-[4.2rem] xl:text-[4.75rem]">
                 <span className="block">Free to start.</span> Loyalty included.
               </h1>
-              <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+              <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:max-lg:max-w-[24rem] lg:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
                 You pay for the sales you make, and about half as much when a regular pays from their balance.
               </p>
             </PictureTop>

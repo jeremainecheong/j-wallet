@@ -10,10 +10,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { demoEnabled } from "@/lib/demo/config";
 import "./globals.css";
 
-// Our own face for headlines and large amounts (drawn in design/type), one family for everything else, and a mono for ids. The mono is not preloaded: it arrives when a page first uses it. The families from Google are split by alphabet,
-// and a browser fetches only the parts whose letters are on the page.
+// Our own face for headlines and amounts (drawn in design/type), one family for everything else, and a mono for ids. The mono is
+// not preloaded: it arrives when a page first uses it. The families from Google are split by alphabet, and a browser fetches only
+// the parts whose letters are on the page.
 const display = localFont({
-  src: "./fonts/jwallet-display.woff2",
+  src: "../public/fonts/jwallet-display.woff2",
   weight: "600 800",
   variable: "--font-jwallet-display",
 });

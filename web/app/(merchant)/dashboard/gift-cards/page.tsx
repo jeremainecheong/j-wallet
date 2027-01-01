@@ -42,7 +42,7 @@ async function Content() {
   return (
     <>
       <Results report={report} shop={name} />
-      <div className="grid items-start gap-x-18 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="grid items-start gap-x-18 gap-y-12 xl:grid-cols-[minmax(0,1fr)_19rem]">
         {report.cards.length > 0 && (
           <section className="min-w-0">
             <h2 className="pb-4 text-[1.15rem] font-semibold tracking-tight">Sold</h2>
@@ -54,7 +54,7 @@ async function Content() {
             {report.sold > report.cards.length && <p className="text-muted-foreground mt-3 text-sm">The {report.cards.length} newest are shown.</p>}
           </section>
         )}
-      <section aria-label="Your gift page" className="space-y-5 max-lg:row-start-1 lg:col-start-2">
+      <section aria-label="Your gift page" className="space-y-5 max-xl:row-start-1 xl:col-start-2">
         <div>
           <h2 className="text-[1.15rem] font-semibold tracking-tight">{url ? "Where people buy them" : "Not on sale"}</h2>
           <p className="text-muted-foreground mt-1 text-sm text-pretty">

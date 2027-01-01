@@ -90,7 +90,7 @@ async function Detail({ params }: { params: Params }) {
           </div>
         )}
       </Tally>
-      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,42.5rem)_minmax(0,1fr)]">
+      <div className="grid gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,42.5rem)_minmax(0,1fr)]">
         <section aria-labelledby="proof" className="min-w-0">
           <h2 id="proof" className="font-display mb-5 text-2xl">
             {open ? "Your answer" : "What was sent"}

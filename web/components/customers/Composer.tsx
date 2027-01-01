@@ -56,7 +56,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
   const formId = useRef<HTMLFormElement>(null);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_23rem]">
       <Form
         ref={formId}
         className="grid min-w-0 gap-7"
@@ -161,7 +161,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
         </div>
         <p className="text-muted-foreground -mt-3 text-sm text-pretty">{footnote(draft, reach, lapsedDays)}</p>
       </Form>
-      <div className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-8">
+      <div className="grid min-w-0 grid-cols-1 gap-3 xl:sticky xl:top-8">
         <h2 className="mb-1 text-[1.15rem] font-semibold tracking-tight">What they get</h2>
         <NotificationPreview shop={shop} title={title} />
         <MessagePreview shop={shop} name={draft.kind === "one" ? draft.name : "Ana"} title={title} body={body} reward={rewards && reward} button={link !== NO_LINK} />

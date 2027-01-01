@@ -6,7 +6,7 @@ import { RotateCcw } from "@/components/icons";
 import { Lit } from "@/components/motion/Lit";
 import { cn } from "@/lib/utils";
 
-const TALL = "(max-aspect-ratio: 1/1)";
+const TALL = "(max-aspect-ratio: 1/1) and (max-width: 640px)";
 const ALT =
   "A sage green leather wallet holding a jwallet card and the cards of three shops: Fern & Field, Northside Books and Ash & Comb. A phone has just scanned the code on a shop's till and says Paid, 8 dollars, your next visit is on us.";
 
@@ -34,9 +34,9 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
     film.current.currentTime = 0;
     film.current.play().catch(() => setState("over"));
   };
-  const common = { alt: ALT, sizes: "100vw", quality: 75, loading: "eager", fetchPriority: "high" } as const;
+  const common = { alt: ALT, sizes: "(max-aspect-ratio: 1/1) 120vw, 100vw", quality: 75, loading: "eager", fetchPriority: "high" } as const;
   const wide = getImageProps({ ...common, src: "/art/home/hero-wide.webp", width: 2560, height: 1600 }).props;
-  const tall = getImageProps({ ...common, src: "/art/home/hero-tall.webp", width: 1170, height: 2532, sizes: "min(100vw, 40rem)" }).props;
+  const tall = getImageProps({ ...common, src: "/art/home/hero-tall.webp", width: 1170, height: 2532, sizes: "100vw" }).props;
 
   return (
     <section className="paying">
@@ -71,7 +71,7 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
       <div className="paying-words">{children}</div>
       {state === "over" && (
         <button type="button" onClick={again} className="paying-again pressable">
-          <RotateCcw className="size-4" aria-hidden /> Play it again
+          <RotateCcw className="size-4" aria-hidden /> Replay the payment
         </button>
       )}
     </section>

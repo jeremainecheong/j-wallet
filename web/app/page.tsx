@@ -49,7 +49,7 @@ const CUSTOMERS = [
   ["All their shops together", "They see how far each card is and what waits at which shop, and split a bill to the cent."],
 ] as const;
 
-const TITLE = "font-display text-[2.5rem] leading-[0.92] tracking-[-0.035em] text-balance md:text-[4rem]";
+const TITLE = "font-display text-[2.5rem] leading-[0.94] text-balance md:text-[4rem]";
 const WIDE = "mx-auto w-full max-w-6xl px-5";
 
 export default function Home() {

@@ -93,7 +93,7 @@ export function Figures({ label, rows }: { label: string; rows: (readonly [label
         {rows.map(([name, value]) => (
           <div key={name}>
             <dt className="text-muted-foreground text-sm">{name}</dt>
-            <dd className="tabular mt-1 text-xl font-semibold tracking-tight">{value}</dd>
+            <dd className="font-figure mt-1 text-xl">{value}</dd>
           </div>
         ))}
       </dl>

@@ -598,14 +598,14 @@ main:focus {
     max-width: 15em;
     margin-block: 1.6rem;
     color: #3b413c;
-    font-size: 1.25rem;
+    font-size: clamp(1.25rem, 1.2vw, 1.75rem);
     line-height: 1.4;
     text-wrap: balance;
   }
 }
 .paying-ways {
   flex-direction: column;
-  width: 14rem;
+  width: clamp(14rem, 13.5vw, 20rem);
 }
 .paying-film {
   margin-top: 1rem;
@@ -613,7 +613,7 @@ main:focus {
 .paying-again {
   position: absolute;
   z-index: 2;
-  right: clamp(1.25rem, 6vw, 6rem);
+  left: clamp(1.25rem, 6vw, 6rem);
   bottom: 1.5rem;
   display: flex;
   min-height: 2.75rem;
@@ -627,25 +627,31 @@ main:focus {
     text-underline-offset: 4px;
   }
 }
-@media (max-aspect-ratio: 1/1) {
+@media (max-height: 44.9rem) {
+  .paying-again {
+    display: none;
+  }
+}
+/* The picture is 8 by 5. Where the window is taller than that, all of it stands at the foot, and the ground above it has the
+   colours of its top edge. Wider than the window on a tablet held upright, or the wallet would be small. */
+@media (max-aspect-ratio: 8/5), (max-width: 65.6rem) {
   .paying {
-    --h: clamp(2.9rem, 14.6vw, 8.1rem);
-    --s: min(100vw, 40rem);
-    --t: calc(17.6rem + 2.76 * var(--h) - 0.845 * var(--s));
-    height: max(100svh, calc(var(--t) + 2.164 * var(--s)));
-    max-height: none;
+    --scene: 100vw;
+    background: linear-gradient(90deg, #d8ded6, #e6ece3 10%, #e8eee5 32%, #dee5de 42%, #e9f0e6 60%, #e8f0e8) 100% 0 / var(--scene) 100%;
   }
   .paying-scene {
-    inset: auto;
-    top: var(--t);
-    left: calc(50% - var(--s) / 2);
-    width: var(--s);
-    height: calc(2.164 * var(--s));
-    mask: linear-gradient(#0000, #000 30%);
-    & img,
-    & video {
-      object-position: 50% 100%;
-    }
+    inset: auto 0 0 auto;
+    width: var(--scene);
+    height: calc(0.625 * var(--scene));
+    mask: linear-gradient(#0000, #000 6%);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .paying {
+    --h: min(12.5vw, 8.1rem);
+    --scene: 120vw;
+    height: max(100svh, calc(19.2rem + 2.76 * var(--h) + 0.57 * var(--scene)));
+    max-height: none;
   }
   .paying-words {
     top: 5rem;
@@ -676,6 +682,27 @@ main:focus {
     display: none;
   }
 }
+/* A phone has a picture of its own. */
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  .paying {
+    --h: max(2.9rem, 14.6vw);
+    --t: calc(17.6rem + 2.76 * var(--h) - 84.5vw);
+    height: max(100svh, calc(var(--t) + 216.4vw));
+    background: var(--table);
+  }
+  .paying-scene {
+    inset: auto;
+    top: var(--t);
+    left: 0;
+    width: 100%;
+    height: 216.4vw;
+    mask: linear-gradient(#0000, #000 30%);
+    & img,
+    & video {
+      object-position: 50% 100%;
+    }
+  }
+}
 /* Text at double size takes as many lines as it needs, so there the picture simply follows the words, and they stay put. */
 @media (max-width: 18rem) {
   .paying {
@@ -690,7 +717,7 @@ main:focus {
     left: auto;
     flex: none;
     align-self: center;
-    margin-top: calc(1rem - 0.845 * var(--s));
+    margin-top: calc(1rem - 84.5vw);
   }
   .paying-words {
     position: relative;
@@ -704,14 +731,6 @@ main:focus {
   }
   .paying-ways {
     flex-flow: column;
-  }
-}
-@media (max-aspect-ratio: 1/1) and (min-width: 641px) {
-  .paying-scene {
-    mask:
-      linear-gradient(#0000, #000 30%),
-      linear-gradient(90deg, #0000, #000 14%, #000 90%, #0000);
-    mask-composite: intersect;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

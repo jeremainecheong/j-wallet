@@ -60,7 +60,7 @@ async function Deals() {
   const { currency } = data[0];
   return (
     <>
-      <Stage aria-label="Sold as deals" className="grid items-start gap-x-12 gap-y-8 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)]">
+      <Stage aria-label="Sold as deals" className="grid items-start gap-x-12 gap-y-8 p-6 md:p-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)]">
         <div>
           <Headline
             label="Paid by customers for deals"
@@ -74,7 +74,7 @@ async function Deals() {
           {onSale.length >= MOST_ON_OFFER && <p className="text-vault-muted mt-5 text-sm">You can sell {MOST_ON_OFFER} deals at a time. Stop one to add another.</p>}
         </div>
         {onSale.length > 0 && (
-          <ul className="grid gap-3 sm:grid-cols-2 max-lg:-mx-3 max-lg:-mb-3" aria-label="Deals on sale">
+          <ul className="grid gap-3 sm:grid-cols-2 max-xl:-mx-3 max-xl:-mb-3" aria-label="Deals on sale">
             {onSale.map((deal, i) => (
               <Tile key={deal.id} deal={deal} colour={COLOURS[i % COLOURS.length]} manage={manage} />
             ))}
@@ -114,7 +114,7 @@ function Tile({ deal, colour, manage }: { deal: Deal; colour: string; manage: bo
       {deal.item && <p className="mt-2 text-pretty">{dealText(deal)}</p>}
       <div className="tabular mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-8">
         <p>
-          <span className="block text-2xl font-semibold tracking-tight">{restMoney(deal.taken.amount_minor, deal.currency)}</span>
+          <span className="font-figure block text-2xl">{restMoney(deal.taken.amount_minor, deal.currency)}</span>
           {deal.sold.toLocaleString("en-US")} sold
         </p>
         <p>{restMoney(deal.unspent.amount_minor, deal.currency)} still to spend</p>

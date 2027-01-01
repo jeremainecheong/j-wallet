@@ -23,7 +23,7 @@ export function MonthSpent({ currency, version, onMonths }: { currency: string; 
       <p className="font-display text-[2.75rem] leading-[0.94] text-balance md:text-[3.25rem]">
         {spent ? (
           <>
-            You spent <span className="tabular tracking-[-0.045em]">{formatMoney(month.amount)}</span> in {monthName(month.month)}
+            You spent <span className="tabular">{formatMoney(month.amount)}</span> in {monthName(month.month)}
           </>
         ) : (
           `Nothing spent in ${monthName(month.month)} yet`

@@ -83,7 +83,7 @@ function Figure({ label, value, note }: { label: string; value: string; note: st
     <div className="px-6 py-4 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4">
       <dt className="text-vault-muted text-sm">{label}</dt>
       <dd className="max-sm:text-right">
-        <span className="tabular block text-xl font-semibold tracking-tight sm:mt-1 sm:text-2xl">{value}</span>
+        <span className="font-figure block text-xl sm:mt-1 sm:text-2xl">{value}</span>
         <span className="text-vault-muted text-xs">{note}</span>
       </dd>
     </div>

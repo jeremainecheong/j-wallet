@@ -81,8 +81,8 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
                 >
                   <Face id={id} />
                 </span>
-                <span className={cn("mt-1.5 text-xs leading-4 font-medium whitespace-nowrap transition-colors duration-500 big-text:text-[4vw] big-text:leading-none lg:text-sm lg:leading-5", been ? "text-vault-foreground" : "text-vault-muted")}>{name}</span>
-                <span className="text-vault-muted hidden text-xs leading-4 whitespace-nowrap lg:block">{been ? <span className="tabular">{timed(first.get(id)!)}</span> : made}</span>
+                <span className={cn("mt-1.5 text-xs leading-4 font-medium whitespace-nowrap transition-colors duration-500 big-text:text-[4vw] big-text:leading-none", layout === "wide" && "max-xl:text-[0.6875rem] xl:text-sm xl:leading-5", been ? "text-vault-foreground" : "text-vault-muted")}>{name}</span>
+                <span className="text-vault-muted hidden text-xs leading-4 whitespace-nowrap xl:block">{been ? <span className="tabular">{timed(first.get(id)!)}</span> : made}</span>
               </Part>
             </li>
           );
@@ -90,7 +90,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
       </ul>
       {layout === "wide" &&
         FRAMES.map(({ zone, at: [, y], name }) => (
-          <p key={zone} aria-hidden className="text-vault-muted absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--vault) px-2.5 py-0.5 text-xs whitespace-nowrap" style={{ left: `${(name / width) * 100}%`, top: `${(y / height) * 100}%` }}>
+          <p key={zone} aria-hidden className="text-vault-muted absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--vault) px-2.5 py-0.5 text-xs whitespace-nowrap max-xl:px-1.5 max-xl:text-[0.625rem]" style={{ left: `${(name / width) * 100}%`, top: `${(y / height) * 100}%` }}>
             {ZONES[zone]}
           </p>
         ))}

@@ -29,7 +29,7 @@ export function PrepaidHere({ orderId, name }: { orderId: string; name: string }
               {isZero(shop.frozen) ? "Used first when you pay here" : `${formatMoney(shop.frozen)} is being checked`}
             </span>
           </p>
-          <p className="tabular shrink-0 text-2xl font-semibold">{formatMoney(shop.held)}</p>
+          <p className="font-figure shrink-0 text-2xl">{formatMoney(shop.held)}</p>
         </div>
       ) : (
         <>

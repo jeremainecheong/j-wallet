@@ -73,7 +73,7 @@ function Window({ store, online, mayEdit, name, currency }: { store: StoreSettin
   const complete = steps.every(({ done }) => done);
   const open = !!store?.published;
   return (
-    <section aria-label="Your store" className="rise-in grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+    <section aria-label="Your store" className="rise-in grid items-center gap-x-14 gap-y-8 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <div className="relative min-w-0">
         <StorePreview name={name} store={store} items={online} currency={currency} />
         <DoorSign open={open} className="absolute -top-2 right-5 w-28 sm:w-40" />

@@ -80,7 +80,7 @@ async function Customer(params: Params) {
           <Figure label="Last visit" value={timeAgo(seconds(customer.last_visit_at), now)} />
         </Figures>
       </Stage>
-      <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="grid items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <section aria-labelledby="visits" className="min-w-0 space-y-4">
           <h2 id="visits" className="font-display text-2xl">
             Visits

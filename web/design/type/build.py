@@ -1,4 +1,4 @@
-"""The headline typeface, drawn for jwallet: app/fonts/jwallet-display.woff2 and wordmark.svg.
+"""The headline typeface, drawn for jwallet: public/fonts/jwallet-display.woff2 (the site and our emails) and wordmark.svg.
 
     pip install fonttools brotli skia-pathops numpy && python3 build.py
 
@@ -182,4 +182,4 @@ def wordmark(F,K):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {-y:.0f}"><path fill="#455d49" d="{svg(o,1)}"/></svg>\n'
 if __name__=='__main__':
     import pathlib; here=pathlib.Path(__file__).resolve().parent
-    main(sys.argv[1] if len(sys.argv)>1 else str(here.parents[1]/'app/fonts/jwallet-display.woff2'),1140)
+    main(sys.argv[1] if len(sys.argv)>1 else str(here.parents[1]/'public/fonts/jwallet-display.woff2'),1140)

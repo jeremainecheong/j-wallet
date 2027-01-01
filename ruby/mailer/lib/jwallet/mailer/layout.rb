@@ -11,6 +11,8 @@ module Jwallet
     # screens).
     class Layout
       SANS = "'Hanken Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+      # Our own letters for the title, the amount and a code. Where a mail client drops them, the next one is bold too.
+      DISPLAY = "'Jwallet Display',#{SANS}".freeze
       SAGE = "#455d49"
       LEATHER = "#96a48d"
       GROUND = "#e6ece3"
@@ -35,6 +37,7 @@ module Jwallet
           <title>#{h(@content.subject)}</title>
           <style>
           @font-face { font-family: 'Hanken Grotesk'; font-weight: 100 900; src: url('#{h(@web)}/fonts/hanken-grotesk.woff2') format('woff2'); }
+          @font-face { font-family: 'Jwallet Display'; font-weight: 700; src: url('#{h(@web)}/fonts/jwallet-display.woff2') format('woff2'); }
           @media (prefers-color-scheme: dark) {
             .page { background: #0f1210 !important; }
             .card { background: #1b201c !important; }
@@ -93,11 +96,11 @@ module Jwallet
 
       def header
         amount = @content.amount && <<~HTML.chomp
-          <div class="ink" style="margin-top:12px;font:600 52px/56px #{SANS};letter-spacing:-2.3px;color:#{TEXT};font-variant-numeric:tabular-nums;">#{h(@content.amount)}</div>
+          <div class="ink" style="margin-top:12px;font:700 48px/56px #{DISPLAY};letter-spacing:-0.5px;color:#{TEXT};font-variant-numeric:tabular-nums;">#{h(@content.amount)}</div>
         HTML
         <<~HTML.chomp
           <div class="muted" style="font:500 14px/20px #{SANS};color:#{MUTED};">#{h(@content.eyebrow)}</div>
-          <div class="title ink" style="margin-top:6px;font:600 32px/1.1 #{SANS};letter-spacing:-1px;color:#{TEXT};">#{h(@content.title)}</div>
+          <div class="title ink" style="margin-top:6px;font:700 31px/1.12 #{DISPLAY};color:#{TEXT};">#{h(@content.title)}</div>
           #{amount}
           <div style="height:28px;line-height:28px;">&#8202;</div>
         HTML
@@ -128,7 +131,7 @@ module Jwallet
       # One selectable run of digits: spaces would be copied along with it.
       def html_code(value)
         <<~HTML.chomp
-          <div class="chip ink" style="margin:0 0 20px;padding:22px 12px;border-radius:20px;background:#{GROUND};text-align:center;font:600 38px/44px #{SANS};letter-spacing:10px;text-indent:10px;color:#{TEXT};font-variant-numeric:tabular-nums;">#{h(value)}</div>
+          <div class="chip ink" style="margin:0 0 20px;padding:22px 12px;border-radius:20px;background:#{GROUND};text-align:center;font:700 36px/44px #{DISPLAY};letter-spacing:10px;text-indent:10px;color:#{TEXT};font-variant-numeric:tabular-nums;">#{h(value)}</div>
         HTML
       end
 

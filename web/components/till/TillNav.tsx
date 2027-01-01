@@ -23,7 +23,7 @@ export function TillNav({ tabs, shop }: { tabs: TillTab[]; shop: string }) {
           ref={here ? showInStrip : undefined}
           aria-current={here ? "page" : undefined}
           className={cn(
-            "focus-visible:ring-ring/60 text-vault-muted hover:text-vault-foreground flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]",
+            "focus-visible:ring-ring/60 text-vault-muted hover:text-vault-foreground flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] sm:max-xl:px-3.5",
             here && "bg-gold text-gold-foreground hover:text-gold-foreground",
           )}
         >

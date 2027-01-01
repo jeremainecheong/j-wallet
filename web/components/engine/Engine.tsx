@@ -155,7 +155,7 @@ function Speed({ burst }: { burst: Burst | null }) {
   return (
     <div>
       <h2 id="speed">Payments a second, on this server</h2>
-      <p className="font-display tabular mt-2 text-[5.5rem] leading-[0.9] tracking-[-0.045em] md:text-[8rem]">{figures ? Math.round(figures.per_second) : "–"}</p>
+      <p className="font-display tabular mt-2 text-[5.5rem] leading-[0.9] md:text-[8rem]">{figures ? Math.round(figures.per_second) : "–"}</p>
       <p className="text-muted-foreground mt-4">
         {burst ? `${count(burst.figures.paid)} of ${count(burst.size)} paid in ${(burst.elapsed / 1000).toFixed(1)} seconds` : "Waiting for the first burst"}
       </p>

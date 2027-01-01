@@ -13,7 +13,7 @@ Read it before changing a screen.
    black and white ("too simplistic and too monochrome"), silver coins ("too crypto"), white and empty pages, a felt pocket
    ("not wallet-y, payments-y enough"), and a site all in burgundy ("no balance", "really hard to use").
 4. **Direction.** White pages with one large thing on each, and three colours that each have a job. **Sage** is the brand: the logo, the one filled
-   button, pale panels (`bg-vault`). **Navy** is for what a page is about: at most one block of it (`bg-navy` with `dark` beside it). Inside the
+   button (in the header as well; black only marks the chosen one of several), pale panels (`bg-vault`). **Navy** is for what a page is about: at most one block of it (`bg-navy` with `dark` beside it). Inside the
    dashboard and the till `bg-vault` is that block (`navy-panels`), so use `bg-accent` there for a pale panel. **Pale yellow** (`#f7e8ae`, "butter") is the
    spark: a reward, a note, the bar that counts. It is always flat, with ink or navy on it and never sage words. Sage and yellow alone look like the green
    and gold that was turned down; navy or white has to be there too. Nothing else brings in a hue except the shops' own cards and marks.
@@ -28,7 +28,7 @@ Read it before changing a screen.
 5. **Type, colour, key visual.** Titles and large amounts are in Jwallet Display, a face of our own, drawn from nothing in `design/type`. Its dots are plain and round: the flap is the dot in the logo and nowhere else ("abit excessive to have the flap on
    every dot"). So the name is never typed as a logo, it is always the drawing. `font-display` and `font-figure` set the face: weight 700, no tightening,
    because the spacing is in the letters, and figures of equal width in amounts. It has one axis, weight from 600 to 800, and the accents of Western,
-   Central and Northern Europe. What is read, and everything under 18 px, is Hanken Grotesk; Geist Mono only for ids. Sentence
+   Central and Northern Europe. The file is in `public/fonts` and not in `app`, because the emails fetch it from there too (`ruby/mailer`). What is read, and everything under 18 px, is Hanken Grotesk; Geist Mono only for ids. Sentence
    case everywhere, no small capitals, and nothing under 14 px (`text-xs` is 14 px here). `--success` / `--warning` / `--destructive` are for money states only. Shops' own cards keep their own colours
    (`lib/shopLook.ts`). Pictures are of three kinds: one 3D scene of the wallet at the moment of paying (`design/paying`), shops and counters in
    daylight (`public/art/photos`), and single leather objects without a ground (`public/art/objects`). They are generated, so the people in them are
@@ -255,3 +255,7 @@ Read it before changing a screen.
 54. **The thing on the counter** (`/demo`, `components/demo/Thing`). Each of the four ways in has one modelled object that does its part when it is
     touched: the reader takes a card, the spike takes slips, the book stays locked, the shop moves house. They were made in parts so that they can
     move, and every one is still a picture of itself with nothing moving.
+55. **On a tablet** (768 to 1200 px), which is neither a small desk nor a large phone. The sidebar of the dashboard and of the staff pages comes at 1024 px.
+    It takes its share of the page, so columns beside each other wait until 1280 px there (`xl:`, never `lg:`). On the homepage the whole scene lies
+    at the foot with the words above it, and it fills the page only from 8:5 on. The till keeps one line of bar: it lets go of names first and never of a button.
+    Every page is looked at in 1024 by 768 and in 820 by 1180: no words on other words, and nothing scrolls sideways.

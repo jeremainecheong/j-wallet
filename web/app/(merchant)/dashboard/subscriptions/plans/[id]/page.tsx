@@ -88,8 +88,8 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
           </Can>
         )}
       </div>
-      <div className="grid items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-8 max-lg:order-2">
+      <div className="grid items-start gap-x-14 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-8 max-xl:order-2">
           <Tally aria-label="Members" className="md:grid-cols-1">
             <Headline label="Members now" value={people(headCount(plan.subscribers))} note={`${countsText(plan.subscribers)}.`} />
           </Tally>

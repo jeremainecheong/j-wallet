@@ -33,25 +33,25 @@ export function ConsoleShell({
   return (
     <div className={cn("flex min-h-dvh flex-col", band && "[--band:1.5rem]")}>
       {band && <header className="bg-[#8f9d86] px-5 text-xs leading-6 font-semibold text-[#161a17] print:hidden">{band}</header>}
-      <div className="flex flex-1 flex-col md:flex-row">
-      <aside className="print:hidden bg-sidebar text-sidebar-foreground border-sidebar-border relative isolate shrink-0 md:w-64 md:border-r">
-       <div className="flex flex-col md:sticky md:top-0 md:h-[calc(100dvh-var(--dock)-var(--band,0rem))]">
+      <div className="flex flex-1 flex-col lg:flex-row">
+      <aside className="print:hidden bg-sidebar text-sidebar-foreground border-sidebar-border relative isolate shrink-0 lg:w-64 lg:border-r">
+       <div className="flex flex-col lg:sticky lg:top-0 lg:h-[calc(100dvh-var(--dock)-var(--band,0rem))]">
         <div className="flex h-16 items-center gap-2 px-5">
           <Logo suffix={area} className="[&>span:first-child]:text-(--logo)" />
-          <div className="ml-auto flex items-center gap-1 md:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent">
+          <div className="ml-auto flex items-center gap-1 lg:hidden [&_button]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent">
             <CommandMenu items={items} search={search} compact />
             {footer}
             <ThemeToggle />
           </div>
         </div>
-        <div className="hidden px-3 pt-2 md:block">
+        <div className="hidden px-3 pt-2 lg:block">
           <CommandMenu items={items} search={search} />
         </div>
         <Suspense fallback={<ConsoleNavLinks items={items} pathname={null} />}>
           <ConsoleNav items={items} />
         </Suspense>
-        {identity && <div className="mt-auto hidden px-5 pb-4 md:block">{identity}</div>}
-        <div className={cn("border-sidebar-border hidden items-center gap-2 border-t p-4 md:flex", !identity && "mt-auto")}>
+        {identity && <div className="mt-auto hidden px-5 pb-4 lg:block">{identity}</div>}
+        <div className={cn("border-sidebar-border hidden items-center gap-2 border-t p-4 lg:flex", !identity && "mt-auto")}>
           <SandboxBadge />
           <div className="[&_button]:text-sidebar-foreground/80 [&_a]:text-sidebar-foreground/80 [&_button:hover]:text-sidebar-foreground [&_button:hover]:bg-sidebar-accent ml-auto flex items-center gap-1">
             {footer}

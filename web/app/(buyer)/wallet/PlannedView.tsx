@@ -90,7 +90,7 @@ export function PlannedRow({ schedule, onOpen }: { schedule: Schedule; onOpen: (
         ) : (
           <>
             <span className="text-xs font-semibold">{new Date(year, month - 1, 1).toLocaleDateString("en-US", { month: "short" })}</span>
-            <span className="tabular mt-1 text-[1.5rem] font-semibold tracking-tight">{day}</span>
+            <span className="font-figure mt-1 text-[1.5rem]">{day}</span>
           </>
         )}
       </span>
