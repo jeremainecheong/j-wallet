@@ -21,7 +21,8 @@ module Jwallet
                                  capture_method: attempt["capture_method"],
                                  stripe_payment_method_id: attempt["stripe_payment_method_id"],
                                  stripe_customer_id: attempt["stripe_customer_id"].to_s,
-                                 created_at: attempt["created_at"].to_s, payment_type: attempt["payment_type"].to_s)
+                                 created_at: attempt["created_at"].to_s, payment_type: attempt["payment_type"].to_s,
+                                 recurring: attempt["recurring"].to_s)
       end
 
       def topup_proto(topup)

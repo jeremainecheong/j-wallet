@@ -9,6 +9,8 @@ RSpec.describe Payments::StripeSettlements, :db do
         ADD COLUMN IF NOT EXISTS stripe_account STRING NOT NULL DEFAULT 'platform',
         ADD COLUMN IF NOT EXISTS status STRING
     SQL
+    # What others left in a shared database, such as yesterday's "available tomorrow", would count as this example's.
+    described_class.post_available(db, on_error: ->(*) {})
   end
 
   def mirror(available_on:, type: "charge", amount: 4_000, fee: 146, status: "pending", account: "platform")

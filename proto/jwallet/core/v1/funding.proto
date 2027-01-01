@@ -104,6 +104,8 @@ message CardAttemptToRun {
   string created_at = 8;
   // Stripe's payment method type; empty means card.
   string payment_type = 9;
+  // RENEWAL when nobody pressed a button, as for an automatic top-up. Stripe is told.
+  string recurring = 10;
 }
 
 message ApproveFundingPlanResponse {

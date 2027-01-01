@@ -102,7 +102,10 @@ def test_a_subscription_that_should_have_renewed_is_noticed(conn):
 
 def test_money_on_its_way_without_a_reason_is_noticed(conn):
     def unexplained():
-        return value(checks.clearing(conn), "jwallet_clearing_unexplained_minor", account="held", currency="USD")
+        # Nothing is said about a currency in which nothing was ever held, as in a new database.
+        found = values(checks.clearing(conn), "jwallet_clearing_unexplained_minor", account="held", currency="USD")
+        assert len(found) <= 1
+        return sum(found)
 
     conn.execute(
         "INSERT INTO ledger.ledger_accounts (owner_type, owner_id, purpose, currency) "

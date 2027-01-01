@@ -13,3 +13,7 @@ description = "Stripe price lookup keys are names, not credentials"
 targetRules = ["generic-api-key"]
 regexTarget = "match"
 regexes = ['''lookup_key["' =>:]+jwallet_[a-z]+_v\d+''']
+
+[[allowlists]]
+description = "The made-up key in ruby/core/spec/shadow/comparison_spec.rb"
+regexes = ['''1a2b3c4d5e6f7g8h9i0j''']

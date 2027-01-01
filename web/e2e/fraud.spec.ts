@@ -47,7 +47,8 @@ test("money passed along is seen across payments, and its next transfer waits", 
   await enterDemo(page, "operator");
   await page.goto("/risk/patterns");
   const seen = page.getByRole("link", { name: "Money passed along" });
-  await expect(seen).toHaveCount(3);
+  // Three from the demo's own trouble, and more where the thief was watched as well.
+  await expect(seen.nth(2)).toBeAttached();
   await expect(page.getByText("3 transfers in a row").first()).toBeAttached();
   await seen.first().click();
   await expect(page).toHaveURL(/\/customers\/buyer\//);

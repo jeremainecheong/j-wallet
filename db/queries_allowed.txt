@@ -53,6 +53,8 @@ AS t AS OF SYSTEM TIME _ WHERE
 
 # Every feature's switch, and the shops that have one set for themselves (packs/features).
 ^SELECT \(SELECT value FROM features\.stamp WHERE id = _\) AS stamp
+^SELECT \* FROM features\.switches$
+^DELETE FROM features\.shops$
 # Which shops are not in the reports' copy yet: one row for each shop, every few seconds by one process.
 ^SELECT m\.id FROM onboarding\.merchants AS m LEFT JOIN reports\.shops AS s ON .* reports\.loads AS l WHERE
 # Which shops have finished days that are not in their reports yet: one row for each shop, every quarter of an hour.

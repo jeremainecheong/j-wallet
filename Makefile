@@ -21,7 +21,7 @@ LAKE    := docker compose -f deploy/compose/docker-compose.yml -f deploy/compose
 LOADGEN := ADMIN_DATABASE_URL=$${ADMIN_DATABASE_URL:-postgresql://root@localhost:26257/jwallet?sslmode=disable} \
            CORE_TOKEN_LOADGEN=$${CORE_TOKEN_LOADGEN:-local-only-loadgen-caller-token}
 
-.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions mesh-drill mesh-kill-drill login-drill login-cluster-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes lake lake-down test-lake lake-drill lake-logins-drill
+.PHONY: up down reset demo stack stack-down observe profile kind kind-down migrate check-migrations check-queries seed changefeeds event-shapes check-events sql proto test test-ruby test-python test-web test-browser test-woocommerce test-sdks test-observability perf ramp fuzz soak kill-drill fraud-drill copies copies-drill copies-down torture torture-mistakes prove restore-drill move-up move-drill move-kills move-down cells-up cells-specs cells-break cells-busy cells-down regions regions-drill regions-speed regions-torture regions-down feature-drill permissions everything-drill mesh-drill mesh-kill-drill login-drill login-cluster-drill queue-drill lint security tamper-drill engine engine-down engine-simulate engine-mistakes engine-drill engine-bench reports-drill shadow shadow-mistakes lake lake-down test-lake lake-drill lake-logins-drill
 
 up:            ## start local infrastructure and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -218,6 +218,9 @@ copies-down:   ## stop the copies and delete their database
 
 queue-drill:   ## on Kubernetes with components/autoscale: a rush of sales with one worker of each, then with as many as it needs (10 min)
 	test/recovery/queue_drill.sh compare
+
+everything-drill: ## on a cluster with overlays/k3s-everything: kill every part while customers pay, then compare every copy of the books (15 min)
+	test/recovery/everything_drill.sh
 
 mesh-drill:    ## on Kubernetes: try every connection between services, and listen for anything readable (2 min)
 	python3 test/mesh/drill.py

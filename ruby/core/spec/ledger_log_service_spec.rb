@@ -84,6 +84,7 @@ RSpec.describe Jwallet::Core::LedgerLogService, :db do
 
   it "gives the newest checkpoint, and proof that it begins with an earlier one" do
     expect { service.get_ledger_log(v1::GetLedgerLogRequest.new, nil) }.to raise_error(GRPC::NotFound) if LedgerLog.head(db).nil?
+    LedgerLog.start_over(db, reason: "A spec began.") # on a new database no log has ended yet
     payment
     seal
     refund(100)

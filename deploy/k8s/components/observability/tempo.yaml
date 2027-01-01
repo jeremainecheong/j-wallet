@@ -41,6 +41,10 @@ spec:
           ports:
             - { name: http, containerPort: 3200 }
             - { name: otlp, containerPort: 4318 }
+          env:
+            # Go cleans up before it reaches the limit below. Without this it does not know the
+            # limit: writing a block needs 300 MiB for a moment, and it was killed again and again.
+            - { name: GOMEMLIMIT, value: 400MiB }
           readinessProbe:
             httpGet: { path: /ready, port: http }
             periodSeconds: 10

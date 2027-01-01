@@ -15,8 +15,11 @@ source deploy/k8s/scripts/lib.sh
 SELL="${SELL:-500}" FOR="${FOR:-40}"
 WORKERS=(webhook-dispatcher webhook-delivery mail-consumer)
 
-# sales WORKER ARGUMENTS of sales.rb. Selling runs in a reader of events, because it is a sender that gets killed.
-sales() { kc exec -i "deploy/$1" -- bundle exec ruby - "${@:2}" <test/recovery/queues/sales.rb 2> >(grep -v '^Found' >&2); }
+# sales ARGUMENTS of sales.rb. In core's pod: with components/vault only core may make shops, and it has the key for their secrets.
+sales() {
+  local core; core="$(kc get pod -l app.kubernetes.io/name=core --field-selector=status.phase=Running -o name | head -n 1)"
+  kc exec -i "${core}" -- env WEBHOOK_ALLOW_HTTP=1 WEBHOOK_ALLOW_PRIVATE_HOSTS=1 bundle exec ruby - "$@" <test/recovery/queues/sales.rb 2> >(grep -v '^Found' >&2)
+}
 shop() { kc exec drill-shop -- ruby -rnet/http -e 'puts Net::HTTP.get("localhost", ARGV[0], 8080)' "/$1"; }
 field() { sed -n "s/.*\"$1\":\([0-9.]*\).*/\1/p"; }
 running() { kc get deploy "$1" -o jsonpath='{.status.readyReplicas}'; }
@@ -60,7 +63,7 @@ Y
   kc set env deploy/webhook-delivery WEBHOOK_ALLOW_HTTP=1 WEBHOOK_ALLOW_PRIVATE_HOSTS=1 >/dev/null
   kc rollout status deploy/webhook-delivery --timeout=300s >/dev/null
   kc wait pod/drill-shop --for=condition=Ready --timeout=60s >/dev/null
-  sales webhook-delivery open 41 http://drill-shop:8080
+  sales open 41 http://drill-shop:8080
 }
 # So that a sender can be killed from inside its pod: nothing in a container can kill its first process.
 share_processes() {
@@ -68,7 +71,7 @@ share_processes() {
 }
 tidy() {
   hold ""
-  sales webhook-delivery close || true
+  sales close || true
   share_processes null
   kc set env deploy/webhook-delivery WEBHOOK_ALLOW_HTTP- WEBHOOK_ALLOW_PRIVATE_HOSTS- >/dev/null
   kc delete authorizationpolicy/drill-shop >/dev/null 2>&1 || true
@@ -94,7 +97,7 @@ rush() {
   shop forget >/dev/null
   file="$(mktemp)"
   started="${SECONDS}"
-  sales webhook-dispatcher sell "${FOR}" "${SELL}" >"${file}" &
+  sales sell "${FOR}" "${SELL}" >"${file}" &
   local seller=$!
   if [[ -n "${2:-}" ]]; then { sleep 20; "$2"; } & fi
   sleep 3
@@ -147,7 +150,7 @@ case "${1:-}" in
   hang)
     settled
     echo "== a shop whose server never answers: 4000 sales in 20 s"
-    sales webhook-dispatcher sell 20 200 hanging >/dev/null
+    sales sell 20 200 hanging >/dev/null
     most=0
     for _ in $(seq 20); do now="$(asked webhook-delivery)"; ((now > most)) && most="${now}"; sleep 3; done
     echo "  most senders ${most}"
