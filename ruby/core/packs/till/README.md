@@ -1,42 +1,46 @@
 # Till
 
-Sales at the counter: what was rung up, and one day's totals. The items are the shop's products (`Catalog`).
+Counter sales: items sold and daily totals. The items are the shop's products (`Catalog`).
 
-- **A sale is paid when its order is COMPLETED, and never for another reason.** The till shows what that says, so it cannot run ahead of
-  the money. Status is worked out when read (`Till::Sales.status`), not stored.
-- **The order is made when the customer presses Pay**, tip included. Another tip voids the unpaid order and makes a new one under a lock
-  on the sale, so only one order can ever be paid. Locks go sale, then order.
-- **15 minutes.** `orders.pay_before` holds the same limit, so a late Pay is refused by the order itself. A card already being charged finishes.
+- **A sale is paid only when its order is COMPLETED.** The till shows the order's status, so it never shows a payment that has not
+  completed. The status is calculated when read (`Till::Sales.status`), not stored.
+- **The order is created when the customer presses Pay**, tip included. Changing the tip voids the unpaid order and creates a new
+  one under a lock on the sale, so only one order can be paid. Lock order: sale, then order.
+- **Expiry: 15 minutes.** `orders.pay_before` holds the same limit, so the order itself refuses a late payment. A card charge
+  already in progress completes.
 - **Cancelling** voids the order. It is refused once the sale is paid or a card is being charged.
-- **`confirmation`** is four digits the till knows from the start and the customer sees only after paying. It is how staff check a payment
-  while the till has no connection. `ResolveTillSale` never returns it for an unpaid sale.
-- **Prices** come from the shop's list at the time of sale and are kept on the sale. When the till shows an older price the sale is refused
-  (`till_price_changed`) and nothing is charged. A sale is refused when too few are left (`till_sold_out`), but stock only goes down
-  when the customer pays.
-- **Tax** is worked out by the tax pack at the shop's rates. `subtotal` is what the customer pays before a tip, tax included; the lines keep
-  the shop's own prices, and `tax_added` says whether the tax came on top of them.
-- **Tips** are off until the shop turns them on, at most the sale itself or $20. A sale is $0.50 to $10,000.
-- **Rewards** come from the rewards pack: `Till::Sales.reward` is what a customer may use before there is an order, and it covers what
-  was sold, never the tip. A paid sale says what a reward covered and what it earned. The day counts what customers paid as taken and what
-  rewards covered on its own line, because no money came in for it.
-- **Several tills** (`Till::Registers`, table `orders.till_registers`), each at one location. A device says which one it is; a shop with only
-  one means that one. A sale keeps its till, and its order the location. A closed location closes its tills.
-- **Who sells** (`Till::Place`): once a shop has staff (staff pack), a sale needs the token someone got for their PIN and is refused without
-  it (`till_staff_needed`). `taken_by` stays the account the device is signed in with. A retry with the same key returns the sale even if
-  that person has left the till since.
-- **People** (`Till::People`): sold, hours and tips per person over up to 35 days. A sale keeps the shop's tip rule of the moment it was
-  made. A shared tip is split equally, at the time it was paid, between everyone clocked in at that location; odd cents go to people the
-  sale's id picks, so the parts always add up to the tip. A refund comes out of the tip only beyond what was sold, and a lost dispute never
-  does: that is the shop's loss. This says who is owed what; it moves no money.
-- **End of the day** (`Till::Closings`, tables `orders.till_closings` and `till_closing_refunds`): closing a till fixes its totals. A sale
-  belongs to the closing that took it (`till_sales.closing_id`), not to a stretch of time, so a payment that finishes while the till is
-  being closed is in this closing or the next, never both and never neither. The same goes for refunds, which count once they went
-  through. Only the last 35 days are looked at. A lost dispute is not the till's: it shows in payouts.
-- Refunds are ordinary ones on the order (`Payments`).
+- **`confirmation`** is a four-digit code that the till has from the start and the customer sees only after paying. Staff use it
+  to verify a payment while the till is offline. `ResolveTillSale` never returns it for an unpaid sale.
+- **Prices** come from the catalog at the time of sale and are stored on the sale. If the till shows an outdated price, the sale
+  is refused (`till_price_changed`) and nothing is charged. A sale is also refused when stock is insufficient (`till_sold_out`),
+  but stock is reduced only when the customer pays.
+- **Tax** is calculated by the tax pack at the shop's rates. `subtotal` is what the customer pays before a tip, tax included; the
+  lines keep the shop's own prices, and `tax_added` says whether tax was added on top of them.
+- **Tips** are off by default, and limited to the sale amount or $20. A sale is $0.50 to $10,000.
+- **Rewards** come from the rewards pack: `Till::Sales.reward` is what a customer can use before an order exists, and it covers
+  the items, never the tip. A paid sale shows the amount a reward covered and the reward it earned. The daily totals list amounts
+  covered by rewards separately from money received.
+- **Several tills** (`Till::Registers`, table `orders.till_registers`), each at one location. A device states which till it is; in
+  a shop with one till that is the default. A sale records its till, and its order the location. Closing a location closes its
+  tills.
+- **Staff identification** (`Till::Place`): once a shop has staff (staff pack), a sale requires the token issued for a PIN and is
+  refused without it (`till_staff_needed`). `taken_by` is still the account the device is signed in with. A retry with the same
+  key returns the sale even if that person has since left the till.
+- **Per-person totals** (`Till::People`): sales, hours and tips per person over up to 35 days. A sale keeps the shop's tip rule
+  from the time it was made. A shared tip is split equally between everyone clocked in at that location when it was paid;
+  remaining cents go to people chosen from the sale's id, so the parts always add up to the tip. A refund reduces the tip only by
+  the amount beyond the items sold, and a lost dispute never does, because that is the shop's loss. These are amounts owed; no
+  money is moved.
+- **End of day** (`Till::Closings`, tables `orders.till_closings` and `till_closing_refunds`): closing a till fixes its totals. A
+  sale belongs to a closing by reference (`till_sales.closing_id`), not by time range, so a payment that finishes while the till
+  is being closed is counted exactly once, in this closing or the next. The same applies to refunds, which count once they
+  succeed. Only the last 35 days are considered. A lost dispute is not part of the till's totals: it appears in payouts.
+- Refunds are ordinary order refunds (`Payments`).
 
-Who may do what is in the accounts pack: a CASHIER has `till.sell` alone. Items and tips need `payments.manage`. The day's totals,
+Permissions are in the accounts pack: a CASHIER has only `till.sell`. Items and tips need `payments.manage`. The day's totals,
 closings and refunds of till sales are also open to a MANAGER (`location.run`).
 
-**People kept to some locations** (accounts pack, `Accounts::Reach`): every call that reads or changes something at a location takes
-`within`, the ids they may be at, nil for everywhere. A new one has to take it too. Tills elsewhere are not there for them, sales and
-closings elsewhere are "not found", and totals add up only theirs. Without a till at their location they cannot sell (`till_not_here`).
+**Staff restricted to some locations** (accounts pack, `Accounts::Reach`): every call that reads or changes something at a
+location takes `within`, the permitted location ids, or nil for all. New calls must take it too. Tills at other locations are
+hidden, sales and closings there are "not found", and totals include only permitted locations. Without a till at their location
+they cannot sell (`till_not_here`).

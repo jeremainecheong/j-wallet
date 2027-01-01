@@ -1,86 +1,97 @@
-# 0037. jwallet can be split into cells, and shops leave a busy one by themselves
+# 0037. Cell-based architecture
 
 Status: accepted (2026-12-31)
 
-## Where this comes from
+## Sources
 
 - **Cells.** Amazon Web Services, [Reducing the Scope of Impact with Cell-Based
   Architecture](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html):
-  several copies of the whole system that share no state, each for a part of the customers, behind the thinnest possible router.
-- **Something half broken is worse than something gone.** Cooper Bethea, [Slack's Migration to a Cellular
-  Architecture](https://slack.engineering/slacks-migration-to-a-cellular-architecture/) (2023). Why we test a cell that is frozen, not only one that is dead.
-- **What to move.** Atul Adya and others, [Slicer: Auto-Sharding for Datacenter
-  Applications](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) (Google, OSDI 2016). Its weighted move: of all moves take
-  the one that evens things out most for what it costs.
-- **How to move.** Stripe's design for live data moves, which [0025](0025-a-shop-can-change-databases-while-it-sells.md) is about.
+  several instances of the whole system that share no state, each serving part of the customers, behind a router that is as thin
+  as possible.
+- **Partial failures are worse than complete ones.** Cooper Bethea, [Slack's Migration to a Cellular
+  Architecture](https://slack.engineering/slacks-migration-to-a-cellular-architecture/) (2023). This is why the tests include a
+  frozen cell, not only a crashed one.
+- **Choosing what to move.** Atul Adya and others, [Slicer: Auto-Sharding for Datacenter
+  Applications](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) (Google, OSDI 2016). Its
+  weighted-move algorithm picks the move with the best balance improvement for its cost.
+- **How to move.** Stripe's design for live data migration, described in
+  [0025](0025-a-shop-can-change-databases-while-it-sells.md).
 
-This is our own small version, written from what they published. What we did differently is said below.
+This is a small independent implementation based on these publications. The differences are described below.
 
 ## Context
 
-One database that is slow, full or gone stops every shop. More servers behind it do not help with the faults they all share: a bad query plan, a
-broken migration, a table everybody is waiting for. And one very busy shop can make everybody else wait.
+If the one database is slow, full or down, every shop is affected. More database servers do not help with shared faults: a bad
+query plan, a broken migration, a locked table. And one very busy shop can slow down all others.
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/cells-dark.svg"><img src="../images/cells-light.svg" width="100%" alt="jwallet as three cells. The caller, edge_api, holds the router itself: it reads from an id in which cell it was made, lets at most 16 calls wait for one cell, and stops asking a cell that does not answer. Each cell has its own core, its own mover and its own CockroachDB, and shares nothing. Cell A is too busy, so its mover asks cell B for room, copies a shop there and switches it over while it sells. Money from a wallet in one cell to a shop in another crosses in three steps. Nothing stands in the middle that could take all three down."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/cells-dark.svg"><img src="../images/cells-light.svg" width="100%" alt="jwallet as three cells. The router runs inside edge_api: it reads the cell from the ID, allows at most 16 waiting calls per cell, and stops calling a cell that does not respond. Each cell has its own core, mover and CockroachDB, and shares nothing. Cell A is overloaded, so its mover offers a shop to cell B, copies it there and switches it over while it keeps selling. Money from a wallet in one cell to a shop in another moves in three steps. No shared component can take all three cells down."></picture>
 
-**A cell is a core, a mover and a CockroachDB cluster of its own.** Every shop and every wallet belongs to one. Nothing is shared: no table of who lives
-where, no central router and no central balancer.
+**A cell has its own core, mover and CockroachDB cluster.** Every shop and every wallet belongs to one cell. Nothing is shared:
+there is no placement table, no central router and no central balancer.
 
-**An id says where it was made.** Three digits of every new id are the mark of its cell. That is only a hint. The database decides, by the same row as in
-0025 (`onboarding.merchants.lives_here`), and at most one cell says yes.
+**Ids contain the cell in which they were created.** Three digits of every new id identify its cell. This is only a hint.
+Ownership is decided in the database, by the same row as in 0025 (`onboarding.merchants.lives_here`), and at most one cell says
+yes.
 
-**The router is in the caller** (`CoreStub::Cells`). It asks the cell the id names. A cell that knows better answers `wrong_cell` with the name, which the
-caller remembers, so a shop that moved needs nothing from the cell it left. Redis Cluster's `MOVED` works the same way.
+**Client-side routing** (`CoreStub::Cells`). The caller sends the request to the cell in the id. If the shop has moved, that cell
+responds `wrong_cell` with the new cell, which the caller caches, so a shop that moved no longer depends on its old cell. Redis
+Cluster's `MOVED` works the same way.
 
-**Three walls keep one cell's trouble there.** All of them count for every service that calls core:
+**Three mechanisms isolate a failing cell.** They apply to every service that calls core:
 
-| wall | in the caller | between cells |
+| mechanism | in the caller | between cells |
 | --- | --- | --- |
-| At most so many wait | 16 calls for each cell | 8 requests that need the same other cell, so that they never take all 16 places |
-| Nobody waits for long | edge_api's deadline of 8 s | 3 s, then the connection is cut from this side |
-| Nobody asks what does not answer | after 5 silent calls, but for one a second | after 3, but for one every half second |
+| Bulkhead: limited concurrency | 16 calls for each cell | 8 requests that need the same other cell, so that they never use all 16 slots |
+| Deadline | edge_api's deadline of 8 s | 3 s, then the caller closes the connection |
+| Circuit breaker | opens after 5 unanswered calls, then one probe a second | opens after 3, then one probe every half second |
 
-A process that is frozen cannot cut anything. So each database also gives up on a transaction from another cell once that has been silent for a second, and
-unlocks what it had locked. (A mover, which copies whole shops, gets ten.)
+A frozen process cannot close its connections. So each database also aborts a transaction from another cell after it has been idle
+for a second, and releases its locks. (A mover, which copies whole shops, gets ten.)
 
-Shops of a cell that is *down* are looked for in the others, by two calls at a time. A cell that is only *full* is no reason to ask anybody else.
-In the first version it was, and an overloaded cell sent its customers to make the other two busy as well.
+If a cell is *down*, its shops are looked up in the other cells, with at most two concurrent calls. If a cell is only *full*, the
+other cells are not asked. In the first version they were, and an overloaded cell spread its load to the other two.
 
-**A wallet pays a shop in any cell.** Money crosses in the three steps of 0025: it leaves the wallet, arrives and pays in one transaction there, and is
-settled at home. Refunds come home the same way. What the cells owe each other always adds up to zero.
+**A wallet pays a shop in any cell.** Money crosses in the three steps of 0025: it leaves the wallet, arrives and pays in one
+transaction in the other cell, and is settled in the wallet's cell. Refunds use the same steps in reverse. The balances between
+the cells always sum to zero.
 
-**Shops leave a busy cell by themselves.** Each cell's mover looks at its own database, every five seconds:
+**Automatic rebalancing.** Each cell's mover checks its own database every five seconds:
 
-1. Is it above 70% busy, on average over 20 seconds? A short rush moves nobody.
-2. Which shops help most for the fewest rows to copy? If one shop is most of the load, its small neighbours leave and it gets the cell for itself.
-3. Is there room? It is asked for in the other cell, in one transaction there, so two busy cells cannot both be promised the same room. No move fills
-   a cell beyond 55%.
-4. At most three shops, then it waits to see what came of it.
+1. Is its load above 70%, averaged over 20 seconds? A short burst does not trigger a move.
+2. Which shops reduce the load most for the fewest rows copied? If one shop causes most of the load, the smaller shops move out
+   and it keeps the cell to itself.
+3. Does another cell have capacity? It is reserved in one transaction in that cell, so two busy cells cannot reserve the same
+   capacity. No move raises a cell's load above 55%.
+4. At most three shops move at a time, then the mover waits to measure the effect.
 
-They come home when home would be at most 40% busy with them, after ten minutes at the earliest. A shop somebody moved by hand is left alone.
+Shops return when the load of their original cell would be at most 40% with them, after ten minutes at the earliest. Manually
+moved shops are not rebalanced.
 
-## What we ruled out
+## Not chosen
 
-- **A router in front of all cells.** It would be the one thing that takes them all down.
-- **A table of which shop is where.** The same, and it could be wrong. An id needs no lookup, and a wrong guess costs one more call.
-- **One balancer that sees everything.** It would choose better. It could also be wrong for everybody at once.
-- **Moving wallets.** It would let a busy cell shed all its work. A wallet can pay in every cell, so it would have to be closed in all of them first.
+- **A router in front of all cells.** It would be a single point of failure.
+- **A placement table.** It would also be a single point of failure, and could be out of date. An id needs no lookup, and a wrong
+  hint costs one extra call.
+- **A central balancer.** It would make better choices, but one fault in it would affect all cells at once.
+- **Moving wallets.** It would allow a busy cell to shed all its load. But a wallet can pay in every cell, so it would have to be
+  closed in all of them first.
 
 ## Consequences
 
 - Without `CELL` and `CORE_CELLS` nothing changes. The live demo is one cell, and its page `/demo/cells` replays recorded runs and says so.
-- **If a buyer's wallet is in the broken cell, they cannot pay from it anywhere** until the cell is back. A payment caught halfway stays "on its way" until then,
-  and is then finished or given back.
-- If the other cell goes silent during the half second of a switch, the shop stays closed until it answers. Nobody may guess.
-- Only shops that sell with orders paid from a wallet can move, as in 0025. A shop that is away has to come home before it goes elsewhere, and everything
-  but orders, payments and refunds is still asked of the cell it was made in.
-- Friends whose wallets are in different cells cannot send each other money yet. They are told so, and nothing moves.
-- A shop leaves about a third of its work behind: money leaving the wallets of its customers.
-- Nothing is shared, and that includes the [switches for features](0027-features-have-switches.md): staff turn a feature off in each cell.
-- How well a cell is shut off depends on how much goes between them. With four in five customers paying where their wallet is, nobody in the healthy
-  cells noticed anything. With one in three, nearly two in five had to ask again just after a frozen cell woke up, because everybody who
-  had waited came back at once. No money was wrong.
-- When all cells are busy, nobody moves (`balance.stuck` in the mover's log). Then it takes another cell.
+- **If a buyer's wallet is in the failed cell, they cannot pay from it at any shop** until the cell recovers. A payment in
+  progress stays pending until then, and is then completed or refunded.
+- If the other cell stops responding during the half second of a cutover, the shop stays closed until it responds, because the
+  state of the other side is unknown.
+- Only shops that sell with orders paid from a wallet can move, as in 0025. A moved shop has to return to its original cell before
+  it can move to another one, and everything except orders, payments and refunds is still served by the original cell.
+- Transfers between wallets in different cells are not supported yet. The sender gets a clear error and no money moves.
+- About a third of a shop's load stays in the old cell: the debits from its customers' wallets.
+- Nothing is shared, including the [feature flags](0027-features-have-switches.md): staff have to disable a feature in each cell.
+- Isolation depends on the share of payments between cells. With four in five customers paying in the cell of their wallet, the
+  healthy cells were not affected. With one in three, nearly two in five had to retry just after a frozen cell resumed, because
+  all waiting clients retried at once. The ledger stayed correct.
+- When all cells are busy, no shop moves (`balance.stuck` in the mover's log). Another cell is then needed.
 - A new way to change a shop's money still has to go through `Placement`. How to run cells and test them: [test/cells](../../test/cells/README.md).

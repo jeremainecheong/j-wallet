@@ -10,22 +10,22 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from kit import Drawing, n
+from kit import HEAD, Drawing, n
 
 LOGOS = Path(__file__).resolve().parent / "logos"
 FULL = ("aws-", "oci-")  # these come as finished tiles
 
 COLOURS = {
-    "light": {"paper": "#ffffff", "edge": "#dfe3e8", "ink": "#16191f", "soft": "#545b64", "faint": "#7b838d", "line": "#545b64", "tile": "#ffffff",
-                  "tile_rim": "#d5dbe1", "panel": "#f7f8fa", "sync": "#2b6cb0", "event": "#7a3ff2", "watch": "#d9730d", "outside": "#545b64", "good": "#1d8348",
-                  "bad": "#c0392b", "bar": "#dfe5ec",
+    "light": {"paper": "#ffffff", "edge": "#e1e5df", "ink": "#161a17", "soft": "#59605a", "faint": "#767d77", "line": "#59605a", "tile": "#ffffff",
+                  "tile_rim": "#d3dad0", "panel": "#f4f6f2", "sync": "#2f62ad", "event": "#8f3a7d", "watch": "#a8690a", "outside": "#59605a", "good": "#1b7a46",
+                  "bad": "#b80f0c", "bar": "#dce3d8",
                   "aws": "#232f3e", "vpc": "#8c4fff", "subnet": "#7aa116", "region": "#00a4a6", "oracle": "#c74634", "box": "#ed7100", "cluster": "#326ce5",
-                  "docker": "#1d8fe1", "app": "#2b6cb0", "data": "#6933ff"},
-    "dark": {"paper": "#0f141a", "edge": "#2a313a", "ink": "#eef1f4", "soft": "#a9b2bc", "faint": "#7f8994", "line": "#8d97a3", "tile": "#ffffff",
-                 "tile_rim": "#ffffff", "panel": "#161c24", "sync": "#6aa9f0", "event": "#b18cff", "watch": "#f0a04b", "outside": "#8d97a3", "good": "#58c483",
-                 "bad": "#f0776a", "bar": "#2b3440",
+                  "docker": "#1d7fc4", "app": "#455d49", "data": "#8f3a7d"},
+    "dark": {"paper": "#0f1210", "edge": "#2a302b", "ink": "#f4f6f3", "soft": "#a6afa6", "faint": "#7f897f", "line": "#8f998f", "tile": "#ffffff",
+                 "tile_rim": "#ffffff", "panel": "#171b18", "sync": "#6b9cea", "event": "#d27fbd", "watch": "#cf9836", "outside": "#8f998f", "good": "#62c48d",
+                 "bad": "#f0776a", "bar": "#2c352d",
                  "aws": "#c5ced8", "vpc": "#a97bff", "subnet": "#9cc43a", "region": "#2cc5c7", "oracle": "#ee7564", "box": "#ff9a3d", "cluster": "#7ba4f7",
-                 "docker": "#58b4f5", "app": "#6aa9f0", "data": "#a488ff"},
+                 "docker": "#58b4f5", "app": "#b9c8b1", "data": "#d27fbd"},
 }  # fmt: skip
 
 
@@ -54,7 +54,16 @@ class Node:
         self.L, self.R, self.T, self.B = (x - h, y), (x + h, y), (x, y - h), (x, bottom)
 
 
+def style(ink, dash):
+    """Lines differ in more than colour: events are dashed, and what only reads is dotted."""
+    if ink == "event" and not dash:
+        return "9 5"
+    return "2 5" if ink == "watch" and dash else dash
+
+
 class Diagram(Drawing):
+    HEAD_LENGTH = 14
+
     def __init__(self, width, height, theme, alt):
         self.words, self.wires, self.tiles, self.logos = [], [], [], {}
         super().__init__(width, height, theme, alt, panel=False)
@@ -66,6 +75,8 @@ class Diagram(Drawing):
     def text(self, x, y, text, size=18, weight=400, ink="ink", anchor="start", track=None, tabular=False):
         if not text:
             return 0
+        if size >= 20 and weight in (600, 700):
+            weight = HEAD
         width = super().text(x, y, text, size, weight, ink, anchor, track, tabular)
         left = x - {"start": 0, "middle": width / 2, "end": width}[anchor]
         self.words.append((left, y - size * 0.74, left + width, y + size * 0.2, text))
@@ -90,7 +101,7 @@ class Diagram(Drawing):
             return self.logo(name, a, b, size)
         self.box(a, b, size, size, r=size * 0.17, fill="tile", rim=rim, width=1.5)
         if glyph:
-            self.icon(glyph, x - size * 0.27, y - size * 0.27, size * 0.54, "#16191f")
+            self.icon(glyph, x - size * 0.27, y - size * 0.27, size * 0.54, "#455d49")
         else:
             self.logo(name, x - size * 0.31, y - size * 0.31, size * 0.62)
 
@@ -113,58 +124,97 @@ class Diagram(Drawing):
         return Node(x, y, size, at + len(sub) * sub_size * 1.27 + 8)
 
     def group(self, x, y, w, h, title, ink, name=None, glyph=None, dash=None, fill=None, width=1.6):
-        """A boundary: a network, a machine, a cluster."""
-        if fill:
-            self.box(x, y, w, h, r=3, fill=fill, rim=None)
-        self.box(x, y, w, h, r=3, fill="none", rim=ink, width=width, dash=dash)
-        at = x + 12
+        """A boundary: a network, a machine, a cluster. A light wash of its colour, so that what is inside reads as one thing."""
+        r = min(14, h / 4)
+        self.box(x, y, w, h, r=n(r), fill="paper", rim=None)
+        self.add(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" rx="{n(r)}" fill="{self.ink(fill or ink)}" fill-opacity="{1 if fill else 0.055}"/>')
+        edge = f' stroke-dasharray="{dash}"' if dash else ""
+        self.add(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" rx="{n(r)}" fill="none" stroke="{self.ink(ink)}" stroke-opacity="{0.75 if dash else 0.4}" stroke-width="{width}"{edge}/>')
+        at = x + 14
         if name:
             if name.startswith("aws-"):
-                self.logo(name, x, y, 30)
+                self.logo(name, x + 8, y + 7, 24)
             elif name.startswith("oci-"):
-                self.box(x, y, 30, 30, r=2, fill="#c74634", rim=None)
-                self.logo(name, x + 3, y + 3, 24)
+                self.box(x + 8, y + 7, 24, 24, r=4, fill="#c74634", rim=None)
+                self.logo(name, x + 10, y + 9, 20)
             else:
-                self.box(x, y, 32, 32, r=3, fill="tile", rim=ink, width=1.2)
-                self.logo(name, x + 5, y + 5, 22)
+                self.box(x + 8, y + 7, 24, 24, r=5, fill="tile", rim="tile_rim", width=1)
+                self.logo(name, x + 12, y + 11, 16)
             at = x + 41
         elif glyph:
-            self.icon(glyph, x + 9, y + 7, 20, ink)
-            at = x + 37
-        self.text(at, y + 21, title, 15.5, 600, ink)
+            self.icon(glyph, x + 11, y + 9, 20, ink)
+            at = x + 39
+        self.text(at, y + 24.5, title, 16, 600, ink)
 
     def panel(self, x, y, w, h, title=None, rows=(), size=15):
-        self.box(x, y, w, h, r=8, fill="panel", rim="edge", width=1.2)
+        self.box(x, y, w, h, r=12, fill="panel", rim=None)
         if title:
             self.text(x + 16, y + 28, title, 17, 600)
         for i, row in enumerate(rows):
             self.text(x + 16, y + (53 if title else 27) + i * size * 1.42, row, size, 400, "soft")
 
-    def wire(self, *points, ink="line", dash=None, label=None, at=None, number=None, both=False, width=1.9, size=15):
+    def wire(self, *points, ink="line", dash=None, label=None, at=None, number=None, both=False, width=2.1, size=15):
         """A connection. The label sits on the longest stretch, or at `at`."""
+        dash = style(ink, dash)
         self.wires.append((points, label))
-        self.arrow(*points, ink=ink, width=width, dash=dash, r=8, both=both)
-        (ax, ay), (bx, by) = max(itertools.pairwise(points), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
-        x, y = at or ((ax + bx) / 2, (ay + by) / 2)
+        self.arrow(*points, ink=ink, width=width, dash=dash, r=11, both=both)
         if label:
-            rows = [label] if isinstance(label, str) else label
-            w = max(self.measure(row, size, 500) for row in rows)
-            h = len(rows) * size * 1.25
-            self.box(x - w / 2 - 5, y - h / 2 - 1, w + 10, h + 2, r=3, fill="paper", rim=None)
-            for i, row in enumerate(rows):
-                self.text(x, y - h / 2 + size * 0.95 + i * size * 1.25, row, size, 500, ink, "middle")
+            self.words_on(points, label, at, ink, size)
         if number:
             (ax, ay), (bx, by) = points[:2]
             self.number(ax + 15 * ((bx > ax) - (bx < ax)), ay + 15 * ((by > ay) - (by < ay)), number)
 
+    def words_on(self, points, label, at=None, ink="line", size=15):
+        (ax, ay), (bx, by) = max(itertools.pairwise(points), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
+        x, y = at or ((ax + bx) / 2, (ay + by) / 2)
+        rows = [label] if isinstance(label, str) else label
+        w = max(self.measure(row, size, 500) for row in rows)
+        h = len(rows) * size * 1.25
+        self.box(x - w / 2 - 8, y - h / 2 - 2, w + 16, h + 4, r=10, fill="paper", rim=None)
+        for i, row in enumerate(rows):
+            self.text(x, y - h / 2 + size * 0.95 + i * size * 1.25, row, size, 500, ink, "middle")
+        self.wires[-1] = (self.wires[-1][0], label)
+
     def number(self, x, y, value, r=12):
-        self.add(f'<circle cx="{n(x)}" cy="{n(y)}" r="{r}" fill="{self.ink("ink")}"/>')
+        self.add(f'<circle cx="{n(x)}" cy="{n(y)}" r="{r}" fill="{self.ink("app")}"/>')
         super().text(x, y + 5, str(value), 14.5, 700, "paper", "middle")
 
     def legend(self, x, y, *entries):
+        """What the lines mean, in one row, with the word Legend before it."""
+        self.key_row(x - 72, y, entries, 15)
+
+    def key(self, *entries, size=15, left=40):
+        """The same, under the drawing, in as many rows as it takes. Call it last: it makes the drawing taller."""
+        gap, rows, x = size * 2, [[]], left + size * 4.8
+        for entry in entries:
+            w = self.measure(entry[2], size) + size * 3.5
+            if x + w > self.w - left and rows[-1]:
+                rows.append([])
+                x = left + size * 4.8
+            rows[-1].append(entry)
+            x += w + gap
+        lead, top = size * 2, self.h
+        self.h += round(len(rows) * lead + size * 1.5)
+        self.body[0] = self.body[0].replace(f'height="{n(top - 1)}"', f'height="{n(self.h - 1)}"')
+        self.rule(left, top, self.w - left, top, "edge")
+        for i, row in enumerate(rows):
+            self.key_row(left, top + size * 1.75 + i * lead, row, size, first=i == 0)
+
+    def key_row(self, x, y, entries, size, first=True):
+        if first:
+            self.text(x, y + size * 0.33, "Legend", size, 600)
+        x += size * 4.8
         for ink, dash, words in entries:
-            self.arrow((x, y), (x + 40, y), ink=ink, dash=dash, width=1.9)
-            x += 50 + self.text(x + 50, y + 5, words, 15, 400, "soft") + 30
+            if ink == "killed":
+                self.box(x + size * 0.9, y - size * 0.7, size * 1.4, size * 1.4, r=n(size * 0.7), fill="bad", rim=None)
+                self.icon("X", x + size * 1.15, y - size * 0.45, size * 0.9, "paper")
+            elif ink == "step":
+                self.number(x + size * 1.5, y, 1, r=round(size * 0.8))
+            elif dash == "box":
+                self.box(x + size * 0.6, y - size * 0.6, size * 1.9, size * 1.2, r=5, fill=ink, rim=None)
+            else:
+                self.arrow((x, y), (x + size * 2.9, y), ink=ink, dash=style(ink, dash), width=2.1 if size < 17 else 2.6)
+            x += size * 3.5 + self.text(x + size * 3.5, y + size * 0.33, words, size, 400, "soft") + size * 2
 
     def check(self):
         """What overlaps, in words."""

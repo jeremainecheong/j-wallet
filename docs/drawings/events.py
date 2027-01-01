@@ -15,9 +15,9 @@ def draw(theme):
     d.group(170, 70, 250, 470, "One transaction", "data", "cockroach")
     d.panel(190, 124, 210, 104, "The change", ["ledger.journals", "payments.payments"], 15.5)
     d.panel(190, 248, 210, 124, "The outbox row", ["event_id, event_type", "topic, partition_key", "payload, traceparent"], 15.5)
-    d.text(295, 424, "Both are saved, or", 15.5, 400, "soft", "middle")
-    d.text(295, 445, "neither. A crash right", 15.5, 400, "soft", "middle")
-    d.text(295, 466, "after loses nothing", 15.5, 400, "soft", "middle")
+    d.text(295, 424, "Both commit, or", 15.5, 400, "soft", "middle")
+    d.text(295, 445, "neither does. A crash", 15.5, 400, "soft", "middle")
+    d.text(295, 466, "afterwards loses nothing", 15.5, 400, "soft", "middle")
     d.wire(core.R, (164, 300), ink="sync", number=1)
 
     d.group(522, 180, 218, 310, "Kafka", "event", "kafka")
@@ -32,21 +32,21 @@ def draw(theme):
     d.text(471, 262, "changefeeds", 15, 500, "event", "middle")
 
     d.group(790, 34, 306, 330, "webhook_dispatcher", "app", "ruby")
-    take = d.node(850, 128, "ruby", "Consumer", ["one row for", "each endpoint"], badge="kafka", size=54, title_size=16.5)
+    take = d.node(850, 128, "ruby", "Consumer", ["one row per", "endpoint"], badge="kafka", size=54, title_size=16.5)
     send = d.node(1026, 128, "ruby", "Sender", ["32 threads,", "SKIP LOCKED"], size=54, title_size=16.5)
     d.wire(take.R, send.L, ink="event", number=3)
     for i, row in enumerate(
         [
-            "Leased for 60 s; a late sender is ignored",
+            "60 s lease; an expired sender is ignored",
             "Signed: HMAC-SHA256, JWallet-Signature",
-            "1 min, doubling to 6 h: 20 tries, 3 days",
-            "One slow shop gets half the threads at most",
-            "Private addresses are refused (SSRF)",
+            "Backoff from 1 min to 6 h: 20 tries, 3 days",
+            "Each shop uses at most half the threads",
+            "Private addresses are blocked (SSRF)",
         ]
     ):
         d.text(806, 246 + i * 24, row, 14.5, 400, "soft")
     d.group(790, 390, 306, 260, "mailer", "app", "ruby")
-    take2 = d.node(850, 484, "ruby", "Consumer", ["one row for", "each key"], badge="kafka", size=54, title_size=16.5)
+    take2 = d.node(850, 484, "ruby", "Consumer", ["one row per", "key"], badge="kafka", size=54, title_size=16.5)
     send2 = d.node(1026, 484, "ruby", "Sender", ["codes first,", "with retries"], size=54, title_size=16.5)
     d.wire(take2.R, send2.L, ink="event")
     d.text(806, 606, "Sign-in codes skip Kafka: core queues", 14.5, 400, "soft")
@@ -60,10 +60,11 @@ def draw(theme):
     d.wire(send2.R, mail.L, ink="outside")
     d.wire((send2.R[0], 470), (1120, 470), (1120, 330), push.L, ink="outside")
 
-    d.group(30, 566, 720, 160, "From a payment to the shop's server hearing it (median)", "good", glyph="Clock", dash="7 5")
+    d.group(30, 566, 720, 160, "Payment to webhook delivery (median)", "good", glyph="Clock", dash="7 5")
     for y, name, seconds, ink in ((622, "Before", 16.6, "bar"), (672, "Now", 0.18, "good")):
         d.text(50, y + 18, name, 16, 600)
         w = max(seconds / 16.6 * 500, 6)
         d.box(120, y, w, 26, r=4, fill=ink, rim=None)
         d.text(120 + w + 12, y + 18, f"{seconds:g} s", 16, 600, tabular=True)
+    d.key(("sync", None, "commit"), ("event", None, "event"), ("outside", None, "delivery"), ("step", None, "order of the steps"))
     return d

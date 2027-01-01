@@ -1,4 +1,4 @@
-# 0007. Sequel for Ruby data access
+# 0007. Sequel for data access in Ruby
 
 Status: accepted (2026-12-06)
 

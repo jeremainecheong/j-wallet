@@ -1,4 +1,4 @@
-# 0003. Python services cannot move money, and must keep the GIL off
+# 0003. Read-only ledger access for Python, with the GIL disabled
 
 Status: accepted (2026-12-06)
 

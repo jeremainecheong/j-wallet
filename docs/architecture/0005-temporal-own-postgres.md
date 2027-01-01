@@ -1,4 +1,4 @@
-# 0005. Temporal keeps its own Postgres
+# 0005. Separate Postgres database for Temporal
 
 Status: accepted (2026-12-06)
 

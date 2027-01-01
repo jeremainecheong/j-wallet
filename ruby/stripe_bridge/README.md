@@ -9,10 +9,10 @@ client refuses live keys. This file is the contract other services build on.
 | Webhook receiver (`POST /stripe/webhooks`, `GET /healthz`) | `bundle exec puma config.ru -p 4010` |
 | Sweeper: re-dispatches events not applied yet, fetches events Stripe never delivered | `bin/sweeper` |
 
-Environment: `STRIPE_SECRET_KEY` (sk_test_...), `STRIPE_WEBHOOK_SECRET`, `STRIPE_API_BASE` (optional, for the
-Stripe fake), `TEMPORAL_ADDRESS`, `DATABASE_URL`, `STRIPE_MAX_RPS` (default 20; the sandbox allows 25). For the
-sweeper: `STRIPE_EVENT_BACKFILL_EVERY_SECONDS` (default 900) and `STRIPE_EVENT_BACKFILL_GRACE_SECONDS` (default 300,
-how long a webhook gets to arrive by itself).
+Environment: `STRIPE_SECRET_KEY` (sk_test_...), `STRIPE_WEBHOOK_SECRET`, `STRIPE_API_BASE` (optional, for the Stripe fake),
+`TEMPORAL_ADDRESS`, `DATABASE_URL`, `STRIPE_MAX_RPS` (default 20; the sandbox allows 25). For the sweeper:
+`STRIPE_EVENT_BACKFILL_EVERY_SECONDS` (default 900) and `STRIPE_EVENT_BACKFILL_GRACE_SECONDS` (default 300, how long to wait for a
+webhook before fetching the event).
 
 ## Stripe activities (ruby/stripe_bridge, Temporal task queue `stripe`)
 
@@ -46,10 +46,10 @@ The only code that calls Stripe. Each returns the raw PaymentIntent as a Hash (`
   payment_intent_id (if core knows it).
 - Signals: `stripe_event` {stripe_event_id, type}, `capture` {}, `cancel` {reason}.
 - Query: `state` returns {status, payment_intent_id, ...}.
-- Core activities it calls (gRPC to core's CardPaymentsService, `CORE_GRPC_ADDRESS`): `CoreApplyPaymentIntent`
-  {attempt_id, payment_intent, source}, `CoreMarkOutcomeUnknown` {attempt_id, reason}, `CoreFailCardPayment`
-  {attempt_id, code, message}, `CoreApplyStripeEvent` {stripe_event_id}. Each returns the attempt
-  {attempt_id, status, payment_intent_id}; the workflow branches on core's status, never its own guess.
+- Core activities it calls (gRPC to core's CardPaymentsService, `CORE_GRPC_ADDRESS`): `CoreApplyPaymentIntent` {attempt_id,
+  payment_intent, source}, `CoreMarkOutcomeUnknown` {attempt_id, reason}, `CoreFailCardPayment` {attempt_id, code, message},
+  `CoreApplyStripeEvent` {stripe_event_id}. Each returns the attempt {attempt_id, status, payment_intent_id}; the workflow
+  branches only on core's status.
 - Unknown outcomes: a create that times out is marked UNKNOWN, then replayed with the same idempotency key
   (inside 23 hours of the attempt's creation) or found by metadata search (after), backing off up to an hour for as
   long as it takes. If Stripe still has no record two hours after that window, the attempt ends FAILED (`not_sent`).

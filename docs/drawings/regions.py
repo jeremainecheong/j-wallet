@@ -3,22 +3,21 @@
 from tech import Diagram
 
 ALT = (
-    "One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, 8, 17 and 26 milliseconds apart there and back. Each has a copy of "
-    "core and two database servers. Every row has five copies: two in Singapore, two in Kuala Lumpur, one in Jakarta, and a commit needs three, so it has "
-    "always left the region where it was made. A load balancer sends customers to the region that leads the ledger, Singapore. If it is lost, Kuala Lumpur "
-    "leads and customers go there. The regions are simulated on one machine."
+    "One CockroachDB database over three regions: Singapore, Kuala Lumpur and Jakarta, with round trips of 8, 17 and 26 milliseconds between them. Each has a replica of core and two database "
+    "servers. Every row has five copies: two in Singapore, two in Kuala Lumpur and one in Jakarta. A commit needs three, so it is always stored in two regions. A load balancer sends "
+    "customers to Singapore, the region that leads the ledger. If it is lost, Kuala Lumpur takes over. The regions are simulated on one machine."
 )
 
 
 def draw(theme):
     d = Diagram(1290, 730, theme, ALT)
     user = d.node(84, 330, None, "Customers", glyph="Users")
-    front = d.node(240, 330, None, "Load balancer", ["asks each region", "every second"], glyph="Repeat")
+    front = d.node(240, 330, None, "Load balancer", ["health check", "every second"], glyph="Repeat")
     places = {}
     for name, short, x, y, role, copies in (
         ("Singapore", "sg", 372, 40, "leads the ledger", "2 of the 5 copies"),
         ("Kuala Lumpur", "kl", 372, 392, "leads if Singapore is lost", "2 of the 5 copies"),
-        ("Jakarta", "jkt", 880, 216, "the deciding vote", "1 of the 5 copies"),
+        ("Jakarta", "jkt", 880, 216, "tie-breaking vote", "1 of the 5 copies"),
     ):
         d.group(x, y, 376, 250, name, "app", glyph="MapPin")
         core = d.node(x + 72, y + 118, "ruby", "core", size=60)
@@ -34,6 +33,6 @@ def draw(theme):
     d.wire((560, 290), (560, 392), ink="data", both=True, label="8 ms", at=(560, 341))
     d.wire((748, 165), (1068, 165), (1068, 216), ink="data", both=True, label="17 ms", at=(900, 165))
     d.wire((748, 517), (1068, 517), (1068, 466), ink="data", both=True, label="26 ms", at=(900, 517))
-    d.legend(40, 690, ("sync", None, "request"), ("sync", "5 5", "when Singapore is lost"), ("data", None, "replication, there and back"))
-    d.text(1256, 695, "A commit needs 3 of 5 copies, so it is always in two regions", 15, 400, "soft", "end")
+    d.legend(112, 690, ("sync", None, "request"), ("sync", "5 5", "when Singapore is lost"), ("data", None, "replication round trip"))
+    d.text(1256, 695, "A commit needs 3 of 5 copies, so it is always stored in two regions", 15, 400, "soft", "end")
     return d

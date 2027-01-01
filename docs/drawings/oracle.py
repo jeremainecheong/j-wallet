@@ -3,10 +3,9 @@
 from tech import Diagram
 
 ALT = (
-    "The live demo on Oracle Cloud in Singapore. A browser finds the server through DuckDNS and reaches it over HTTPS and HTTP/3. Inside a "
-    "virtual cloud network with one public subnet, a security list lets in ports 22, 80 and 443 only. One Ubuntu server with Docker Compose runs Caddy, "
-    "which has a Let's Encrypt certificate and sends /v1 to edge_api and everything else to web, and behind it every other service, the databases and "
-    "a pretend Stripe. A laptop deploys by sending the code over SSH, and the server builds the images itself."
+    "The live demo on Oracle Cloud in Singapore. A browser resolves the server through DuckDNS and connects over HTTPS or HTTP/3. Inside a virtual cloud network with one public subnet, a "
+    "security list allows only ports 22, 80 and 443. One Ubuntu server with Docker Compose runs Caddy, which has a Let's Encrypt certificate and routes /v1 to edge_api and everything else to "
+    "web. Behind it run all other services, the databases and a simulated Stripe. A laptop deploys by sending the code over SSH, and the server builds the images."
 )
 
 
@@ -22,7 +21,7 @@ def draw(theme):
     laptop = d.node(86, 580, None, "Laptop", ["jw-oracle deploy", "(git archive)"], glyph="Browser")
     gateway = d.node(357, 330, "oci-igw", "Internet", ["gateway"], size=56)
     d.node(357, 170, "oci-route-table", "Route table", size=48, title_size=15.5)
-    d.node(357, 580, "oci-security-list", "Security list", ["22, 80, 443", "nothing else"], size=56)
+    d.node(357, 580, "oci-security-list", "Security list", ["22, 80, 443", "all others blocked"], size=56)
 
     d.group(616, 226, 564, 506, "Docker Compose", "docker", "docker")
     caddy = d.node(533, 330, "caddy", "Caddy", ["Let's Encrypt", "certificate"])
@@ -34,10 +33,10 @@ def draw(theme):
     d.node(836, 312, "redis", "Redis", "limits")
     d.node(980, 312, "temporal", "Temporal", "workflows", badge="postgres")
     d.node(1112, 312, "ruby", "workers", "mail, webhooks")
-    d.node(690, 632, "stripe", "stripe_fake", ["pretend Stripe,", "no keys"])
-    d.node(836, 632, None, "demo world", ["shops and people", "that keep going"], glyph="Store")
-    d.node(980, 632, None, "Nightly reset", ["4 AM, back to", "a clean start"], glyph="Clock")
-    d.node(1112, 632, "python", "recon, monitor", ["check", "the books"])
+    d.node(690, 632, "stripe", "stripe_fake", ["simulated Stripe,", "no API keys"])
+    d.node(836, 632, None, "demo world", ["simulated shops", "and customers"], glyph="Store")
+    d.node(980, 632, None, "Nightly reset", ["4 AM, restores", "the seed data"], glyph="Clock")
+    d.node(1112, 632, "python", "recon, monitor", ["reconciliation,", "ledger checks"])
 
     d.wire(browser.T, dns.B, ink="watch", dash="6 4", label="name", number=1)
     d.wire(browser.R, gateway.L, ink="sync", label="443", number=2, at=(208, 330))

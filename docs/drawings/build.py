@@ -6,7 +6,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "images"
-NOT_DRAWINGS = {"build", "kit", "tech"}
+NOT_DRAWINGS = {"build", "hero", "kit", "tech"}
 
 if __name__ == "__main__":
     names = sys.argv[1:] or sorted(p.stem for p in HERE.glob("*.py") if p.stem not in NOT_DRAWINGS)

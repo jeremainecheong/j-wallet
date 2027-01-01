@@ -2,16 +2,16 @@
 
 from tech import Diagram
 
-ALT = "What jwallet is built with, grouped into the website, services, data and events, analysis, watching it, running it, what is added on Kubernetes, and connections to others."
+ALT = "What jwallet is built with, grouped into the website, services, data and events, analysis, observability, infrastructure, Kubernetes add-ons and integrations."
 GROUPS = [
-    ("Website", "sync", [("nextjs", "Next.js 16", "every screen"), ("typescript", "TypeScript", "strict"), ("tailwind", "Tailwind CSS 4", "our own design")]),
-    ("Services", "app", [("ruby", "Ruby 4", "moves the money"), ("rails", "Rails 8.1", "REST, GraphQL"), ("python", "Python 3.14t", "no global lock"), ("grpc", "gRPC", "387 calls"), ("graphql", "GraphQL", "for the website"), ("cedar", "Cedar", "who may what")]),
-    ("Data and events", "data", [("cockroach", "CockroachDB", "ledger, outbox"), ("kafka", "Kafka 4", "one broker"), ("redis", "Redis 8", "limits, sessions"), ("temporal", "Temporal", "long work"), ("postgres", "Postgres 16", "Temporal"), ("apicurio", "Apicurio", "event shapes")]),
-    ("Analysis", "event", [("clickhouse", "ClickHouse", "reports"), ("flink", "Flink 2", "live fraud"), ("spark", "Spark 4", "all of history"), ("iceberg", "Iceberg", "its tables"), ("seaweedfs", "SeaweedFS", "its files")]),
-    ("Watching it", "watch", [("opentelemetry", "OpenTelemetry", "traces"), ("prometheus", "Prometheus", "metrics, alerts"), ("loki", "Loki", "logs"), ("tempo", "Tempo", "traces kept"), ("pyroscope", "Pyroscope", "busy code"), ("grafana", "Grafana", "dashboards")]),
-    ("Running it", "cluster", [("docker", "Docker", "Compose"), ("kubernetes", "Kubernetes", "kind, k3s"), ("oci", "Oracle Cloud", "the live demo"), ("aws-cloud", "AWS", "ready to go"), ("opentofu", "OpenTofu", "creates AWS")]),
-    ("On Kubernetes", "good", [("istio", "Istio", "encrypts, refuses"), ("vault", "Vault", "hourly logins"), ("keda", "KEDA", "adds workers"), ("argo", "Argo Rollouts", "gradual releases"), ("k3s", "k3s", "one machine")]),
-    ("Connected to", "outside", [("stripe", "Stripe", "test mode"), ("resend", "Resend", "email"), ("woocommerce", "WooCommerce", "plugin"), ("xero", "Xero", "files"), ("quickbooks", "QuickBooks", "files")]),
+    ("Website", "sync", [("nextjs", "Next.js 16", "web app"), ("typescript", "TypeScript", "strict mode"), ("tailwind", "Tailwind CSS 4", "styling")]),
+    ("Services", "app", [("ruby", "Ruby 4", "money logic"), ("rails", "Rails 8.1", "REST, GraphQL"), ("python", "Python 3.14t", "free-threaded"), ("grpc", "gRPC", "internal APIs"), ("graphql", "GraphQL", "website API"), ("cedar", "Cedar", "permissions")]),
+    ("Data and events", "data", [("cockroach", "CockroachDB", "ledger, outbox"), ("kafka", "Kafka 4", "event streaming"), ("redis", "Redis 8", "limits, sessions"), ("temporal", "Temporal", "workflows"), ("postgres", "Postgres 16", "for Temporal"), ("apicurio", "Apicurio", "schema registry")]),
+    ("Analysis", "event", [("clickhouse", "ClickHouse", "reports"), ("flink", "Flink 2", "fraud detection"), ("spark", "Spark 4", "batch analytics"), ("iceberg", "Iceberg", "lake tables"), ("seaweedfs", "SeaweedFS", "lake storage")]),
+    ("Observability", "watch", [("opentelemetry", "OpenTelemetry", "trace collection"), ("prometheus", "Prometheus", "metrics, alerts"), ("loki", "Loki", "logs"), ("tempo", "Tempo", "trace storage"), ("pyroscope", "Pyroscope", "profiles"), ("grafana", "Grafana", "dashboards")]),
+    ("Infrastructure", "cluster", [("docker", "Docker", "Compose"), ("kubernetes", "Kubernetes", "kind, k3s"), ("oci", "Oracle Cloud", "live demo"), ("aws-cloud", "AWS", "supported"), ("opentofu", "OpenTofu", "AWS setup")]),
+    ("On Kubernetes", "good", [("istio", "Istio", "mutual TLS"), ("vault", "Vault", "credentials"), ("keda", "KEDA", "autoscaling"), ("argo", "Argo Rollouts", "canary releases"), ("k3s", "k3s", "lightweight cluster")]),
+    ("Integrations", "outside", [("stripe", "Stripe", "test mode"), ("resend", "Resend", "email"), ("woocommerce", "WooCommerce", "plugin"), ("xero", "Xero", "export"), ("quickbooks", "QuickBooks", "export")]),
 ]  # fmt: skip
 
 

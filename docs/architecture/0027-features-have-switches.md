@@ -1,70 +1,75 @@
-# 0027. Features have switches
+# 0027. Feature flags
 
 Status: accepted (2027-01-01)
 
 ## Context
 
-A release reached every shop at once. If prepaid deals went wrong, the way to stop them was to build and release the version before, which takes
-minutes at best and takes back everything else in that release too.
+A release reached every shop at once. If prepaid deals failed, the only way to stop them was to roll back the whole release, which
+takes minutes at best and also removes every other change in it.
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/policy-dark.svg"><img src="../images/policy-light.svg" width="100%" alt="Two questions before anything happens. May this person do this? Thirteen rules in Cedar decide 195 actions, inside the service that asks, in under a microsecond; what no rule allows is refused. Is this feature on for this shop? Every copy of core keeps the switches in memory and reads changes twice a second, so a stop arrives within half a second; a feature that keeps failing switches itself off. A switch stops what begins, never what was promised."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/policy-dark.svg"><img src="../images/policy-light.svg" width="100%" alt="Authorization and feature flags. Thirteen Cedar policies decide 195 actions, inside the calling service, in under a microsecond; anything not allowed by a policy is denied. Every replica of core keeps the feature flags in memory and reads changes twice a second, so a change applies within half a second; a feature that keeps failing is turned off automatically. A flag stops new operations and lets existing ones finish."></picture>
 
-The lower half is this decision; the upper half is [who may do what](0033-who-may-do-what-is-in-one-place.md).
+The lower half shows this decision; the upper half shows [centralised permissions](0033-who-may-do-what-is-in-one-place.md).
 
-**Staff can switch a feature on for one shop, then for a share of all shops, then for everybody, and off within half a second.** Nine features
-have a switch: eight that shops use, such as deals and gift cards, and one about how the work is done, payments that share a transaction
+**Staff can enable a feature for one shop, then for a percentage of shops, then for all, and disable it within half a second.**
+Nine features have a flag: eight that shops use, such as deals and gift cards, and one internal, group commit
 ([0024](0024-payments-that-arrive-together-share-a-transaction.md)).
 
-**Three questions, in order.** Is it stopped? Then nobody has it. Did somebody decide about this shop? Then that counts. Otherwise the shop's
-number from 0 to 99, a hash of the feature and the shop, is compared with the percentage. The number never changes, so going from 10 to 50
-percent only adds shops, and the first ones are different for each feature.
+**Evaluation order.** If the feature is stopped, it is off for everybody. If there is a setting for this shop, it applies.
+Otherwise the shop's bucket from 0 to 99, a hash of the feature and the shop, is compared with the rollout percentage. The bucket
+never changes, so going from 10 to 50 percent only adds shops, and the first shops differ per feature.
 
-**Every core keeps all switches in memory.** Asking costs no query. Twice a second a core reads one row that changes with every change, over a
-connection of its own, so that a stop still arrives while payments queue for the others. When the database does not answer, the switches stay
-as they were: trouble there must not turn anything on or off. A core that has never read them refuses to guess.
+**Every core replica keeps all flags in memory.** Evaluating a flag needs no query. Twice a second a replica reads one version row
+that changes with every update, over a dedicated connection, so that a stop still arrives while payments queue for the others.
+When the database does not respond, the flags keep their last values. A replica that has never loaded them raises an error instead
+of assuming a default.
 
-**A switch stops what begins, never what was promised.** Nobody can buy a deal, and those who did still spend it. Nobody can join a plan, and
-members renew and can leave. Refunds always work. A repeated request gets the answer it had before, whatever the switch says now.
+**A flag stops new operations, never existing commitments.** With deals off, nobody can buy one, but existing credit can still be
+spent. With subscriptions off, nobody can join a plan, but members still renew and can cancel. Refunds always work. A repeated
+request returns its original response, whatever the flag's current state.
 
-**A feature that keeps failing turns itself off.** Core counts the requests that used a feature and failed in a way nobody foresaw: not a
-refusal, not a database that is away. Within a minute, 5 failures that are also a fifth of its requests, and more than twice the share that
-fails without the feature, turn it off: at that shop, or for everybody once it has failed at three. Then an alert goes out
-([runbook](../runbooks/features.md)). It never turns itself on again, because only a person can know that it is mended.
+**A feature that keeps failing is disabled automatically.** Core counts the requests that used a feature and failed with an
+unexpected error, which excludes refusals and database outages. A feature is disabled if, within a minute, it has 5 failures that
+are also a fifth of its requests and more than twice the failure rate without the feature. It is disabled for that shop, or for
+all shops once it has failed at three. An alert is then sent ([runbook](../runbooks/features.md)). It is never re-enabled
+automatically, because a person has to confirm the fix.
 
-**Staff decide in the console**, or with `bin/feature` in core when the console is what is broken. Each change is kept with who and why. Turning
-more on is refused when somebody else changed the switch meanwhile. Turning off never is.
+**Staff manage flags in the console**, or with `bin/feature` in core if the console itself is down. Each change is logged with its
+author and reason. Widening a rollout is refused if somebody else changed the flag in the meantime. Disabling is never refused.
 
-## Adding a switch
+## Adding a flag
 
-Name the feature in `packs/features/app/public/features/catalog.rb` with 0 percent, and call `Features.require!("name", merchant_id)` where
-something new begins, inside the idempotent block. Take the switch out once the feature is settled and nobody would want to stop it.
+Name the feature in `packs/features/app/public/features/catalog.rb` with 0 percent, and call
+`Features.require!("name", merchant_id)` where something new begins, inside the idempotent block. Remove the flag once the feature
+is stable and no longer needs to be stopped.
 
-## Where the ideas come from
+## Sources
 
-- Stripe, [Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters) by Paul Tarjan: feature flags as an escape valve for people
-  when something automatic goes wrong. We use the same idea for the fast way of saving payments.
-- Pete Hodgson, [Feature Toggles](https://martinfowler.com/articles/feature-toggles.html): the difference between switches for a release and for
-  running the system, shops that stay in the same group, and that each switch costs something to keep.
+- Stripe, [Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters) by Paul Tarjan: feature flags as a manual
+  override when an automatic mechanism fails. We use the same idea for group commit.
+- Pete Hodgson, [Feature Toggles](https://martinfowler.com/articles/feature-toggles.html): the difference between release toggles
+  and ops toggles, stable cohorts, and the maintenance cost of each flag.
 
-## Why not a service for it
+## Why not a separate service
 
-LaunchDarkly and others do this well and cost money each month. [OpenFeature](https://openfeature.dev) with a server of its own is free, and one
-more thing to run. We have one program that decides about money, and the switches are a few rows beside it.
+LaunchDarkly and similar services have a monthly cost. [OpenFeature](https://openfeature.dev) with a self-hosted server is free,
+but one more system to run. Only one service here decides about money, and the flags are a few rows in its database.
 
 ## Consequences
 
-Measured on one 4 vCPU machine with everything on it (`make feature-drill`):
+Measured on one 4 vCPU machine that ran every service (`make feature-drill`):
 
-- **A stop reaches the other copies of core in 0.19 seconds, and 0.42 at worst**, over 20 stops while 8 clients made invoices without a pause at
-  two copies. The copy that took the change began nothing new after it had answered.
-- **A broken fast way of paying healed by itself in 0.15 seconds.** 200 buyers paid at a core whose shared payments always failed, 16 at a time. The
-  first 16 got an error, and the app's second try with the same key went through. All 200 paid, none twice.
-- Asking costs 0.4 microseconds, or 1.5 when the shop's number has to be worked out. A payment takes milliseconds.
+- **A stop reaches the other replicas of core in 0.19 seconds, and 0.42 at worst**, over 20 stops while 8 clients continuously
+  created invoices on two replicas. The replica that handled the change started no new operation after it had responded.
+- **A broken group commit was disabled automatically in 0.15 seconds.** 200 buyers paid, 16 at a time, at a core whose group
+  commit always failed. The first 16 got an error, and the app's retry with the same idempotency key succeeded. All 200 paid, none
+  twice.
+- Evaluating a flag takes 0.4 microseconds, or 1.5 if the shop's bucket has to be computed. A payment takes milliseconds.
 
-What it does not do:
+Limits:
 
-- Core judges each copy by itself, so a feature that fails rarely on many copies takes longer to be noticed.
-- It notices errors, not wrong answers. A feature that calculates a price wrongly without failing has to be stopped by a person.
-- Between the stop and the other copies hearing of it, something new can still begin. It is then finished like any other.
+- Each replica counts its own failures, so a feature that fails rarely on many replicas takes longer to be detected.
+- It detects errors, not wrong results. A feature that calculates a wrong price without failing has to be stopped by a person.
+- Until a stop reaches the other replicas, new operations can still start there. They are completed normally.

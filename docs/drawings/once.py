@@ -3,20 +3,19 @@
 from tech import Diagram
 
 ALT = (
-    "Why nothing happens twice. The shop's request carries an Idempotency-Key, saved with its effect. The Temporal workflow is named after the attempt, so it "
-    "starts once. Stripe gets a key made from the attempt. Stripe's events are stored by id. Kafka consumers remember event ids. Webhook deliveries and "
-    "emails have one row for each key."
+    "Idempotency at every step. The shop's request carries an Idempotency-Key, committed with its effect. The Temporal workflow is named after the attempt, so it starts once. Stripe gets a "
+    "key made from the attempt. Stripe's events are stored by ID. Kafka consumers record event IDs and skip duplicates. Webhook deliveries and emails have one row for each key."
 )
 
 
 def draw(theme):
     d = Diagram(1290, 330, theme, ALT)
     hops = [
-        ("rails", None, "Request", "Idempotency-Key", ["one row, saved", "with its effect"]),
-        ("temporal", None, "Workflow", "card-payment-<id>", ["the same name", "starts only once"]),
-        ("stripe", None, "Stripe call", "<attempt>:create", ["Stripe gives its", "first answer again"]),
-        ("cockroach", None, "Stripe's event", "event id", ["stored once, then", "applied until it sticks"]),
-        ("kafka", None, "Our event", "event_id", ["a consumer skips", "what it has seen"]),
+        ("rails", None, "Request", "Idempotency-Key", ["one row, committed", "with its effect"]),
+        ("temporal", None, "Workflow", "card-payment-<id>", ["a repeated ID", "is not started again"]),
+        ("stripe", None, "Stripe call", "<attempt>:create", ["Stripe returns its", "first response"]),
+        ("cockroach", None, "Stripe's event", "event id", ["stored once, then", "retried until applied"]),
+        ("kafka", None, "Our event", "event_id", ["consumers skip", "duplicates"]),
         (None, "Webhook", "Webhook, email", "delivery, dedupe_key", ["one row each,", "claimed by one sender"]),
     ]
     before = None
@@ -31,5 +30,5 @@ def draw(theme):
         if before:
             d.wire(before.R, node.L, ink="line")
         before = node
-    d.text(645, 294, "Lost answers, doubled requests, late copies and restarts all end in one effect. make fuzz and the chaos tests try to prove otherwise", 15.5, 500, "ink", "middle")
+    d.text(645, 294, "Lost responses, duplicate requests, late deliveries and restarts all have one effect. Tested by make fuzz and the chaos tests", 15.5, 500, "ink", "middle")
     return d

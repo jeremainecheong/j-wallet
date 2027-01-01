@@ -10,7 +10,7 @@ cause of each kind and how to close it. Large amounts first.
 
 ## ReconciliationNotRunning
 
-**Means.** No run of this type has finished for three hours. Nothing is known to be wrong, but nobody is looking.
+**Means.** No run of this type has finished for three hours. No error is known, but the check is not running.
 
 **Confirm.** `SELECT run_type, status, created_at, claimed_at, finished_at FROM recon.runs ORDER BY created_at DESC LIMIT 10;`
 

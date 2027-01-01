@@ -1,7 +1,8 @@
 # jwallet-policy
 
-Who may do what: a shop's team, and jwallet's own staff. Core, edge_api, the mailer and the ops console ask it, and nothing else decides.
-[The answers as a table](../../../docs/permissions.md) · [Why it is built this way](../../../docs/architecture/0033-who-may-do-what-is-in-one-place.md)
+Permissions for a shop's team and for jwallet's own staff. Core, edge_api, the mailer and the ops console all use it, and no other
+code decides permissions. [The permissions as a table](../../../docs/permissions.md) ·
+[Design](../../../docs/architecture/0033-who-may-do-what-is-in-one-place.md)
 
 ```ruby
 Jwallet::Policy.member("CASHIER").may?("till/refunds#create")                 # => false
@@ -9,13 +10,13 @@ Jwallet::Policy.member("OWNER", shop_active: false).may?("payments.manage")   # 
 Jwallet::Policy.staff("ADMIN").may?("audit.read")                             # => true
 ```
 
-| File | Says |
+| File | Contents |
 | --- | --- |
-| [`rules/team.cedar`](rules/team.cedar) | What each role on a shop's team may do |
-| [`rules/staff.cedar`](rules/staff.cedar) | What jwallet's own staff may do |
-| [`rules/actions.cedarschema`](rules/actions.cedarschema) | Which permission each page and button needs |
+| [`rules/team.cedar`](rules/team.cedar) | Permissions of each role on a shop's team |
+| [`rules/staff.cedar`](rules/staff.cedar) | Permissions of jwallet's own staff |
+| [`rules/actions.cedarschema`](rules/actions.cedarschema) | The permission each page and button requires |
 
-## Ask it from the command line
+## Command line
 
 ```console
 $ bin/policy why CASHIER till/refunds#create
@@ -31,12 +32,13 @@ no   developer
 ...
 ```
 
-## Change something
+## Changing permissions
 
-- **A new endpoint for a shop's team:** give it a line in `actions.cedarschema`. Until then it answers with an error, and
+- **A new endpoint for a shop's team:** add a line to `actions.cedarschema`. Until then it returns an error, and
   `edge_api/spec/requests/permissions_spec.rb` fails.
-- **A different rule:** change it in `team.cedar` or `staff.cedar`. Every rule needs an `@id`, which is what a refusal quotes.
-- **Then run `make permissions`** and read what changed in `docs/permissions.md`. The specs fail until you have.
+- **A different rule:** change it in `team.cedar` or `staff.cedar`. Every rule needs an `@id`, which is shown when access is
+  refused.
+- **Then run `make permissions`** and review the changes in `docs/permissions.md`. The specs fail until you do.
 - **A new role** also goes into `TEAM_ROLES` in `lib/jwallet/policy.rb`, core's table of memberships and the web app's `lib/team`.
 
-One spec takes away each rule in turn and expects some answer to change, so a rule nobody needs or nobody tests cannot stay.
+One spec removes each rule in turn and expects at least one result to change, so unused and untested rules cannot remain.

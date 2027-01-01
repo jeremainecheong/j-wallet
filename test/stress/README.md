@@ -1,11 +1,10 @@
-# Break-it suite
+# Stress and attack tests
 
-Tries to break jwallet on purpose and checks, after every test, that the
-ledger still balances and no request is left IN_PROGRESS.
+Attacks jwallet on purpose and checks, after every test, that the ledger still balances and no request is left IN_PROGRESS.
 
 | File | What it attacks |
 | --- | --- |
-| `test_merchant_api_attacks.py` | REST `/v1`: bad keys, malformed and hostile input, oversized bodies, idempotency-key abuse, cross-merchant access, racing confirms, capture vs void, refund storms |
+| `test_merchant_api_attacks.py` | REST `/v1`: bad keys, malformed and hostile input, oversized bodies, idempotency-key abuse, cross-merchant access, racing confirms, capture vs void, many concurrent refunds |
 | `test_buyer_and_ops_attacks.py` | Buyer GraphQL: forged tokens, wallet double-spend, racing buyers, wallet vs card, abusive queries; ops GraphQL auth and read-only |
 | `test_money_path_races.py` | Core gRPC: racing and replayed holds, split-funding execution, a wallet drained before execution, top-ups, duplicated dispute webhooks, payouts (racing, replayed, racing holds) |
 | `test_buyer_account_attacks.py` | Buyer accounts: sign-in code guessing, replay and rate limits, a day's cap on wrong guesses, account enumeration (sign-in and send-by-email), demo sign-in takeover, another buyer's saved cards and card payments, KYC limit races (top-ups, sends, recipient cap), forged, replayed and shuffled Stripe Identity webhooks |
@@ -39,15 +38,12 @@ both in `.github/workflows/ci-stress.yml`.
 | 128 | 108 (1.25 s) | 150 (2.73 s) |
 | 256 | 83 (1.82 s) | 152 (6.09 s) |
 
-Before, core ran 32 gRPC handler threads, and the Ruby gRPC server answers
-RESOURCE_EXHAUSTED the moment none is free. Past 32 clients the retries
-crowded out real work and throughput fell by half. Now core keeps 256 cheap
-handler threads that wait in line for 16 database connections (up to 4 s,
-then UNAVAILABLE), so throughput holds at the ceiling and only latency grows
-with load. The ceiling itself (~150-165/s here) is CockroachDB on a shared
-4-vCPU box: in-process, without gRPC, core reaches the same rate, and two
-core processes split it rather than doubling it. Each ledger posting now
-takes two statements instead of five (14 to 10 per transfer).
+Before, core ran 32 gRPC handler threads, and the Ruby gRPC server answers RESOURCE_EXHAUSTED the moment none is free. Above 32
+clients, retries displaced new requests and throughput fell by half. Now core keeps 256 lightweight handler threads that queue for
+16 database connections (up to 4 s, then UNAVAILABLE), so throughput holds at the ceiling and only latency grows with load. The
+ceiling itself (~150-165/s here) is CockroachDB on a shared 4-vCPU box: in-process, without gRPC, core reaches the same rate, and
+two core processes split it rather than doubling it. Each ledger posting now takes two statements instead of five (14 to 10 per
+transfer).
 
 ## Second round (December 2026, same machine)
 
@@ -77,5 +73,4 @@ per second (p50 / p99):
   it cost more than running it). First page on a wallet with 5,750 entries:
   84 ms to 28 ms.
 
-Tried and dropped: writing the idempotency key's DONE update in the journal
-statement too. It measured no faster.
+Tested and rejected: writing the idempotency key's DONE update in the journal statement too. It measured no faster.

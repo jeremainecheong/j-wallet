@@ -5,17 +5,16 @@ from tech import Diagram as Drawing
 COLUMNS = ["Stripe,\npending", "Stripe,\navailable", "At the\nshop's Stripe", "Stripe's\nfees", "Our\nfees", "Pending", "Available", "On its\nway"]
 # kind of journal, what happened, {column: cents}. The fee is the Starter plan's 3.3% + 30 cents; Stripe's is 2.9% + 30 cents.
 ROWS = [
-    ("card_capture", "The customer pays $50.00", {0: -5000, 4: 195, 5: 4805}),
-    ("stripe_settlement", "Stripe hands it over", {0: 5000, 1: -4825, 3: -175}),
-    ("funds_release", "It is the shop's to use", {5: -4805, 6: 4805}),
-    ("payout_initiated", "The payout starts", {6: -4805, 7: 4805}),
-    ("payout_transferred", "It leaves our account", {1: 4805, 2: -4805}),
-    ("payout_paid", "It is in the shop's bank", {2: 4805, 7: -4805}),
+    ("card_capture", "Customer pays $50.00", {0: -5000, 4: 195, 5: 4805}),
+    ("stripe_settlement", "Stripe settles", {0: 5000, 1: -4825, 3: -175}),
+    ("funds_release", "Funds become available", {5: -4805, 6: 4805}),
+    ("payout_initiated", "Payout starts", {6: -4805, 7: 4805}),
+    ("payout_transferred", "Payout sent", {1: 4805, 2: -4805}),
+    ("payout_paid", "Payout received", {2: 4805, 7: -4805}),
 ]
 ALT = (
-    "A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and "
-    "payout_paid. Each row adds up to zero. At the end every account the money passed through is back at zero, the shop's bank has $48.05, and "
-    "the platform has earned $1.95 and paid Stripe $1.75, so 20 cents are left."
+    "A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each row sums to zero. At the end every "
+    "intermediate account is back at zero, the shop's bank has $48.05, and the platform has earned $1.95 and paid Stripe $1.75, leaving 20 cents."
 )
 
 
@@ -38,7 +37,7 @@ def draw(theme):
         for i, part in enumerate(name.split("\n")):
             d.text(x + 44, 104 + i * 21, part, 15.5, 500, "soft", "end")
     d.text(40, 104, "A $50.00 sale", 25, 700)
-    d.text(40, 132, "Every row adds up to zero", 16.5, 400, "soft")
+    d.text(40, 132, "Every row sums to zero", 16.5, 400, "soft")
 
     for i, (kind, what, cells) in enumerate(ROWS):
         y = top + i * row
@@ -47,13 +46,13 @@ def draw(theme):
         d.text(80, y + 10, what, 17.5, 600)
         d.text(80, y + 33, kind, 15, 400, "faint")
         for c, cents in cells.items():
-            d.box(at[c] - 46, y - 4, 97, 38, r=19, fill="sync" if cents > 0 else "wash", rim=None)
+            d.box(at[c] - 46, y - 4, 97, 38, r=19, fill="app" if cents > 0 else "wash", rim=None)
             d.text(at[c] + 38, y + 21, money(cents), 17.5, 600, "paper" if cents > 0 else "ink", "end", tabular=True)
 
     y = top + 6 * row
     d.rule(40, y - 22, right, y - 22, "ink", 1.8)
-    d.text(80, y + 16, "What is left", 17.5, 600)
-    d.text(80, y + 39, "20 cents, and $48.05 in the shop's bank", 15, 400, "soft")
+    d.text(80, y + 16, "Final balance", 17.5, 600)
+    d.text(80, y + 39, "$48.05 reached the shop's bank", 15, 400, "soft")
     for c, x in enumerate(at):
         cents = sum(cells.get(c, 0) for _, _, cells in ROWS)
         d.text(x + 38, y + 21, money(cents) if cents else "0.00", 17.5, 600 if cents else 400, "ink" if cents else "faint", "end", tabular=True)

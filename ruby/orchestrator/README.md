@@ -5,13 +5,13 @@ activities use Sequel through `jwallet-shared`.
 
 | Workflow | What it does |
 | --- | --- |
-| `Ping` | Smoke test that the worker and Temporal are wired |
+| `Ping` | Smoke test that the worker can reach Temporal |
 | `LedgerIntegrity` | Queues a `ledger_integrity` run in `recon.runs` (once per workflow id), waits for the Python recon worker to finish it, and returns how many `recon.exceptions` it raised. Fails if the run fails or is not finished in 30 minutes. |
 | `StripeMatch` | Same handoff for a `stripe_match` run (Stripe reconciliation over the last 7 days); returns the open exceptions that run raised or still sees. |
 | `RecoverySweepWorkflow` | Walks every unfinished card payment, refund, payout and dispute in core and starts its workflow if none is running; ends checkouts that were approved but never paid. One class per kind in `lib/jwallet/orchestrator/recovery/`. See [ADR 0010](../../docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md). |
 | `InvoiceReminders` | Has core queue the shop invoice and quote reminder emails that are due, a batch at a time. |
-| `StatusCheck` | Every minute: knocks on our front doors, reads the firing alerts and tells core, which keeps the public status page ([runbook](../../docs/runbooks/status-page.md)). |
-| `PersonalDataSweep` | Hourly: core deletes the accounts whose two weeks are over and removes data that is too old; then each deleted buyer is deleted at Stripe ([runbook](../../docs/runbooks/personal-data.md)). |
+| `StatusCheck` | Every minute: checks the public endpoints, reads the firing alerts and reports to core, which updates the public status page ([runbook](../../docs/runbooks/status-page.md)). |
+| `PersonalDataSweep` | Hourly: core deletes accounts whose two-week waiting period is over and removes expired data; then each deleted buyer is deleted at Stripe ([runbook](../../docs/runbooks/personal-data.md)). |
 
 Schedules live in `lib/jwallet/orchestrator/schedules.rb`. `bin/schedules` creates or updates them and is
 safe to re-run. The ledger integrity check runs every `LEDGER_INTEGRITY_EVERY_SECONDS` (default 3600), Stripe reconciliation

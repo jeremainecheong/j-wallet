@@ -1,4 +1,4 @@
-# 0020. A discount code changes the price, not the money
+# 0020. Discount codes as price changes
 
 Status: accepted (2026-12-29)
 
@@ -15,7 +15,7 @@ paying a price they did not see.
   it took off, and `amount + discount` is the price before it.
 - **One place changes the price** of an open order: `Orders.reprice!`.
 - **One code per order.** It never touches a tip and always leaves at least 50 cents to pay. Percentages round down to the cent.
-- **The code comes first, then the reward.** A reward is worked out on, and capped at, the price after the code.
+- **The code comes first, then the reward.** A reward is calculated on, and capped at, the price after the code.
 - **A use is counted when a payment starts** and given back if that payment falls through, in the same transaction as
   the payment, so 200 uses are never 201. A refund does not give a use back.
 - **The price is agreed first.** Checkout sends the amount it showed. If a code ended or the price changed meanwhile,

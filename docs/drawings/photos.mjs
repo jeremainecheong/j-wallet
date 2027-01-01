@@ -1,7 +1,7 @@
 // The README's pictures, put together from the running app. With `make demo` running:
 //
 //   cd web && npm ci && npx playwright install chromium
-//   node ../docs/drawings/photos.mjs            # takes the screenshots, then makes docs/images/{hero,shop,phones,engine}.webp
+//   node ../docs/drawings/photos.mjs            # takes the screenshots, then makes docs/images/{till,shop,phones,engine}.webp
 //   node ../docs/drawings/photos.mjs --keep     # only puts them together again, from the last screenshots
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -19,14 +19,14 @@ const DESK = { viewport: { width: 1360, height: 850 } };
 const TABLET = { viewport: { width: 1180, height: 768 } };
 // Who walks in (as named on /demo), on what, and the pages to photograph.
 const VISITS = [
-  ["Ines Calder", PHONE, { wallet: "/wallet", store: "/s/fern-and-field", pots: "/wallet?view=pots", spending: "/wallet?view=spending" }],
+  ["Ines Calder", PHONE, { wallet: "/wallet", cards: "/wallet?view=cards", store: "/s/fern-and-field", pots: "/wallet?view=pots", spending: "/wallet?view=spending" }],
   ["Fern & Field", DESK, { customers: "/dashboard/customers", reports: "/dashboard/reports" }],
   ["Fern & Field", TABLET, { till: "/till" }],
   [null, DESK, { engine: "/demo/engine", move: "/demo/move" }],
 ];
 const ITEMS = [/^Poppy seeds/, /^Herb pot/, /^Garden twine/];
 // The demo's own switcher and passing notes are not part of the app.
-const HIDE = "[data-sonner-toaster]{visibility:hidden!important}div.pointer-events-none.fixed.inset-x-3.z-40{display:none!important}";
+const HIDE = "[data-sonner-toaster]{visibility:hidden!important}[data-dock],div.pointer-events-none.fixed.inset-x-3.z-40{display:none!important}";
 
 async function shoot(browser) {
   for (const [door, device, pages] of VISITS) {
@@ -41,6 +41,7 @@ async function shoot(browser) {
       await page.goto(path);
       await page.addStyleTag({ content: HIDE });
       if (name === "till") await ringUp(page);
+      if (name === "spending") await fullMonth(page);
       if (name === "engine") await fire(page);
       if (name === "move") await replay(page);
       await page.waitForTimeout(2500); // figures count up, pictures load
@@ -67,6 +68,13 @@ async function ringUp(page) {
   }
 }
 
+// The month before, because the first days of a month have little to show.
+async function fullMonth(page) {
+  const before = new Date();
+  before.setUTCDate(0);
+  await page.getByRole("button", { name: new RegExp(`^${before.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`) }).first().click();
+}
+
 // A burst of payments, photographed once the last one has landed.
 async function fire(page) {
   await page.getByText("Answers get lost", { exact: true }).click();
@@ -81,45 +89,35 @@ async function replay(page) {
   await run.evaluate((slider) => slider.scrollIntoView({ block: "end" }));
   const { width } = await run.boundingBox();
   await run.click({ position: { x: width * 0.45, y: 60 } });
+  await page.evaluate(() => window.scrollBy({ top: 36, behavior: "instant" })); // past the line of text above the drawing
 }
 
 const data = (path, type) => `data:${type};base64,${readFileSync(path).toString("base64")}`;
 const shot = (name) => data(join(SHOTS, `${name}.png`), "image/png");
-const logo = readFileSync(join(ROOT, "web/components/shell/logo-paths.ts"), "utf8");
-const flap = logo.match(/FLAP = "([^"]+)"/)[1];
-const [, , high, word] = logo.match(/width: (\d+), height: (\d+), d: "([^"]+)"/);
-const lockup = `<svg class="logo" viewBox="0 0 176 40"><path transform="translate(-15.5 -15) scale(1.111)" d="${flap}"/>
-  <path transform="translate(49 4.5) scale(${30 / high})" d="${word}"/></svg>`;
 
+// The app's own colours (web/app/globals.css) and the leather of its wallet.
 const STYLE = `
 @font-face{font-family:H;src:url(${data(join(ROOT, "web/public/fonts/hanken-grotesk.woff2"), "font/woff2")});font-weight:100 900}
 *{box-sizing:border-box;margin:0}body{font-family:H;background:transparent;width:1600px}
-.stage{position:relative;width:1600px;overflow:hidden;border-radius:28px;background:#0c0c0c;color:#fff}
-.stage::before{content:"";position:absolute;inset:0;background:url(${data(join(ROOT, "web/public/art/wallet/hide.webp"), "image/webp")}) center/cover;opacity:.16}
-.stage::after{content:"";position:absolute;inset:0;border-radius:28px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.09)}
-.pale{background:linear-gradient(160deg,#f1f1f0,#dcdcda);color:#0f0f0f}.pale::before{display:none}
-.phone,.screen{position:absolute;background:#050505;box-shadow:0 0 0 1.5px #4a4a4a,0 50px 90px -20px rgb(0 0 0/.65)}
+.stage{position:relative;width:1600px;overflow:hidden;border-radius:28px;background:linear-gradient(160deg,#eef2eb,#d3dccf);color:#161a17}
+.leather{background:url(${data(join(ROOT, "web/public/art/wallet/hide.webp"), "image/webp")}) center/cover}
+.phone,.screen{position:absolute;background:#161a17;box-shadow:0 50px 80px -24px rgb(22 26 23/.5)}
 .phone{padding:9px;border-radius:52px}.phone img{display:block;width:100%;border-radius:43px}
 .screen{padding:11px;border-radius:26px}.screen img{display:block;width:100%;border-radius:16px}
-.pale .screen,.pale .phone{box-shadow:0 0 0 1px #000,0 50px 80px -24px rgb(0 0 0/.42)}
-.logo{height:52px;fill:#fff;display:block}h1{font-size:82px;line-height:1.02;letter-spacing:-.035em;font-weight:650}
-h1 span{background:linear-gradient(100deg,#fff,#8d8d8d 45%,#efefef);-webkit-background-clip:text;color:transparent}
-p{font-size:27px;line-height:1.4;color:#a9a9a9}figcaption{position:absolute;font-size:24px;font-weight:600;letter-spacing:-.01em}
-figcaption small{display:block;font-size:19px;font-weight:400;color:#8f8f8f;letter-spacing:0;margin-top:4px}.pale small{color:#6a6a6a}`;
+figcaption{position:absolute;font-size:26px;font-weight:600;letter-spacing:-.01em}
+figcaption small{display:block;font-size:20px;font-weight:400;color:#4c564d;letter-spacing:0;margin-top:4px}.leather small{color:#161a17}`;
 const at = (kind, name, x, y, w) => `<div class="${kind}" style="left:${x}px;top:${y}px;width:${w}px"><img src="${shot(name)}"></div>`;
 const words = (x, y, title, line) => `<figcaption style="left:${x}px;top:${y}px">${title}<small>${line}</small></figcaption>`;
 
 const PICTURES = {
-  hero: () => `<div class="stage" style="height:800px">${at("screen", "till", 760, 150, 960)}${at("phone", "wallet", 1196, 236, 330)}
-    <div style="position:absolute;left:84px;top:84px">${lockup}</div>
-    <div style="position:absolute;left:84px;bottom:84px;width:640px"><h1>Big chain loyalty, <span>for every shop.</span></h1>
-    <p style="margin-top:28px">Pay, earn and order ahead, all in one app.</p></div></div>`,
-  shop: () => `<div class="stage pale" style="height:830px">${at("screen", "reports", 800, 230, 900)}${at("screen", "customers", 76, 170, 900)}
-    ${words(76, 58, "The shop's side", "Every sale, every customer who comes back, every payout")}</div>`,
-  phones: () => `<div class="stage" style="height:860px">${["wallet", "store", "spending", "pots"].map((name, i) => at("phone", name, 70 + i * 376, i % 2 ? 190 : 150, 332)).join("")}
-    ${words(76, 58, "The customer's side", "A wallet, ordering ahead, where the money went, and saving for something")}</div>`,
-  engine: () => `<div class="stage pale" style="height:780px">${at("screen", "engine", 76, 190, 712)}${at("screen", "move", 812, 260, 712)}
-    ${words(76, 58, "Try to break it", "Hundreds of payments at once with things going wrong, and a shop that changes databases while it sells")}</div>`,
+  till: () => `<div class="stage" style="height:830px">${at("screen", "till", 76, 170, 1020)}${at("phone", "store", 1190, 110, 330)}
+    ${words(76, 58, "Till and online store", "One product list for both")}</div>`,
+  shop: () => `<div class="stage" style="height:830px">${at("screen", "reports", 800, 230, 900)}${at("screen", "customers", 76, 170, 900)}
+    ${words(76, 58, "Shop dashboard", "Customers and sales reports")}</div>`,
+  phones: () => `<div class="stage leather" style="height:860px">${["wallet", "cards", "spending", "pots"].map((name, i) => at("phone", name, 70 + i * 376, i % 2 ? 190 : 150, 332)).join("")}
+    ${words(76, 58, "Customer app", "Wallet, cards, spending and savings")}</div>`,
+  engine: () => `<div class="stage" style="height:780px">${at("screen", "engine", 76, 190, 712)}${at("screen", "move", 812, 260, 712)}
+    ${words(76, 58, "Engine and live migration", "500 concurrent payments with injected failures, and a shop moving to another database")}</div>`,
 };
 
 mkdirSync(SHOTS, { recursive: true });

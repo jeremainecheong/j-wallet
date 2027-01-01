@@ -1,70 +1,80 @@
-# 0036. Workers follow their queues
+# 0036. Queue-based autoscaling
 
 Status: accepted (2027-01-01). For Kubernetes; Docker Compose, and the live demo that runs on it, keep one worker of each kind.
 
 ## Context
 
-After somebody pays, workers do the rest: one reads the event and writes down which shops to tell, one tells the shops' servers, one turns
-events into emails. There was one of each. On a quiet day that is right. In a rush what waits grows, and a shop hears of a sale a minute
-later than it could. Always running six of each would pay for a rush all day long.
+After a payment, background workers do the remaining work: one reads the event and records which webhooks to send, one sends the
+webhooks, and one turns events into emails. There was one of each. That is enough at low load. During a burst the queues grow, and
+a shop may be notified of a sale a minute late. Always running six of each would reserve peak capacity all day.
 
-Kubernetes adds copies by itself when a processor is busy. That works for the website, and not for these: a worker that waits for a
-shop's server to answer uses almost no processor while thousands of webhooks wait behind it. What matters is how much waits.
+Kubernetes can scale on CPU usage. That works for the website but not for these workers: one that waits for a shop's server to
+respond uses almost no CPU while thousands of webhooks are queued. The right metric is queue length.
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/workers-dark.svg"><img src="../images/workers-light.svg" width="100%" alt="Workers follow their queues. Payments become events in Kafka. One kind of worker notes which shops to tell, another sends the webhooks, a third turns events into emails. KEDA counts the events nobody has read in Kafka, and asks the money monitor how many webhooks are due, and tells Kubernetes how many workers that needs: from one to four or six. In a rush of 15,000 webhooks all were delivered after 82 seconds instead of 119, and none was lost."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/workers-dark.svg"><img src="../images/workers-light.svg" width="100%" alt="Queue-based autoscaling. Payments become events in Kafka. The webhook dispatcher records which shops to notify, the webhook delivery worker sends the webhooks, and the mail consumer turns events into emails. KEDA reads the consumer lag from Kafka and the number of due webhooks from the monitor, and scales each worker from one to four or six replicas. In a burst of 15,000 webhooks all were delivered after 82 seconds instead of 119, and none was lost."></picture>
 
-**[KEDA](https://keda.sh) reads the queues and tells Kubernetes how many workers they need.** `components/autoscale` holds the rules:
+**[KEDA](https://keda.sh) scales the workers by queue length.** `components/autoscale` holds the rules:
 
-| worker | what it counts | one worker for every | from | to |
+| worker | metric | target per worker | min | max |
 |---|---|---|---|---|
-| `webhook-dispatcher` | events in Kafka it has not read | 2,000 | 1 | 4 |
-| `webhook-delivery` | webhooks that are due, in the database, counted by the monitor | 250 | 1 | 6 |
-| `mail-consumer` | events in Kafka it has not read, both topics together | 1,000 | 1 | 4 |
+| `webhook-dispatcher` | consumer lag in Kafka | 2,000 | 1 | 4 |
+| `webhook-delivery` | due webhooks in the database, reported by the monitor | 250 | 1 | 6 |
+| `mail-consumer` | consumer lag in Kafka, both topics combined | 1,000 | 1 | 4 |
 
-**Up fast, down slowly.** Kubernetes looks every 15 seconds and may double the number each time. It takes one away every 30 seconds, and only
-after the queue has been short for three minutes, so a lull in a rush changes nothing.
+**Scale up fast, scale down slowly.** Kubernetes evaluates every 15 seconds and may double the number of workers each time. It
+removes one every 30 seconds, and only after the queue has been short for three minutes, so a brief pause in a burst has no
+effect.
 
-**One at least, not none.** KEDA can switch a worker off completely. Starting one takes several seconds, and the first shop of the morning would wait for it.
+**At least one worker, no scale to zero.** KEDA can scale a worker to zero. But a cold start takes several seconds, which would
+delay the first notification.
 
-**If the queue cannot be read, nothing changes.** Not knowing is no reason to add workers, or to take them away.
+**If the queue cannot be read, the number of workers stays the same.** Missing data should neither add nor remove workers.
 
-**One shop counts for at most 500 waiting webhooks.** A shop whose server hangs piles up thousands. More workers would not make it answer, only
-hold more connections to it. So one such shop can bring in one more worker and not all of them ([`0670`](../../db/migrations/0670_webhooks_waiting.sql)).
+**One shop counts for at most 500 waiting webhooks.** A shop whose server hangs can accumulate thousands. More workers would not
+help, they would only hold more connections to it. So one such shop can add at most one worker
+([`0670`](../../db/migrations/0670_webhooks_waiting.sql)).
 
-**KEDA may do little.** It looks after our namespace only, may read none of our Secrets, and has no way into the database: the money monitor
-counts the webhooks for it every five seconds. With the mesh it has an identity like everybody else, and is on the list for Kafka and the monitor only.
+**KEDA has minimal permissions.** It manages only our namespace, cannot read our Secrets, and has no database access: the money
+monitor counts the webhooks for it every five seconds. In the mesh it has its own identity, which is allowed to reach only Kafka
+and the monitor.
 
-## What had to change first
+## Bottlenecks removed first
 
-Adding workers did nothing at first. Six senders were no faster than two, because each of these was in the way:
+At first, adding workers had no effect. Six senders were no faster than two, because of these bottlenecks:
 
-- **Kafka gave each topic one part, and a part has one reader.** The other readers would have had nothing to do. `scripts/topics.sh` splits the payment and
-  ledger topics into 12. Events of one order can then be read out of order across the moment of the change. That is safe: a webhook is written down
-  once whatever came before, and the mailer reads what it writes about from the database.
-- **Every look at the queue walked over what had already left it.** CockroachDB keeps finished entries for ten minutes. After a rush of
-  20,000 webhooks each look took 12 ms and found nothing. A sender now begins where it last found something, and looks from the front every 2 seconds.
-- **A sender asked for work each time one of its 32 threads was free.** Half of its statements were questions. While much waits it now
-  asks for eight at a time. This and the change above took one sender from about 95 webhooks a second to 135.
-- **The database ran out of memory for queries.** Statements with a different number in them were each remembered as new: 245 MB over 91
-  connections. Core and the workers now remember eight that differ only in that way. After the same rush it is 27 MB.
+- **Each Kafka topic had one partition, and a partition has one consumer per group.** Additional consumers would have been idle.
+  `scripts/topics.sh` splits the payment and ledger topics into 12 partitions. During the change, events of one order can be read
+  out of order. This is safe: a webhook is recorded once regardless of order, and the mailer reads the current data from the
+  database.
+- **Every queue query scanned deleted entries.** CockroachDB keeps them for ten minutes. After a burst of 20,000 webhooks each
+  query took 12 ms and returned nothing. A sender now continues from its last position, and scans from the start every 2 seconds.
+- **A sender queried for work whenever one of its 32 threads was free.** Half of its statements were such queries. When the queue
+  is long it now fetches eight at a time. This and the change above raised one sender from about 95 webhooks a second to 135.
+- **The database ran out of query memory.** Statements that differed only in a number were each prepared separately: 245 MB over
+  91 connections. Core and the workers now keep at most eight such variants. After the same burst it is 27 MB.
 
-## Checked
+## Verification
 
-`make queue-drill` on a real single-machine k3s cluster with KEDA; what it found is in the [scorecard](../scorecard.md#workers-that-follow-their-queues).
+`make queue-drill` on a real single-machine k3s cluster with KEDA; the results are in the
+[scorecard](../scorecard.md#autoscaling-workers).
 
 ## Not chosen
 
-- **Kubernetes' own autoscaler with numbers from Prometheus.** Needs an adapter as well, and then stops when Prometheus does. KEDA asks Kafka itself, and the monitor, which asks the database.
-- **Lambda or another service of a cloud.** Costs money, and ties us to one.
-- **Scaling the others too.** `mail-sender` and `stripe-bridge-worker` wait for limits that Resend and Stripe set for our account, so more of them get no more done.
-  The sweepers and `recon` have a fixed job at a fixed time. Core, edge_api and web are busy with the processor, which `components/copies` follows.
+- **The Kubernetes autoscaler with Prometheus metrics.** It also needs an adapter, and would depend on Prometheus. KEDA queries
+  Kafka directly, and the monitor, which queries the database.
+- **Lambda or another cloud service.** It costs money and creates vendor lock-in.
+- **Scaling the other workers too.** `mail-sender` and `stripe-bridge-worker` are limited by the rate limits that Resend and
+  Stripe set for our account, so more replicas would not increase throughput. The sweepers and `recon` run fixed scheduled jobs.
+  Core, edge_api and web are limited by CPU, which `components/copies` scales on.
 
 ## Consequences
 
-- A cluster needs KEDA once (`scripts/install-keda.sh`): three small pods, 75 millicores and 300 MB requested, Apache 2.0, no cost. `up.sh` and `release.sh` stop at once when it is missing.
-- Without KEDA running, everything goes on with the workers there are. The alert `WorkersNotFollowing` says so
+- A cluster needs KEDA once (`scripts/install-keda.sh`): three small pods, 75 millicores and 300 MB requested, Apache 2.0, no
+  cost. `up.sh` and `release.sh` fail immediately when it is missing.
+- If KEDA is down, the current workers keep running. The alert `WorkersNotFollowing` reports it
   ([runbook](../runbooks/webhooks-and-emails.md#workersnotfollowing)).
-- What a sixth sender adds is limited by the database, as everything here is. More than the maxima above needs more machines, not more workers.
-- A topic's parts can be added to and never taken away. 12 divides evenly among 1, 2, 3, 4 and 6 readers.
+- The gain from a sixth sender is limited by the database. Going beyond the maximums above requires more machines, not more
+  workers.
+- Partitions can be added to a topic but never removed. 12 divides evenly among 1, 2, 3, 4 and 6 consumers.

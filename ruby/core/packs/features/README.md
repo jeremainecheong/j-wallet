@@ -1,8 +1,9 @@
 # features
 
-Which shops have a feature. The rules for asking are at the top of `app/public/features.rb`, the list is in `app/public/features/catalog.rb`, and the
-reasons are in [ADR 0027](../../../../docs/architecture/0027-features-have-switches.md).
+Feature flags per shop. Usage is documented at the top of `app/public/features.rb`, the list of features is in
+`app/public/features/catalog.rb`, and the design is in [ADR 0027](../../../../docs/architecture/0027-features-have-switches.md).
 
-- `Features::Live` keeps the switches in memory and looks for changes twice a second.
-- `Features::Watch` counts what fails and turns a feature off. The server tells it how each request ended (`lib/jwallet/core/feature_watch.rb`).
-- `Features::Desk` is what staff see and change, from the console or with `bin/feature`.
+- `Features::Live` caches the flags in memory and polls for changes twice a second.
+- `Features::Watch` counts failures and turns a failing feature off. The server reports the outcome of each request to it
+  (`lib/jwallet/core/feature_watch.rb`).
+- `Features::Desk` is the staff interface, used from the console or with `bin/feature`.

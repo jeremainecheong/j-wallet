@@ -1,78 +1,86 @@
-# 0023. The books are sealed, so a change to the past shows
+# 0023. Tamper-evident ledger log
 
 Status: accepted (2026-12-30)
 
 ## Context
 
-The ledger is never edited: the database refuses it, and a mistake is put right by a new journal. But that is our promise about our
-own database. Whoever has full rights on it can change an amount, keep both sides adding up to zero, and no check of ours would see it,
-because every check reads the books as they are now.
+The ledger is immutable: the database rejects edits, and mistakes are corrected by a new journal. But this protection depends on
+our own database. Someone with full rights on it can change an amount and keep both sides balanced, and no existing check would
+detect it, because every check reads the current state of the ledger.
 
-The idea to go further came from Stripe's
-[Ledger: Stripe's system for tracking and validating money movement](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement) by Ilya Ganelin.
-"At its core, Ledger is an immutable log of events", in which transactions "cannot be deleted or modified", and its quality is measured:
-is everything in it, and how soon? Both are here too. What the post does not describe, and this adds, is proof: a customer or a shop can
-check on their own device that a payment is in the log and that the log was never rewritten, without believing us.
+The approach is inspired by Stripe's [Ledger: Stripe's system for tracking and validating money
+movement](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement) by Ilya Ganelin. "At its core,
+Ledger is an immutable log of events", in which transactions "cannot be deleted or modified", and its quality is measured by
+completeness and timeliness. Both apply here too. This design adds something the post does not describe, a proof: a customer or a
+shop can verify on their own device that a payment is in the log and that the log was never rewritten, without trusting us.
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The sealed log. Core commits a payment and is done. The database's changefeed tells a separate process, core-ledger-log, which adds the journal as the next leaf of a Merkle tree and signs the new root. A proof for one payment is the hashes beside its way to the root. A customer's device, a nightly check in Python and, if wanted, a public log hold it to that."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/sealed-dark.svg"><img src="../images/sealed-light.svg" width="100%" alt="The tamper-evident ledger log. Core commits a payment to the ledger; the payment path is unchanged. A changefeed tells a separate process, core-ledger-log, which hashes the journal and its postings and appends the result as the next leaf of a Merkle tree. Each batch ends in a signed checkpoint: the size and the root hash. The proof that a payment is in the tree is the list of sibling hashes up to the root: three for eight entries, twenty for a million. Three parties verify the log: the nightly check in Python recomputes every hash from the ledger, a customer's device stores the last checkpoint and checks that the log is append-only, and a public log can keep a copy."></picture>
 
-Every journal becomes a leaf of a Merkle tree that only grows, built as Certificate Transparency logs are
-([RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html)). After each batch the size and the root are signed as a
-[checkpoint](https://c2sp.org/tlog-checkpoint). Two short proofs follow from that:
+Every journal becomes a leaf of an append-only Merkle tree, built like Certificate Transparency logs ([RFC
+9162](https://www.rfc-editor.org/rfc/rfc9162.html)). After each batch the size and the root are signed as a
+[checkpoint](https://c2sp.org/tlog-checkpoint). This allows two short proofs:
 
-- **It is in there.** The hashes beside one entry's way to the root: 20 of them among a million entries.
-- **It only grew.** The hashes that show the first *n* entries of today's log are exactly the log somebody saw at size *n*.
+- **Inclusion proof.** The sibling hashes on the path from one entry to the root: 20 of them for a million entries.
+- **Consistency proof.** The hashes that show that the first *n* entries of today's log are exactly the log as it was at size *n*.
 
-**Payments do not take part.** A process of its own, `core-ledger-log` ([`packs/ledger_log`](../../ruby/core/packs/ledger_log)), hears of new
-journals from the database's changefeed. A payment writes nothing more than before, and there is no new index on the ledger. The process runs
-at the lowest priority, so when everything is busy it is sealing that waits. When it is down, payments go on and sealing catches up. Once a
-day it also walks through all journals, in case the feed ever lost one.
+**The payment path is unchanged.** A separate process, `core-ledger-log` ([`packs/ledger_log`](../../ruby/core/packs/ledger_log)),
+receives new journals from a database changefeed. A payment writes nothing more than before, and there is no new index on the
+ledger. The process runs at the lowest priority, so under load sealing is delayed, not payments. When it is down, payments
+continue and sealing catches up later. Once a day it also scans all journals, in case the changefeed missed one.
 
-**Three programs that share no code** work the hashes out: Ruby seals, Python checks the whole log every night, TypeScript checks receipts in
-the browser. [One file of examples](../../test/ledger_log/vectors.json) holds them to the same formats. A fourth,
-[`check-receipt.py`](../../web/public/check-receipt.py), is a single file without dependencies for people who do not want to trust our pages.
+**Three independent implementations** compute the hashes: Ruby seals, Python checks the whole log every night, TypeScript checks
+receipts in the browser. [One file of test vectors](../../test/ledger_log/vectors.json) keeps their formats identical. A fourth,
+[`check-receipt.py`](../../web/public/check-receipt.py), is a single file without dependencies for people who do not want to rely
+on our website.
 
-**Receipts show only the reader's side.** Each line of a journal has a salted hash of its own, so a receipt gives some lines as text and the
-others as hashes. The payer sees what left their wallet or card, the shop what it got and what we charged, and neither sees the other's
-account. The log names nobody: ids only, and no names or emails. Deleting a person therefore leaves it whole.
+**Receipts use selective disclosure.** Each line of a journal has its own salted hash, so a receipt shows some lines as text and
+the others only as hashes. The payer sees the amount that left their wallet or card, the shop sees the amount it received and our
+fee, and neither sees the other's account. The log contains only ids, no names or emails, so deleting a person's data does not
+affect it.
 
-**The device remembers.** After each check it keeps the newest checkpoint and next time asks for proof that the log still begins with it. A
-checkpoint can also go to [Rekor](https://docs.sigstore.dev/logging/overview/), Sigstore's free public log, every hour. That is off until
-`LEDGER_LOG_PUBLISH=rekor` is set, because nothing can be taken back from there.
+**The device stores the last checkpoint.** After each check it keeps the newest checkpoint, and next time it requests a proof that
+the log still begins with it. A checkpoint can also go to [Rekor](https://docs.sigstore.dev/logging/overview/), Sigstore's free
+public log, every hour. That is off until `LEDGER_LOG_PUBLISH=rekor` is set, because published entries cannot be removed.
 
-**Starting again is public.** After a restore to an earlier moment, or with a new signing key, a log cannot go on. A new one starts under a new
-name with a reason that everybody sees at `/books`. A device accepts a new log only if there is one.
+**A log reset is public.** After a restore to an earlier point in time, or with a new signing key, a log cannot continue. A new
+one starts under a new name with a reason that is shown to everybody at `/books`. A device accepts a new log only if it has a
+reason.
 
-## What it does not do
+## Limits
 
-- It does not stop a change. It makes one show, to whoever looked before. `make tamper-drill` tries [ten of them](../scorecard.md#changing-the-past).
-- It does not say that an entry is right. A false payment that core itself wrote is sealed like any other. That is what the hourly check of
-  the balances, and the comparison with Stripe, are for.
-- Whoever has the database and the signing key can write a new past and sign it. The nightly check then finds nothing. Every device
-  that looked before does, and so does the public log if it is on. Somebody who never looked cannot know.
-- Between a payment and its seal lie [one to five seconds](../scorecard.md#changing-the-past). In that time it can still be changed unseen, and until somebody looks or
-  a checkpoint is published there is nobody to contradict us.
-- The check in the browser is code that we serve. `check-receipt.py` is not, once it has been read and saved.
+- It detects changes, and does not prevent them. Detection requires an earlier checkpoint. `make tamper-drill` tries [ten of
+  them](../scorecard.md#tamper-detection).
+- It does not prove that an entry is correct. A false payment written by core itself is sealed like any other. The hourly balance
+  check and the reconciliation with Stripe cover that case.
+- Someone with access to both the database and the signing key can rewrite the history and sign it. The nightly check does not
+  detect this. Every device that stored an earlier checkpoint does, and so does the public log if it is on. A device without an
+  earlier checkpoint cannot.
+- A payment is sealed [one to five seconds](../scorecard.md#tamper-detection) after it is made. Within that window it can still be
+  changed undetected. Independent evidence exists only once somebody has verified a receipt or a checkpoint has been published.
+- The browser check is code that we serve. `check-receipt.py` can be reviewed, saved and run independently.
 
 ## Not chosen
 
-- **A hash in each journal of the one before it.** Every payment would wait for the last, and proving one entry would take the whole chain.
-- **A blockchain.** Nobody here needs to agree on who may write. They need to see if the writer changed something.
-- **Sealing in the payment's transaction.** One counter for all payments is a queue. A second's delay costs nobody anything.
-- **A database that keeps its own hashes, such as immudb or Amazon QLDB** (which was closed in 2025). It would be a second store that has to agree
-  with the ledger, or a move of all of it.
+- **A hash in each journal of the one before it.** Every payment would wait for the previous one, and proving one entry would
+  require the whole chain.
+- **A blockchain.** There is only one writer, so no consensus is needed. The requirement is to detect changes made by that writer.
+- **Sealing in the payment's transaction.** A single counter would serialise all payments, while sealing a second later has no
+  drawback.
+- **A database that keeps its own hashes, such as immudb or Amazon QLDB** (which was closed in 2025). It would either be a second
+  store that has to be kept consistent with the ledger, or require migrating the whole ledger.
 
 ## Consequences
 
-- One more process, one key (`LEDGER_LOG_KEY`, given only to it) and about 170 bytes for each journal.
-- Alerts: `LedgerHistoryChanged` wakes somebody, `LedgerLogBehind` says that sealing stopped ([runbook](../runbooks/ledger.md)).
-- Anybody who changes a journal by hand, for whatever good reason, will be found. Post a correcting journal instead.
+- It adds one process, one key (`LEDGER_LOG_KEY`, given only to that process) and about 170 bytes for each journal.
+- Alerts: `LedgerHistoryChanged` pages the on-call person, `LedgerLogBehind` reports that sealing stopped
+  ([runbook](../runbooks/ledger.md)).
+- Every manual change to a journal is detected, even a well-meant one. Post a correcting journal instead.
 
 ## Formats
 
-These never change for a log that exists; a new one gets a new name.
+The formats of an existing log never change; a new format gets a new log name.
 
 | | |
 | --- | --- |

@@ -1,4 +1,4 @@
-"""The app's own icons and engraved drawings, as files that pages here can show."""
+"""The app's own icons, as files that pages here can show."""
 
 from kit import Drawing
 
@@ -31,15 +31,11 @@ SMALL = [
     "Wallet",
     "Webhook",
 ]
-LARGE = ["bank", "cards", "coin", "id", "lost", "mail", "receipt", "scale", "shield", "wallet"]
 
 
 def many(theme):
     made = {}
     for name in SMALL:
         made[f"icons/{name.lower()}"] = d = Drawing(24, 24, theme, "", panel=False)
-        d.icon(name, 0, 0)
-    for name in LARGE:
-        made[f"icons/art-{name}"] = d = Drawing(96, 96, theme, "", panel=False)
-        d.art(name, 0, 0, 96)
+        d.icon(name, 0, 0, ink="brand")
     return made

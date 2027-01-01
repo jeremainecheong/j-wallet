@@ -1,118 +1,117 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/store-dark.svg"><img src="images/icons/store-light.svg" width="26" alt=""></picture> Everything jwallet does
+# <picture><source media="(prefers-color-scheme: dark)" srcset="images/icons/store-dark.svg"><img src="images/icons/store-light.svg" width="26" alt=""></picture> Features
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/features-dark.svg"><img src="images/features-light.svg" width="100%" alt="The features of jwallet in eight groups: paying, regulars, at the counter, selling online, billing, money, for customers, and for developers and for running it. docs/features.md lists them all with links."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="images/features-dark.svg"><img src="images/features-light.svg" width="100%" alt="The features of jwallet in eight groups: paying, loyalty, point of sale, online, billing, money, customer app, and developers and operations. docs/features.md lists them all with links."></picture>
 
-The last column is the code. In [`core`](../ruby/core/packs) each subject is a folder of its own that others can use only through what it makes
-public.
+Every feature in jwallet, with links to the code. In [`core`](../ruby/core/packs), each module has its own folder and a public interface.
 
-## Paying
-
-| | What it does | Code |
-| --- | --- | --- |
-| **Scan to pay** | The till or a poster shows a code; the phone pays and the stamp lands at once | [`wallet`](../ruby/core/packs/wallet) |
-| **Wallet, card, or both** | A payment can use the balance first and a card for the rest | [`funding`](../ruby/core/packs/funding) |
-| **No account needed** | Payment links and stores take a card from anybody | [`orders`](../ruby/core/packs/orders) |
-| **Send, request, split** | Money to a person by email, and bills shared between friends | [`requests`](../ruby/core/packs/requests) |
-| **Top-ups** | From a card or a bank, by hand or whenever the balance runs low | [`funding`](../ruby/core/packs/funding) |
-| **Planned payments** | A transfer on a date, or every week or month | [`schedules`](../ruby/core/packs/schedules) |
-| **Refunds** | All or part. Rewards, tax and prepaid money go back in proportion | [`payments`](../ruby/core/packs/payments) |
-
-## Bringing people back
+## Payments
 
 | | What it does | Code |
 | --- | --- | --- |
-| **Stamp cards and cash back** | On every way of paying. The reward is an amount in the ledger | [`rewards`](../ruby/core/packs/rewards) |
+| **Scan to pay** | Customers scan a code at the till or on a poster to pay, and earn stamps instantly | [`wallet`](../ruby/core/packs/wallet) |
+| **Wallet and card payments** | Pay by balance, by card, or split between both | [`funding`](../ruby/core/packs/funding) |
+| **Guest checkout** | Pay by card through a payment link or online store, without an account | [`orders`](../ruby/core/packs/orders) |
+| **Transfers** | Send or request money by email, and split bills with friends | [`requests`](../ruby/core/packs/requests) |
+| **Top-ups** | From a card or bank account, manually or automatically when the balance is low | [`funding`](../ruby/core/packs/funding) |
+| **Scheduled payments** | One-off, weekly or monthly transfers | [`schedules`](../ruby/core/packs/schedules) |
+| **Refunds** | Full or partial. Rewards, tax and prepaid money are returned proportionally | [`payments`](../ruby/core/packs/payments) |
+
+## Loyalty
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Stamp cards and cash back** | Earned on every payment method and stored as money in the ledger | [`rewards`](../ruby/core/packs/rewards) |
 | **Prepaid deals** | "Pay $50, get $55", or ten for the price of nine | [`deals`](../ruby/core/packs/deals) |
-| **Gift cards** | Sold online or at the till, belonging to whoever has the code | [`gift_cards`](../ruby/core/packs/gift_cards) |
-| **Discount codes** | With limits, dates and a minimum | [`orders`](../ruby/core/packs/orders) |
-| **Customers and campaigns** | Who comes back, who stopped, notes, and messages to those who agreed | [`customers`](../ruby/core/packs/customers) |
+| **Gift cards** | Sold online or at the till, and redeemable by anyone with the code | [`gift_cards`](../ruby/core/packs/gift_cards) |
+| **Discount codes** | With usage limits, validity dates and minimum spend | [`orders`](../ruby/core/packs/orders) |
+| **Customers and campaigns** | Repeat visits, lapsed customers, notes, and messages to customers who opted in | [`customers`](../ruby/core/packs/customers) |
 
-## At the counter
-
-| | What it does | Code |
-| --- | --- | --- |
-| **Till** | Items with choices, open amounts, tips and tax | [`till`](../ruby/core/packs/till) |
-| **Staff** | PINs, roles, hours worked and shared tips | [`staff`](../ruby/core/packs/staff) |
-| **Several locations** | Each with its tills, hours and figures | [`locations`](../ruby/core/packs/locations) |
-| **Closing the day** | Totals for each till since it was last closed | [`till`](../ruby/core/packs/till) |
-
-## Selling online
+## Till
 
 | | What it does | Code |
 | --- | --- | --- |
-| **Online store** | A page for every shop, with order ahead and pickup times | [`store`](../ruby/core/packs/store) |
-| **Items and stock** | One list for the store and the till | [`catalog`](../ruby/core/packs/catalog) |
-| **Payment links and posters** | A link or a QR code that takes payment | [`orders`](../ruby/core/packs/orders) |
-| **Buttons and WooCommerce** | For websites that already exist | [`woocommerce`](../integrations/woocommerce) |
+| **Till** | Items with options, custom amounts, tips and tax | [`till`](../ruby/core/packs/till) |
+| **Staff** | PINs, roles, working hours and tip sharing | [`staff`](../ruby/core/packs/staff) |
+| **Multiple locations** | Separate tills, opening hours and reports for each location | [`locations`](../ruby/core/packs/locations) |
+| **End-of-day closing** | Totals for each till since its last closing | [`till`](../ruby/core/packs/till) |
+
+## Online sales
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Online store** | A storefront for each shop, with order ahead and pickup times | [`store`](../ruby/core/packs/store) |
+| **Items and stock** | One product list for the store and the till | [`catalog`](../ruby/core/packs/catalog) |
+| **Payment links and posters** | Payment by link or printed QR code | [`orders`](../ruby/core/packs/orders) |
+| **Pay button and WooCommerce** | Payments on an existing website | [`woocommerce`](../integrations/woocommerce) |
 
 ## Billing
 
 | | What it does | Code |
 | --- | --- | --- |
-| **Invoices and quotes** | Sent by email, paid online, reminded by themselves | [`invoices`](../ruby/core/packs/invoices) |
-| **Subscriptions and passes** | Weekly to yearly, paused or changed by the customer, used at the counter | [`subscriptions`](../ruby/core/packs/subscriptions) |
-| **Tax** | Rates by item, included in prices or added | [`tax`](../ruby/core/packs/tax) |
-| **Plans for shops** | What a shop pays jwallet, and what each plan includes | [`billing`](../ruby/core/packs/billing) |
+| **Invoices and quotes** | Sent by email, paid online, with automatic reminders | [`invoices`](../ruby/core/packs/invoices) |
+| **Subscriptions and passes** | Weekly to yearly. Customers can pause or change them, and use them at the till | [`subscriptions`](../ruby/core/packs/subscriptions) |
+| **Tax** | Rates per item, included in or added to prices | [`tax`](../ruby/core/packs/tax) |
+| **Plans for shops** | Pricing plans for jwallet itself, and what each includes | [`billing`](../ruby/core/packs/billing) |
 
-## The shop's money
-
-| | What it does | Code |
-| --- | --- | --- |
-| **Payouts** | Every day, or at once for a fee, each opening into the sales behind it | [`funds`](../ruby/core/packs/funds) |
-| **Reports** | By day, hour, item, till, location and way of paying, next to the period before. Added up in ClickHouse, with the sale of a second ago in them | [`reports`](../ruby/core/packs/reports) |
-| **Bookkeeping** | Files for Xero and QuickBooks, statements, and a report by email | [`reports`](../ruby/core/packs/reports) |
-| **Disputes** | Evidence, deadlines and the money set aside | [`cases`](../ruby/core/packs/cases) |
-| **Fraud checks** | A score from 60 waits for a person, from 90 is refused | [`risk`](../ruby/core/packs/risk) |
-| **Teams** | Several people and shops in one organisation, [each role with its own rights](permissions.md) | [`accounts`](../ruby/core/packs/accounts) |
-
-## For customers
+## Shop finances
 
 | | What it does | Code |
 | --- | --- | --- |
-| **Phone app** | Installed from the browser, with a scanner and notifications | [`web`](../web) |
+| **Payouts** | Daily, or instant for a fee, with an itemised list of sales | [`funds`](../ruby/core/packs/funds) |
+| **Reports** | By day, hour, item, till, location and payment method, compared with the previous period. Calculated in real time in ClickHouse | [`reports`](../ruby/core/packs/reports) |
+| **Bookkeeping** | Exports for Xero and QuickBooks, statements and email reports | [`reports`](../ruby/core/packs/reports) |
+| **Disputes** | Evidence, deadlines and reserved funds | [`cases`](../ruby/core/packs/cases) |
+| **Fraud checks** | Each payment gets a risk score. Scores from 60 need manual review, and scores from 90 are rejected | [`risk`](../ruby/core/packs/risk) |
+| **Teams** | Multiple users and shops per organisation, with [role-based permissions](permissions.md) | [`accounts`](../ruby/core/packs/accounts) |
+
+## Customer app
+
+| | What it does | Code |
+| --- | --- | --- |
+| **Phone app** | Installable from the browser, with a code scanner and notifications | [`web`](../web) |
 | **Savings pots** | With goals and round-ups | [`savings`](../ruby/core/packs/savings) |
-| **Spending and budgets** | By month and kind, with statements | [`spending`](../ruby/core/packs/spending) |
-| **Passkeys and identity** | A fingerprint in place of a code; higher limits once verified | [`identity`](../ruby/core/packs/identity) |
-| **Proof of a payment** | Checked on your own device: it is in the sealed record, and the record never changed | [`ledger_log`](../ruby/core/packs/ledger_log) |
-| **Your data** | Download everything, or delete the account | [`personal_data`](../ruby/core/packs/personal_data) |
+| **Spending and budgets** | By month and category, with statements | [`spending`](../ruby/core/packs/spending) |
+| **Passkeys and identity** | Sign in with a fingerprint or face, and get higher limits after identity verification | [`identity`](../ruby/core/packs/identity) |
+| **Payment verification** | Customers can verify on their own device that a payment is in the signed log and that the log is unchanged | [`ledger_log`](../ruby/core/packs/ledger_log) |
+| **Personal data** | Data export and account deletion | [`personal_data`](../ruby/core/packs/personal_data) |
 
-## For developers
+## Developer tools
 
 | | What it does | Code |
 | --- | --- | --- |
-| **REST API** | Described in OpenAPI, with a documentation site | [`edge_api`](../ruby/edge_api) |
-| **Webhooks** | Signed, retried for three days, and sent again on request. On Kubernetes more senders start in a rush ([how](architecture/0036-workers-follow-their-queues.md)) | [`webhook_dispatcher`](../ruby/webhook_dispatcher) |
+| **REST API** | OpenAPI specification and documentation site | [`edge_api`](../ruby/edge_api) |
+| **Webhooks** | Signed, retried for three days, and resendable. Senders scale automatically on Kubernetes ([details](architecture/0036-workers-follow-their-queues.md)) | [`webhook_dispatcher`](../ruby/webhook_dispatcher) |
 | **Client libraries** | Ruby, Python and TypeScript, with a sample shop | [`sdks`](../sdks) |
 
-## Running the platform
+## Operations
 
-Some of these are in the code and not on the live demo yet. [Which part runs where](architecture/hosting.md#which-part-runs-where) says which.
+Not all of these are on the live demo yet. See [feature availability](architecture/hosting.md#feature-availability).
 
 | | What it does | Code |
 | --- | --- | --- |
 | **Operations console** | Ledger, payments, disputes and reconciliation, for staff only | [`operators`](../ruby/core/packs/operators) |
-| **Who may do what** | 13 rules in one place decide 195 actions, and [a page](permissions.md) written from them says it for every role | [`jwallet-policy`](../ruby/gems/jwallet-policy) |
-| **Support search** | Find a customer, help them, and leave a record | [`support`](../ruby/core/packs/support) |
-| **Fraud patterns** | Stolen cards spread over many shops, money passed along, accounts emptied one after the other: seen across all payments within about a second | [`fraud_watch`](../python/fraud_watch) |
-| **Fraud desk** | Payments that wait for a decision, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
-| **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
-| **Feature switches** | A feature for one shop first, then for more, and off within half a second. One that keeps failing turns itself off | [`features`](../ruby/core/packs/features) |
-| **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
-| **Data lake** | All of history in files that Spark can ask: the books at the end of any day, how many new customers came back, past events once more | [`lake`](../python/lake) |
-| **Shadow testing** | A new version answers real requests on a private copy, and every answer is compared before anybody meets it | [`deploy/shadow`](../deploy/shadow) |
-| **Gradual releases** | On Kubernetes, 5% of the requests first. A version that is worse goes away by itself | [`canary`](../deploy/k8s/components/canary) |
-| **Workers that follow their queues** | On Kubernetes, more workers in a rush, by how much waits | [`autoscale`](../deploy/k8s/components/autoscale) |
-| **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
-| **Cells** | Several complete copies, each with its own shops and database. One can break without the others noticing, and shops leave a busy one by themselves | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
-| **Service mesh** | On Kubernetes, encrypts what services say to each other and refuses whoever is not on the list | [`mesh`](../deploy/k8s/components/mesh) |
-| **Losing a region** | The database and core in three regions, and the next one takes over by itself. Practised with simulated regions, not switched on for the demo | [`test/regions`](../test/regions) |
-| **Logins that expire** | On Kubernetes, every copy of a service has its own database password for an hour, and one command ends them all | [`vault`](../deploy/k8s/components/vault) |
-| **Demo world** | Invented shops and people that keep going by themselves, a guided way through it, and a tour that follows one sale through all three sides | [`ruby/demo`](../ruby/demo) |
-| **Engineering marvels** | `/engineering`: a living map that one real payment lights up part by part, then short stories, each with the measured result, how to repeat it and something to try | [`web`](../web) |
-| **Follow the stolen money** | `/demo/thief`: pass $240 through new accounts, see core let three transfers through, Flink connect them and the fourth stopped | [`ruby/demo`](../ruby/demo) |
-| **Race two ledgers** | `/demo/race`: a recorded run of CockroachDB and [our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) writing down 50,000 payments each, at its real speed | [`web/components/race`](../web/components/race) |
-| **Lose a whole region** | `/demo/region`: pick one of three simulated regions, and play back the recorded run in which it disappeared while customers paid | [`web/components/region`](../web/components/region) |
-| **Engine page** | `/demo/engine`: up to 500 payments at once, things to break on purpose, and a total that has to hold | [`web`](../web) |
-| **Recorded move** | `/demo/move`: a real move of a shop between databases, second by second | [`test/move`](../test/move) |
-| **Recorded cells** | `/demo/cells`: two real runs, one with a broken cell and one with a busy cell | [`test/cells`](../test/cells) |
-| **Public record** | `/books`: the signed log of every entry, for anybody to check | [`ledger_log`](../ruby/core/packs/ledger_log) |
+| **Permissions** | 13 central policies cover 195 actions, with a generated [overview by role](permissions.md) | [`jwallet-policy`](../ruby/gems/jwallet-policy) |
+| **Support search** | Customer lookup and support actions, all logged | [`support`](../ruby/core/packs/support) |
+| **Fraud pattern detection** | Detects patterns across all payments within about a second, such as stolen cards used at many shops, chains of transfers, or accounts emptied in sequence | [`fraud_watch`](../python/fraud_watch) |
+| **Fraud review** | Queue of flagged payments, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
+| **Status page and help desk** | Service status and help articles | [`status_page`](../ruby/core/packs/status_page) |
+| **Feature flags** | Gradual rollout by shop, and shut-off within half a second. Failing features are disabled automatically | [`features`](../ruby/core/packs/features) |
+| **Audit log** | Record of all staff access and changes | [`audit`](../ruby/core/packs/audit) |
+| **Data lake** | Full history for Spark queries, such as the ledger on any past date, customer retention, or past events | [`lake`](../python/lake) |
+| **Shadow testing** | New versions process real requests on a private copy, and every response is compared before release | [`deploy/shadow`](../deploy/shadow) |
+| **Canary releases** | On Kubernetes, new versions start with 5% of the traffic and roll back automatically if they perform worse | [`canary`](../deploy/k8s/components/canary) |
+| **Autoscaling** | On Kubernetes, workers scale with queue length | [`autoscale`](../deploy/k8s/components/autoscale) |
+| **Live shop migration** | Moves a shop to another database cluster and back while it takes payments | [`placement`](../ruby/core/packs/placement) |
+| **Cells** | Independent deployments, each with its own shops and database. Failures stay isolated, and shops move out of overloaded cells automatically | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
+| **Service mesh** | On Kubernetes, mutual TLS between services, with an allow list | [`mesh`](../deploy/k8s/components/mesh) |
+| **Multi-region failover** | Database and `core` in three regions, with automatic failover. Tested with simulated regions, and not enabled on the demo | [`test/regions`](../test/regions) |
+| **Expiring credentials** | On Kubernetes, every replica gets its own database password, valid for an hour. One command revokes them all | [`vault`](../deploy/k8s/components/vault) |
+| **Demo data** | Simulated shops and customers that trade continuously, with a guided tour that follows one sale from all three sides | [`ruby/demo`](../ruby/demo) |
+| **Engineering page** | `/engineering`: a live system map that follows one real payment, and short articles with measured results | [`web`](../web) |
+| **Fraud demo** | `/demo/thief`: $240 is passed through new accounts. Three transfers succeed, Flink links them, and the fourth is blocked | [`ruby/demo`](../ruby/demo) |
+| **Ledger race** | `/demo/race`: CockroachDB and [our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) each recording 50,000 payments, replayed at real speed | [`web/components/race`](../web/components/race) |
+| **Region failover demo** | `/demo/region`: recorded loss of any one of three simulated regions while customers paid | [`web/components/region`](../web/components/region) |
+| **Engine page** | `/demo/engine`: up to 500 concurrent payments with injected failures, and a live balance check | [`web`](../web) |
+| **Migration demo** | `/demo/move`: a recorded move of a shop between databases, second by second | [`test/move`](../test/move) |
+| **Cells demo** | `/demo/cells`: two recorded runs, one with a failed cell and one with an overloaded cell | [`test/cells`](../test/cells) |
+| **Public ledger log** | `/books`: the signed log of every entry, open for anyone to verify | [`ledger_log`](../ruby/core/packs/ledger_log) |

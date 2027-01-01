@@ -1,83 +1,86 @@
-# 0032. Reports come from ClickHouse, exact to the second
+# 0032. Real-time reports in ClickHouse
 
-Status: accepted (2026-12-31). Changes one point of [0022](0022-reports-are-sums-of-the-ledger.md), which turned a reporting database down.
+Status: accepted (2026-12-31). Revises one point of [0022](0022-reports-are-sums-of-the-ledger.md), which rejected a reporting
+database.
 
 ## Context
 
-Stored days made reports quick for almost every shop. For the biggest shop in the
-[books with years of business](../scorecard.md#with-years-of-business-in-the-books) they were not enough: eight people asking for its month at
-once waited 3.2 seconds, because the hour that is not over and part of the month before are added up while they wait, by the same
-database that takes the payments.
+Stored daily totals made reports fast for almost every shop. For the largest shop in the [large
+dataset](../scorecard.md#large-datasets) they were not enough: eight concurrent requests for its monthly report took 3.2 seconds,
+because the current hour and part of the previous month are aggregated on request, by the same database that processes payments.
 
-CockroachDB keeps a row together and copies it safely. ClickHouse keeps a column together, which is what adding up a million rows needs.
-0022 turned such a database down for one reason above all: "figures would trail behind the sale the owner is looking at". So the
-condition for using one was that they do not.
+CockroachDB stores data by row and replicates it safely. ClickHouse stores data by column, which suits aggregating a million rows.
+0022 rejected such a database mainly because its figures would lag behind the sale the owner is looking at. So the condition for
+using one was that reports stay up to date.
 
 ## Decision
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a report from ClickHouse is exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the id of every journal to Kafka, and from time to time says that everything up to a moment has been sent. The reports feed reads what those journals did from the ledger, writes it to ClickHouse, and then notes the moment. A report takes everything committed up to that moment from ClickHouse, and the seconds after it from the ledger, so no sale is missing and none counts twice. An audit compares each shop&#x27;s rows with the ledger&#x27;s balances, and the stored days in CockroachDB answer when ClickHouse cannot."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/exact-dark.svg"><img src="../images/exact-light.svg" width="100%" alt="How a ClickHouse report stays exact although ClickHouse is seconds behind. Core commits sales to CockroachDB. A changefeed sends the ID of every journal to Kafka, with resolved timestamps that mark everything up to that time as sent. The reports feed reads those journals from the ledger, writes them to ClickHouse and records the timestamp. A report reads everything up to that timestamp from ClickHouse and the remaining seconds from the ledger, so every sale is counted exactly once. An audit compares each shop's rows with its ledger balances. If ClickHouse is unavailable, reports use the stored days in CockroachDB."></picture>
 
-**One moment divides the work.** CockroachDB stamps each row with the time it was committed, and a changefeed says from time to time
-"everything up to this time has been sent". A report takes what was committed up to that moment from ClickHouse, and what was committed after
-it from the ledger. Every journal is on exactly one side of the line. So a report has the sale made a second ago,
-although ClickHouse has not heard of it, and never has a sale twice.
+**One timestamp divides the query.** CockroachDB records the commit time of each row, and a changefeed periodically emits a
+resolved timestamp, which guarantees that everything up to that time has been sent. A report reads rows committed up to that
+timestamp from ClickHouse, and later rows from the ledger. Every journal is on exactly one side. So a report includes a sale made
+a second ago, even if ClickHouse has not received it yet, and never counts a sale twice.
 
-**A message only names a journal.** A changefeed on `ledger.journals` sends ids to Kafka. `core-reports-feed` reads what those journals did from the
-ledger, with the same SQL the stored days are made with, and writes that to ClickHouse. A message that comes twice, late or out of order
-therefore does no harm: the same row is written again, and rows with one key count once.
+**Messages contain only journal ids.** A changefeed on `ledger.journals` sends ids to Kafka. `core-reports-feed` reads those
+journals from the ledger, with the same SQL that computes the stored days, and writes the result to ClickHouse. Duplicate, late or
+out-of-order messages are therefore harmless: the same row is written again, and rows with the same key count once.
 
-**Rows first, position second.** How far the feed has read is kept in CockroachDB, not in Kafka, and is written after ClickHouse has the
-rows on its disk. Whatever dies in between is done again.
+**Rows are written before the position.** The feed's position is stored in CockroachDB, not in Kafka, and is written after
+ClickHouse has the rows on disk. After a crash in between, the work is repeated.
 
-**Two ways of knowing.** `Audit` goes through the shops in turn and holds what ClickHouse adds up to against the ledger's balances, both as they
-were at the same moment. A shop that is off by a cent is taken out, emptied and loaded again. A statement
-that would not add up is not shown but asked of the ledger.
+**Continuous audit.** `Audit` goes through the shops in turn and compares the ClickHouse totals with the ledger balances at the
+same timestamp. A shop that differs by a cent is taken out of use, cleared and reloaded. A statement whose totals do not match is
+not shown but computed from the ledger instead.
 
-**Nobody waits for it.** When ClickHouse is away, slow (3 seconds), more than two minutes behind, or has not got the shop yet, the stored
-days answer, as before. Core leaves it alone for five seconds after a failure. Paying never touches any of this.
+**Fallback.** When ClickHouse is down, slow (3 seconds), more than two minutes behind, or has not loaded the shop yet, reports use
+the stored days as before. After a failure core skips ClickHouse for five seconds. Payments do not depend on any of this.
 
-**It can be thrown away.** Each start has tables of its own. If messages are gone, the tables are, or a new version counts differently,
-the feed makes new tables and loads every shop from the ledger as it was at one moment (`AS OF SYSTEM TIME`). Shops
-whose reports were read in the last day come first, at the usual priority. The others wait for a quiet database.
+**It can be rebuilt at any time.** Each rebuild uses its own set of tables. If messages or tables are lost, or a new version
+computes rows differently, the feed creates new tables and loads every shop from a snapshot of the ledger (`AS OF SYSTEM TIME`).
+Shops whose reports were read in the last day are loaded first, at normal priority. The others are loaded at low priority.
 
-## How we know
+## Verification
 
-- Every example in `reports_spec.rb` asks both databases every kind of question, and they must say the same.
-- `make reports-drill` kills the feed, ClickHouse and Kafka, cancels the changefeed and drops the tables while customers pay. A judge knows
-  which sales were confirmed before each report was asked for and which had begun when it came: the report must have all of the first and nothing
-  beyond the second.
-- Three mistakes were put in on purpose: leaving out the last seconds, ignoring the dividing moment, and a feed that drops one
-  journal in ten. The judge noticed each.
-- The drill's first version found a real one: a shop being repaired could be loaded before its old rows were gone, and lost the new
-  rows with them.
+- Every example in `reports_spec.rb` runs every kind of query on both databases, and the results must be identical.
+- `make reports-drill` kills the feed, ClickHouse and Kafka, cancels the changefeed and drops the tables while customers pay. A
+  checker records which sales were confirmed before each report was requested and which had started by the time it was returned.
+  The report must include all of the former and nothing beyond the latter.
+- Three faults were injected: omitting the last seconds, ignoring the dividing timestamp, and a feed that drops one journal in
+  ten. The checker detected each of them.
+- The first run of the drill found a real fault: a shop under repair could be reloaded before its old rows were deleted, so the
+  new rows were deleted with them.
 
-What it brought is in the [scorecard](../scorecard.md#reports-from-clickhouse).
+The measured improvement is in the [scorecard](../scorecard.md#reports-from-clickhouse).
 
-## Where the ideas come from
+## Sources
 
-Adding a slow, complete part and a fast, recent one together when somebody asks is Nathan Marz's
-[lambda architecture](https://en.wikipedia.org/wiki/Lambda_architecture). Jay Kreps
-[pointed out its weak spot](https://www.oreilly.com/radar/questioning-the-lambda-architecture/): two programs that must agree. Here both parts are
-the same SQL over the same ledger. The dividing moment is CockroachDB's
-[resolved timestamp](https://www.cockroachlabs.com/docs/v26.1/changefeed-messages).
+Combining a complete but delayed part with a recent one at query time is Nathan Marz's [lambda
+architecture](https://en.wikipedia.org/wiki/Lambda_architecture). Jay Kreps [described its main
+weakness](https://www.oreilly.com/radar/questioning-the-lambda-architecture/): two implementations that must agree. Here both
+parts use the same SQL over the same ledger. The dividing timestamp is CockroachDB's [resolved
+timestamp](https://www.cockroachlabs.com/docs/v26.1/changefeed-messages).
 
 ## Not chosen
 
-- **Reading the events we already publish.** They exist for shops and people. Some journals have none, and an event says what happened, not
-  which of a shop's balances it changed.
-- **ClickHouse reading Kafka by itself.** It writes what the messages say, and ours only name a journal. We would also have to work out
-  from its side up to which moment it is complete, which is the one thing an exact report depends on.
-- **Only ClickHouse, a few seconds behind.** Simpler, and wrong whenever an owner looks for the sale just made.
-- **Taking the stored days away.** They are what answers when ClickHouse cannot, and a second opinion on every figure.
+- **Using the existing events.** They are meant for shops and customers. Some journals have no event, and an event does not say
+  which of a shop's balances changed.
+- **ClickHouse reading Kafka directly.** It stores the message contents, and ours contain only a journal id. We would also have to
+  determine from ClickHouse up to which timestamp it is complete, which exact reports depend on.
+- **Only ClickHouse, a few seconds behind.** Simpler, but a report would miss the sale just made.
+- **Removing the stored days.** They are the fallback when ClickHouse is unavailable, and an independent check of every figure.
 
 ## Consequences
 
-- One more server to run: about 110 MB of memory at rest, at most 1.5 GB.
+- One more server to run: about 110 MB of memory when idle, at most 1.5 GB.
 - A migration that writes to all rows of `ledger.postings` gives them a new time of commit. Run `reports-feed start-over` after one, and after
   [restoring the database](../runbooks/restore-the-database.md#the-reports-copy).
-- A shop that another cluster looks after gets its reports from the stored days, because copied journals arrive under their old time.
-- One feed is enough. Two do no harm: each writes the same rows, and a position never goes back.
-- No gain for a year of finished days: the stored days were already added up. The gain is in what a busy shop sold in the last hours.
-- Raise `Analytics::VERSION` when a row changes its meaning. The versions fill separate tables, so a release can be undone.
-- [Trying a new version](0031-a-new-version-must-give-the-same-answers.md) compares reports from the stored days only: its private copies of the
-  books have no ClickHouse. What is read from ClickHouse is checked by `make reports-drill` and by the feed's own comparison every 30 seconds.
+- A shop hosted on another cluster gets its reports from the stored days, because copied journals keep their original timestamps.
+- One feed is enough. Running two is harmless: both write the same rows, and the position never moves backwards.
+- There is no gain for a year of completed days, which were already aggregated. The gain is in the most recent hours of a busy
+  shop.
+- Raise `Analytics::VERSION` when the meaning of a row changes. Each version uses separate tables, so a release can be rolled
+  back.
+- [Shadow testing](0031-a-new-version-must-give-the-same-answers.md) compares reports from the stored days only, because its
+  copies of the database have no ClickHouse. Reports from ClickHouse are checked by `make reports-drill` and by the feed's own
+  audit every 30 seconds.
