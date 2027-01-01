@@ -94,13 +94,13 @@ The [full diagram](docs/architecture/README.md) adds reconciliation, the signed 
 
 ### Technology stack
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/stack-dark.svg"><img src="docs/images/readme/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, observability, infrastructure, Kubernetes add-ons and integrations."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/stack-dark.svg"><img src="docs/images/readme/stack-light.svg" width="100%" alt="What jwallet is built with. Website and APIs: Next.js, TypeScript, Tailwind, GraphQL, gRPC. Services: Ruby, Rails, Python, Temporal, Cedar. Data and events: CockroachDB, Kafka, Redis, Postgres, Apicurio. Analytics: ClickHouse, Flink, Spark, Iceberg, SeaweedFS. Observability: OpenTelemetry, Prometheus, Grafana, Loki, Tempo, Pyroscope. Kubernetes: Kubernetes, Istio, Vault, KEDA, Argo Rollouts, k3s. Hosting: Docker, Oracle Cloud, AWS, OpenTofu. Integrations: Stripe, Resend, WooCommerce, Xero, QuickBooks."></picture>
 
 ### Ledger
 
 Every movement of money is an entry whose lines sum to zero, and the database rejects any other. This is a $50.00 sale.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/books-dark.svg"><img src="docs/images/readme/books-light.svg" width="100%" alt="A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each row sums to zero. At the end every intermediate account is back at zero, the shop's bank has $48.05, and the platform has earned $1.95 and paid Stripe $1.75, leaving 20 cents."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/books-dark.svg"><img src="docs/images/readme/books-light.svg" width="100%" alt="A fifty dollar sale in the ledger. The entry has three lines that sum to zero: minus 50.00 owed by Stripe, plus 48.05 pending for the shop, and plus 1.95 as jwallet's fee. The shop's 48.05 then moves from pending to available, to on its way, to the shop's bank, with one balanced entry for each step."></picture>
 
 **Read more:** [Architecture and 40 design decisions](docs/architecture/README.md) · [Life of a payment](docs/architecture/life-of-a-payment.md) · [All six entries of this sale](docs/architecture/the-books.md)
 
@@ -169,7 +169,7 @@ All permissions are defined in one place: 13 [Cedar](https://www.cedarpolicy.com
 
 ## Performance
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/speed-dark.svg"><img src="docs/images/readme/speed-light.svg" width="100%" alt="99th percentile latency against its target, in milliseconds. A shop's balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet's home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/speed-dark.svg"><img src="docs/images/readme/speed-light.svg" width="100%" alt="99th percentile latency and its target, in milliseconds. A shop's balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet's home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500."></picture>
 
 Measured on one 4-core machine and reproducible with `make`. The [scorecard](docs/scorecard.md) lists every result, including missed targets.
 
