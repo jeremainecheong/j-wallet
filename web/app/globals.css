@@ -1116,6 +1116,14 @@ body:has(.poster) {
   }
 }
 
+/* A rubber stamp on paper: the ink did not take everywhere. */
+@utility rubber {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='130'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -6 4.7'/%3E%3C/filter%3E%3Crect width='260' height='130' filter='url(%23a)'/%3E%3C/svg%3E") 0 0 / 260px 130px;
+  @media print {
+    mask: none;
+  }
+}
+
 /* A card payment on its way: the shop's mark turns on its edge while the bank answers. */
 @keyframes coin-turn {
   to {

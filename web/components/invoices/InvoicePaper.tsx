@@ -3,6 +3,9 @@ import { dayText, documentTitle, dueLabel, sums, type InvoiceDocument } from "@/
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
+// How a bill that is over ended, in green ink. Every other ending is in red.
+const DONE = ["Paid", "Accepted"];
+
 // The invoice as the customer holds it: black on white in either theme, because paper is paper. On a phone each line
 // takes two rows, so nothing runs off the edge. heading is false where the page already has a title of its own.
 export function InvoicePaper({ invoice, heading = true, className }: { invoice: InvoiceDocument; heading?: boolean; className?: string }) {
@@ -20,7 +23,16 @@ export function InvoicePaper({ invoice, heading = true, className }: { invoice: 
         <div className="shrink-0 text-right">
           <Title className="font-display text-2xl">{invoice.quote ? "Quote" : "Invoice"}</Title>
           <p className="tabular text-neutral-600">{invoice.number ?? "Draft"}</p>
-          {invoice.mark && <p className="mt-2 inline-block rounded-full border border-neutral-950 px-2.5 py-0.5 text-xs font-semibold">{invoice.mark}</p>}
+          {invoice.mark && (
+            <p
+              className={cn(
+                "stamp rubber relative mt-4 -mb-3 inline-block rounded-[0.55rem] border-[3px] border-current px-3 pt-1.5 pb-1.5 font-display text-2xl leading-none whitespace-nowrap uppercase sm:text-[2.35rem]",
+                DONE.includes(invoice.mark) ? "text-[#33603f]" : "text-[#a8322b]",
+              )}
+            >
+              {invoice.mark}
+            </p>
+          )}
         </div>
       </header>
       <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-neutral-950 pt-4 sm:grid-cols-[minmax(0,1.6fr)_1fr_1fr]">
