@@ -77,14 +77,17 @@ export function EmptyPocket() {
   }, []);
 
   return (
-    <div aria-hidden className="leather rise-in mx-auto mb-9 max-w-[17rem] md:max-w-[22rem]">
-      <div ref={scene} className="relative pt-[30cqw]">
-        <span className="leather-back" />
-        <div ref={moth} className="moth">
-          <Moth />
-        </div>
-        <div className="leather-front">
-          <LitNear className="-z-1" picture="/art/wallet/leather-front.webp" surface="/art/wallet/leather-front-surface.webp" depth="/art/wallet/leather-front-depth.webp" fit={{ fit: "fill" }} reach={0.5} />
+    // The box gives the size: everything in the leather is a share of its width.
+    <div aria-hidden className="rise-in mx-auto mb-9 w-full max-w-[17rem] md:max-w-[22rem] sideways:mx-0 sideways:mb-0 sideways:w-60 sideways:shrink-0">
+      <div className="leather">
+        <div ref={scene} className="relative pt-[30cqw]">
+          <span className="leather-back" />
+          <div ref={moth} className="moth">
+            <Moth />
+          </div>
+          <div className="leather-front">
+            <LitNear className="-z-1" picture="/art/wallet/leather-front.webp" surface="/art/wallet/leather-front-surface.webp" depth="/art/wallet/leather-front-depth.webp" fit={{ fit: "fill" }} reach={0.5} />
+          </div>
         </div>
       </div>
     </div>
