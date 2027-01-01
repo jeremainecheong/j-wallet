@@ -48,7 +48,7 @@ export function PotDialog({ pot, place, wallet, onClose, onDone }: { pot?: Pot; 
   const { currency } = wallet;
   const target = parseMoney(goal, currency);
   const start = parseMoney(first, currency);
-  const preview = { name: name || "Your pot", balance: pot?.balance ?? start ?? { amountMinor: "0", currency }, goal: target, targetOn: by || null };
+  const preview = { name, balance: pot?.balance ?? start ?? { amountMinor: "0", currency }, goal: target, targetOn: by || null };
   const each = weekly(preview, today);
 
   async function submit(event: React.FormEvent) {

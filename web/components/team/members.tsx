@@ -72,7 +72,7 @@ export function InviteDialog({ managesOwners, locations }: { managesOwners: bool
               <Label htmlFor="invite-email">Email</Label>
               <Input id="invite-email" name="email" type="email" placeholder="kim@company.com" autoComplete="off" required />
             </div>
-            <RolePicker managesOwners={managesOwners} defaultValue="developer" locations={locations} />
+            <RolePicker managesOwners={managesOwners} defaultValue="cashier" locations={locations} />
             <FormError state={dialog.shown} />
             <DialogFooter>
               <Button type="submit" disabled={pending}>

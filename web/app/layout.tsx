@@ -55,7 +55,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Pointer />
           <Lost />
           {/* At the top: on a phone the bottom edge holds the tab bar, the Pay button and every sheet's own message. */}
-          <Toaster className="print:hidden" richColors closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
+          <Toaster className="toaster print:hidden" closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
         </ThemeProvider>
       </body>
     </html>

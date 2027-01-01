@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./cursors.css";
 @import "./motion.css";
+@import "./notes.css";
 
 /* Only on a screen: paper is white whatever the theme, and a dark panel printed on it is ink on paper. */
 @custom-variant dark {

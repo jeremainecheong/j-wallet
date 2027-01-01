@@ -2,13 +2,19 @@
 
 import { useTheme } from "next-themes";
 import { useState } from "react";
-import { Monitor, Moon, Sun } from "@/components/icons";
+import { Check, Monitor, Moon, Sun } from "@/components/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ThemeButton } from "./ThemeToggle";
 
+const CHOICES = [
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "system", label: "System", Icon: Monitor },
+];
+
 // The menu behind the theme button. It mounts on the first click, already open.
 export function ThemeMenu() {
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(true);
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -16,15 +22,12 @@ export function ThemeMenu() {
         <ThemeButton />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme("light")}>
-          <Sun /> Light
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("dark")}>
-          <Moon /> Dark
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("system")}>
-          <Monitor /> System
-        </DropdownMenuItem>
+        {CHOICES.map(({ value, label, Icon }) => (
+          <DropdownMenuItem key={value} aria-current={value === theme || undefined} onSelect={() => setTheme(value)}>
+            <Icon /> {label}
+            {value === theme && <Check className="ml-auto" />}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

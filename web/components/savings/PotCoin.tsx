@@ -1,3 +1,4 @@
+import { Plus } from "@/components/icons";
 import type { Pot } from "@/graphql/savings";
 import { filled } from "@/lib/savings";
 import { cn } from "@/lib/utils";
@@ -32,12 +33,12 @@ function PotFill({ pot, place, className }: { pot: Level; place: number; classNa
   );
 }
 
-/** A pot, small: its first letter on its own colour. */
+/** A pot, small: its first letter on its own colour, or a plus while it has no name. */
 export function PotCoin({ pot, place, className }: { pot: Level & Pick<Pot, "name">; place: number; className?: string }) {
   return (
     <span aria-hidden className={cn("font-display relative grid size-10 shrink-0 place-items-center rounded-[28%] leading-none text-[#161a17]", className)}>
       <PotFill pot={pot} place={place} />
-      <span className="relative text-[1.05em]">{(pot.name.trim() || "?").charAt(0).toUpperCase()}</span>
+      {pot.name.trim() ? <span className="relative text-[1.05em]">{pot.name.trim().charAt(0).toUpperCase()}</span> : <Plus className="relative size-[0.9em] opacity-60" />}
     </span>
   );
 }

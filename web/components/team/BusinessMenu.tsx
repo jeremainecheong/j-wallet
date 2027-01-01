@@ -54,10 +54,10 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? "end" : "start"} side={compact ? "bottom" : "top"} className="w-64 rounded-xl p-1.5">
+      <DropdownMenuContent align={compact ? "end" : "start"} side={compact ? "bottom" : "top"} className="w-64">
         <DropdownMenuLabel className="text-muted-foreground truncate text-xs font-normal">{user.email}</DropdownMenuLabel>
         {organisations.map((o) => (
-          <DropdownMenuItem key={o.id} className="gap-3 rounded-lg py-2" onSelect={() => o.test_merchant && o.id !== organisation.id && open(o.test_merchant)}>
+          <DropdownMenuItem key={o.id} className="gap-3" onSelect={() => o.test_merchant && o.id !== organisation.id && open(o.test_merchant)}>
             <ShopMark name={o.name} className="size-7 text-xs" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{o.name}</span>
@@ -73,7 +73,7 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
               { label: "Test mode", id: organisation.test_merchant, on: mode === "test" },
               { label: "Live mode", id: organisation.live_merchant, on: mode === "live" },
             ].map((m) => (
-              <DropdownMenuItem key={m.label} className="rounded-lg py-2" onSelect={() => m.id !== merchantId && open(m.id)}>
+              <DropdownMenuItem key={m.label} onSelect={() => m.id !== merchantId && open(m.id)}>
                 <span className="flex-1">{m.label}</span>
                 {m.on && <Check aria-label="On" />}
               </DropdownMenuItem>
@@ -82,30 +82,30 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
         )}
         <DropdownMenuSeparator />
         {invites.length > 0 && (
-          <DropdownMenuItem asChild className="rounded-lg py-2">
+          <DropdownMenuItem asChild>
             <Link href="/welcome">
               <Mail /> {invites.length === 1 ? `Invite from ${invites[0].organisation_name ?? "a team"}` : `${invites.length} invites`}
             </Link>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild className="rounded-lg py-2">
+        <DropdownMenuItem asChild>
           <Link href="/welcome">
             <Plus /> Add a business
           </Link>
         </DropdownMenuItem>
         {can(team, "business.view") && (
-          <DropdownMenuItem asChild className="rounded-lg py-2">
+          <DropdownMenuItem asChild>
             <Link href="/dashboard/settings">
               <Settings /> Settings
             </Link>
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild className="rounded-lg py-2">
+        <DropdownMenuItem asChild>
           <Link href="/help#shops">
             <BookOpen /> Help
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="rounded-lg py-2" onSelect={() => leave(signOut)}>
+        <DropdownMenuItem onSelect={() => leave(signOut)}>
           <LogOut /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
