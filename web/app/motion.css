@@ -594,9 +594,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .order-bag {
     animation: bag-stands 0.7s 0.15s var(--ease-out-expo) both;
-    &[data-state="COLLECTED"] {
-      animation: bag-goes 0.9s cubic-bezier(0.55, 0, 1, 0.45) both;
-    }
   }
   .order-bag-self {
     transform-origin: 50% 96%;
@@ -611,22 +608,10 @@
     animation: tag-swings 2.6s 0.5s var(--ease-out-expo) both;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .order-bag[data-state="COLLECTED"] {
-    display: none;
-  }
-}
 @keyframes bag-stands {
   from {
     opacity: 0;
     translate: 0 -2.5rem;
-  }
-}
-@keyframes bag-goes {
-  to {
-    opacity: 0;
-    translate: 60% -8%;
-    rotate: 6deg;
   }
 }
 @keyframes bag-fills {
