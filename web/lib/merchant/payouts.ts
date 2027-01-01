@@ -1,7 +1,7 @@
 import { csv, csvText } from "@/lib/csv";
 import { minorToDecimal } from "@/lib/ops/format";
 import type { PayoutDetail, PayoutSummary, PayoutTransaction } from "./api";
-import { shortId } from "./format";
+import { plural, shortId } from "./format";
 import { payoutLine } from "./words";
 
 export type SummaryLine = { key: string; label: string; note?: string; amount: number | string };
@@ -9,7 +9,7 @@ export type SummaryLine = { key: string; label: string; note?: string; amount: n
 // The sum behind a payout, top to bottom. Sales and fees always show; the rest only when there was any.
 export function summaryLines(summary: PayoutSummary): SummaryLine[] {
   const lines: SummaryLine[] = [
-    { key: "payments", label: "Sales", note: `${summary.payment_count} ${summary.payment_count === 1 ? "payment" : "payments"}`, amount: summary.payments },
+    { key: "payments", label: "Sales", note: plural(summary.payment_count, "payment"), amount: summary.payments },
     { key: "fees", label: "jwallet fees", amount: summary.fees },
     { key: "refunds", label: "Refunds", amount: summary.refunds },
     { key: "rewards", label: Number(summary.rewards) < 0 ? "Set aside for rewards" : "Rewards not used", amount: summary.rewards },

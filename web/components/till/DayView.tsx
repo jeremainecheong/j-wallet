@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { restMoney } from "@/lib/merchant/format";
+import { plural, restMoney } from "@/lib/merchant/format";
 import { TillError, tillFetch } from "@/lib/till/browser";
 import { dayRange, openHours } from "@/lib/till/day";
 import { registerName } from "@/lib/till/sale";
@@ -126,7 +126,7 @@ function Figures({ day }: { day: Day }) {
         <Headline
           label="Taken"
           value={money(day.taken)}
-          note={day.sales === 0 ? "No sales" : `${day.sales} ${day.sales === 1 ? "sale" : "sales"}, ${money(Math.round(day.taken / day.sales))} on average`}
+          note={day.sales === 0 ? "No sales" : `${plural(day.sales, "sale")}, ${money(Math.round(day.taken / day.sales))} on average`}
         />
         <Hours hours={day.hours} money={money} />
       </Stage>

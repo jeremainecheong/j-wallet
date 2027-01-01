@@ -4,6 +4,7 @@ import { TrendChart } from "@/components/charts/TrendChart";
 import { AMOUNT, Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { money, shortMoney } from "@/lib/billing/plans";
+import { plural } from "@/lib/merchant/format";
 import type { RewardsReport } from "@/lib/merchant/rewards";
 
 const weekLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -40,7 +41,7 @@ export function RewardResults({ report }: { report: RewardsReport }) {
       <Figures>
         <Figure label="Rewards used" value={shortMoney(month.cost)} note="What they cost you in 30 days" />
         <Figure label="Card fees saved" value={shortMoney(month.fees_saved)} note="When they paid from a balance" />
-        <Figure label="Came back" value={`${back}%`} note={`${report.returning_members} of ${report.members} customers`} />
+        <Figure label="Came back" value={`${back}%`} note={`${report.returning_members.toLocaleString("en-US")} of ${plural(report.members, "customer")}`} />
         <Figure label="Set aside" value={shortMoney(outstanding)} note="Earned and not used yet" />
       </Figures>
       {report.unclaimed > 0 && (

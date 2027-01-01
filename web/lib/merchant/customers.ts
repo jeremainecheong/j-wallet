@@ -122,7 +122,6 @@ export const GROUP_TAB: Record<Group, string> = { regular: "Regulars", new: "New
 
 export const isGroup = (value: string | undefined): value is Group => GROUPS.includes(value as Group);
 export const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
-export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 export const isMoment = (value: unknown): value is Moment => MOMENTS.includes(value as Moment);
 export const percent = (part: number, of: number) => `${Math.round((part / of) * 100)}%`;
 export const customerName = (customer: Pick<Customer, "name" | "email" | "code">) => customer.name ?? customer.email ?? `Customer ${customer.code}`;

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
-import { BACK_DAYS, percent, plural, sumGroups, type CustomerPage } from "@/lib/merchant/customers";
+import { BACK_DAYS, percent, sumGroups, type CustomerPage } from "@/lib/merchant/customers";
+import { plural } from "@/lib/merchant/format";
 import { cn } from "@/lib/utils";
 
 const monthLabel = (iso: string, month: "short" | "long") => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month, timeZone: "UTC" });

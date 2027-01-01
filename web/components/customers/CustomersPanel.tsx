@@ -2,7 +2,8 @@
 
 import { TrendChart } from "@/components/charts/TrendChart";
 import { Headline } from "@/components/merchant/Stage";
-import { plural, sumGroups, type CustomerPage } from "@/lib/merchant/customers";
+import { sumGroups, type CustomerPage } from "@/lib/merchant/customers";
+import { plural } from "@/lib/merchant/format";
 
 const weekLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 

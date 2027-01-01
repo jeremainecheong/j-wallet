@@ -4,6 +4,7 @@ import { TrendChart } from "@/components/charts/TrendChart";
 import { AMOUNT, Figure, Figures, Stage } from "@/components/merchant/Stage";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { money, shortMoney } from "@/lib/billing/plans";
+import { plural } from "@/lib/merchant/format";
 import type { Results } from "@/lib/merchant/subscriptions";
 
 const weekLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -16,9 +17,9 @@ export function SubscriptionResults({ results }: { results: Results }) {
     label: weekLabel(week.starts_on),
     value: week.taken_minor,
     display: money({ amount_minor: week.taken_minor, currency }),
-    note: week.payments === 1 ? "1 payment" : `${week.payments} payments`,
+    note: plural(week.payments, "payment"),
   }));
-  const paying = people.active === 1 ? "1 person pays" : `${people.active} people pay`;
+  const paying = people.active === 1 ? "1 person pays" : `${people.active.toLocaleString("en-US")} people pay`;
   return (
     <Stage aria-label="How subscriptions are doing" data-testid="subscription-results">
       <div className="p-6 md:p-8">

@@ -17,7 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
-import { BODY_MAX, GROUP_TAB, GROUPS, OPENERS, plural, sumGroups, TITLE_MAX, trouble, type Draft, type Group, type Groups } from "@/lib/merchant/customers";
+import { BODY_MAX, GROUP_TAB, GROUPS, OPENERS, sumGroups, TITLE_MAX, trouble, type Draft, type Group, type Groups } from "@/lib/merchant/customers";
+import { plural } from "@/lib/merchant/format";
 import { MessagePreview, NotificationPreview } from "./MessagePreview";
 import { sendForm } from "@/lib/reach";
 

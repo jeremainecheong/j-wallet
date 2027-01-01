@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { merchantApi, type List } from "@/lib/merchant/api";
-import { restMoney } from "@/lib/merchant/format";
+import { plural, restMoney } from "@/lib/merchant/format";
 import { dateLine, INVOICE_TABS, invoiceStatus, rowNote, type Invoice, type InvoiceSummary } from "@/lib/merchant/invoices";
 import { invoiceSettings } from "@/lib/merchant/invoicing";
 
@@ -157,7 +157,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
 // What is still to come in, and how much of it is late.
 function Owed({ summary: { unpaid, overdue, collected } }: { summary: InvoiceSummary }) {
   const late = unpaid.amount > 0 ? (overdue.amount / unpaid.amount) * 100 : 0;
-  const many = (count: number) => `${count} invoice${count === 1 ? "" : "s"}`;
+  const many = (count: number) => plural(count, "invoice");
   return (
     <Tally aria-label="What you are owed">
       <Headline
@@ -183,7 +183,7 @@ function Owed({ summary: { unpaid, overdue, collected } }: { summary: InvoiceSum
           <dt className="text-muted-foreground">
             Came in, last 30 days
             <span className="block text-sm">
-              {collected.count} payment{collected.count === 1 ? "" : "s"}, before fees and refunds
+              {plural(collected.count, "payment")}, before fees and refunds
             </span>
           </dt>
           <dd className="tabular font-semibold">{restMoney(collected.amount, collected.currency)}</dd>

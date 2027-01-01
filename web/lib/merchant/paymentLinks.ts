@@ -1,5 +1,5 @@
 import type { PaymentLink } from "./api";
-import { restMoney } from "./format";
+import { plural, restMoney } from "./format";
 
 export type LinkState = "selling" | "sold_out" | "off";
 
@@ -15,7 +15,7 @@ export function priceText(link: PaymentLink): string {
   return `Buyer chooses, from ${restMoney(link.minimum ?? 0, link.currency)}`;
 }
 
-export const salesText = (count: number) => (count === 0 ? "No sales yet" : `${count} sale${count === 1 ? "" : "s"}`);
+export const salesText = (count: number) => (count === 0 ? "No sales yet" : plural(count, "sale"));
 
 // The address as people reach this site, which is not always the one the API was told.
 export const publicUrl = (link: PaymentLink, origin: string) => `${origin}${new URL(link.url).pathname}`;
