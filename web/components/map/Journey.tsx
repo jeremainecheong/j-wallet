@@ -7,7 +7,7 @@ import { STAGE } from "@/components/demo/Bench";
 import { ArrowRight, ChevronLeft, ChevronRight, Loader2, Pause, Play, RotateCcw, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { place, type PlaceId } from "@/lib/demo/map";
-import { tell, timed, type Step, type TripWire, type Way } from "@/lib/demo/trip";
+import { certain, tell, timed, type Step, type TripWire, type Way } from "@/lib/demo/trip";
 import { calm } from "@/lib/motion/calm";
 import { cn } from "@/lib/utils";
 import { Atlas, LEG } from "./Atlas";
@@ -31,7 +31,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
   const booked = steps.find(({ key }) => key === "booked");
   // Once the money has moved, nobody has to wait for the rest before they pay again.
   const paying = sending && !booked;
-  const { at, last, walking, stand, walk } = useWalk(steps, sending, reading);
+  const { at, last, walking, stand, walk } = useWalk(steps, live && certain(live, steps), reading);
   const [way, setWay] = useState<Way>("card");
   const [chosen, setChosen] = useState<PlaceId | null>(null);
   const stage = useRef<HTMLDivElement>(null);

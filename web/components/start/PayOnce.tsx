@@ -5,7 +5,7 @@ import { usd } from "@/components/demo/LiveFeed";
 import { Atlas, LEG } from "@/components/map/Atlas";
 import { useTrip } from "@/components/map/useTrip";
 import { useWalk } from "@/components/map/useWalk";
-import { tell, timed, type Step, type TripWire } from "@/lib/demo/trip";
+import { certain, tell, timed, type Step, type TripWire } from "@/lib/demo/trip";
 import { calm } from "@/lib/motion/calm";
 import { Frame, type Told } from "./Frame";
 
@@ -20,7 +20,7 @@ export function PayOnce({ recorded }: { recorded: TripWire }) {
   const [pressed, setPressed] = useState(false);
   const shown = live ?? trip?.wire ?? recorded;
   const steps = useMemo(() => tell(shown), [shown]);
-  const { at, last, walking, stand, walk } = useWalk(steps, live !== null, looking);
+  const { at, last, walking, stand, walk } = useWalk(steps, live && certain(live, steps), looking);
   const failed = no?.why === "unavailable";
   const on = pressed && !failed;
   const paid = on && steps.some(({ key }) => key === "booked");

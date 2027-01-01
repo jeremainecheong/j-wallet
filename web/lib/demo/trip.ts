@@ -113,6 +113,24 @@ export function tell({ way, amount, over, spans, marks }: TripWire): Step[] {
   return steps.sort((a, b) => Number(a.after ?? false) - Number(b.after ?? false) || a.at - b.at);
 }
 
+// What is heard of a payment that arrives, if every part says its word. The first four always come in this order.
+const UNTIL_PAID: Record<Way, string[]> = {
+  card: ["press", "limits", "begun", "workflow", "answer", "charge", "called", "booked"],
+  balance: ["press", "limits", "booked", "answer"],
+};
+const AFTERWARDS = ["news", "told", "sealed", "receipt"];
+
+/** How many of the steps, from the first, are certain to have nothing between them. What is in the database is known at once, and what
+    a service saw a moment later, so the payment can have arrived before anybody has said how it set off. */
+export function certain({ way, over }: TripWire, steps: Step[]): number {
+  if (over) return steps.length;
+  const known = new Set(steps.map(({ key }) => key));
+  const before = UNTIL_PAID[way];
+  const missing = before.findIndex((key) => !known.has(key));
+  if (missing >= 0) return Math.min(missing, 4);
+  return AFTERWARDS.every((key) => known.has(key)) ? steps.length : before.length;
+}
+
 // The entry in the books in words: what the buyer paid, what the shop has of it and what the fee was.
 function entry(lines: number[], amount: number): string {
   const [paid, ...rest] = lines.toSorted((a, b) => a - b);
