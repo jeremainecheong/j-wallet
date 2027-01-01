@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { dayLabel } from "@/components/buyer/ActivityList";
 import { useOpenPot, useWalletView } from "@/components/buyer/WalletNav";
 import { RollingMoney } from "@/components/motion/RollingMoney";
-import { PotFill } from "@/components/savings/PotCoin";
+import { PotLiquid } from "@/components/savings/PotLiquid";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -89,7 +89,7 @@ function AllPots({ savings, wallet, onMoved, onOpen }: { savings: Savings; walle
                     onClick={() => onOpen(pot.id)}
                     className="pressable focus-visible:ring-ring/50 relative flex min-h-64 w-full flex-col justify-between rounded-[1.75rem] p-4 text-left text-[#161a17] outline-none focus-visible:ring-[3px] @3xs:p-6 lg:min-h-88"
                   >
-                    <PotFill pot={pot} place={i} />
+                    <PotLiquid pot={pot} place={i} />
                     <PotName pot={pot} />
                     <span className="relative">
                       <PotAmount amount={formatMoney(pot.balance)} />
@@ -249,7 +249,7 @@ function OnePot({
         </div>
         <section aria-label={pot.name} className="@container mt-3">
           <div className="relative flex min-h-96 flex-col justify-between rounded-[1.75rem] p-6 text-[#161a17] @sm:p-8 lg:min-h-120">
-            <PotFill pot={pot} place={place} />
+            <PotLiquid pot={pot} place={place} />
             <div className="relative flex items-start justify-between gap-4">
               <h1 className="font-display min-w-0 text-[2rem] leading-[0.95] break-words">{pot.name}</h1>
               {pot.goal && <p className="tabular font-display text-[2rem] leading-[0.95]">{Math.floor(filled(pot) ?? 0)}%</p>}

@@ -17,17 +17,17 @@ export const potColours = (place: number) => COLOURS[Math.max(0, place) % COLOUR
 
 // How much of it is coloured, 0 to 100. Without a goal a pot is either empty or full; the first cents show, and one that is
 // nearly there does not look finished.
-function level(pot: Level): number {
+export function potLevel(pot: Level): number {
   const share = filled(pot) ?? (pot.balance.amountMinor === "0" ? 0 : 100);
   return share === 0 || share === 100 ? share : Math.min(94, Math.max(6, share));
 }
 
-/** What is in a pot, as its colour rising from the bottom of whatever it lies in. */
-export function PotFill({ pot, place, className }: { pot: Level; place: number; className?: string }) {
+// What is in a small pot, as its colour rising from the bottom. A large one has PotLiquid.
+function PotFill({ pot, place, className }: { pot: Level; place: number; className?: string }) {
   const { full, pale, line } = potColours(place);
   return (
     <span aria-hidden className={cn("absolute inset-0 overflow-hidden rounded-[inherit]", className)} style={{ background: pale, boxShadow: `inset 0 0 0 1px ${line}` }}>
-      <span className="ease-out-expo absolute inset-0 transition-transform duration-1000 motion-reduce:transition-none" style={{ background: full, transform: `translateY(${100 - level(pot)}%)` }} />
+      <span className="ease-out-expo absolute inset-0 transition-transform duration-1000 motion-reduce:transition-none" style={{ background: full, transform: `translateY(${100 - potLevel(pot)}%)` }} />
     </span>
   );
 }

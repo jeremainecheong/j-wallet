@@ -70,7 +70,7 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
       </div>
       <div className="paying-words">{children}</div>
       {state === "over" && (
-        <button type="button" onClick={again} className="paying-again">
+        <button type="button" onClick={again} className="paying-again pressable">
           <RotateCcw className="size-4" aria-hidden /> Play it again
         </button>
       )}

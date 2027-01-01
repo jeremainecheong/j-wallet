@@ -213,7 +213,7 @@ export function Register({
           <PaperSlot className="sticky top-0" />
           {cart.length > 0 ? (
             <div className="-mt-2 px-2.5 pb-6 drop-shadow-[0_10px_12px_#161a1724]">
-              <div className="receipt-edge on-paper px-4 pt-5 pb-6">{lines}</div>
+              <div className="receipt-edge receipt-paper px-4 pt-5 pb-6">{lines}</div>
             </div>
           ) : (
             lines
