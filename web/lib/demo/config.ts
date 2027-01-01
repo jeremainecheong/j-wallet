@@ -63,11 +63,14 @@ export const PERSONAS: Record<DemoRole, { name: string; title: string; home: str
 // What everybody at the demo shop's tills types (ruby/demo's Crew).
 export const demoPin = (shop: string) => (demoEnabled && shop === PERSONAS.merchant.name ? "1234" : undefined);
 
-// Whose view a page belongs to, or null for pages that are nobody's.
-export function roleAt(pathname: string): DemoRole | null {
-  const first = pathname.split("/")[1];
-  if (["dashboard", "till"].includes(first)) return "merchant";
-  if (["risk", "recon", "disputes", "ledger", "audit", "ops", "customers", "help-desk", "incidents", "features", "personal-data"].includes(first)) return "operator";
-  if (["wallet", "checkout", "t", "inbox"].includes(first)) return "buyer";
-  return null;
-}
+// The first word of every address that is somebody's. The other pages are nobody's.
+const PAGES: Record<DemoRole, readonly string[]> = {
+  merchant: ["dashboard", "till"],
+  operator: ["risk", "recon", "disputes", "ledger", "audit", "ops", "customers", "help-desk", "incidents", "features", "personal-data"],
+  buyer: ["wallet", "checkout", "t", "inbox"],
+};
+
+export const roleAt = (pathname: string): DemoRole | null => DEMO_ROLES.find((role) => PAGES[role].includes(pathname.split("/")[1])) ?? null;
+
+/** The same question, for a script that runs before any of this is there. */
+export const SOMEBODYS = new RegExp(`^/(${DEMO_ROLES.flatMap((role) => PAGES[role]).join("|")})(/|$)`);

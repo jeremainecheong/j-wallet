@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roleAt, type DemoEvent } from "./config";
+import { roleAt, SOMEBODYS, type DemoEvent } from "./config";
 import { concerns, headline, merge } from "./feed";
 
 const event = (id: number, facts: Partial<DemoEvent> = {}): DemoEvent => ({
@@ -39,5 +39,7 @@ it("merges overlapping answers, newest first", () => {
 });
 
 it("knows whose page is open", () => {
-  expect(["/", "/demo", "/wallet", "/dashboard/payouts", "/disputes/1"].map(roleAt)).toEqual([null, null, "buyer", "merchant", "operator"]);
+  const pages = ["/", "/demo", "/wallet", "/dashboard/payouts", "/disputes/1", "/terms", "/opsx"];
+  expect(pages.map(roleAt)).toEqual([null, null, "buyer", "merchant", "operator", null, null]);
+  expect(pages.map((page) => SOMEBODYS.test(page))).toEqual(pages.map((page) => roleAt(page) !== null));
 });

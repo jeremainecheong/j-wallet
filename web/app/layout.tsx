@@ -4,6 +4,7 @@ import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
 import { Lost } from "@/components/app/Lost";
 import { DemoDock } from "@/components/demo/DemoDock";
+import { DockRoom } from "@/components/demo/DockRoom";
 import { Pointer } from "@/components/motion/Pointer";
 import { SkipLink } from "@/components/shell/SkipLink";
 import { Theme } from "@/components/shell/Theme";
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Theme />
         <SkipLink />
         {demoEnabled && (
-          <Suspense>
+          <Suspense fallback={<DockRoom />}>
             <DemoDock />
           </Suspense>
         )}
