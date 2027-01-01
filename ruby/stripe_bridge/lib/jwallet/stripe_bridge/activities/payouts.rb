@@ -5,11 +5,11 @@ require_relative "base"
 module Jwallet
   module StripeBridge
     module Activities
-      # Stripe Connect money-out activities for the PayoutWorkflow. J-Wallet
+      # Stripe Connect money-out activities for the PayoutWorkflow. jwallet
       # decides when a merchant is paid (connected accounts use manual
       # payouts, ADR 0006), so these only carry out its instructions.
       #
-      # Each create first looks for the object J-Wallet already made for this
+      # Each create first looks for the object jwallet already made for this
       # payout (by transfer_group or metadata.jwallet_payout_id) and returns
       # it, then creates with an idempotency key derived from the payout id.
       # Together they mean a retry, even after Stripe's idempotency keys
@@ -107,7 +107,7 @@ module Jwallet
         def params(input)
           { amount: Integer(fetch(input, :amount_minor)), currency: fetch(input, :currency).downcase,
             method: instant(input), destination: bank_account(input),
-            metadata: metadata(input), statement_descriptor: "J-WALLET PAYOUT" }.compact
+            metadata: metadata(input), statement_descriptor: "JWALLET PAYOUT" }.compact
         end
       end
 

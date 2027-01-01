@@ -23,7 +23,7 @@ module Jwallet
       end
 
       # Attaches a card to the buyer's Customer and returns the display
-      # details J-Wallet stores. With a Stripe test token (pm_card_visa) Stripe
+      # details jwallet stores. With a Stripe test token (pm_card_visa) Stripe
       # creates a new PaymentMethod, so the result's id is the one to keep.
       class AttachPaymentMethod < Base
         activity_name "StripeAttachPaymentMethod"

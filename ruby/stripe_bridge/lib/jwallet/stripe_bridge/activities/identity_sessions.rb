@@ -7,7 +7,7 @@ module Jwallet
   module StripeBridge
     module Activities
       # Stripe Identity activities for the BuyerVerification workflow. Stripe
-      # collects the document and selfie on its hosted page; J-Wallet sends
+      # collects the document and selfie on its hosted page; jwallet sends
       # only ids and reads back only the outcome, never verified_outputs.
       class CreateVerificationSession < Base
         activity_name "StripeCreateVerificationSession"

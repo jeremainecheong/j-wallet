@@ -10,7 +10,7 @@ module Jwallet
       #
       # Accounts follow ADR 0006: Express dashboard, Stripe collects the
       # requirements, the platform pays fees and bears losses, and payouts are
-      # manual so J-Wallet decides when money leaves.
+      # manual so jwallet decides when money leaves.
       class CreateConnectedAccount < Base
         activity_name "StripeCreateConnectedAccount"
 

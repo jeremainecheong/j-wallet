@@ -6,7 +6,7 @@ require_relative "base"
 module Jwallet
   module StripeBridge
     module Activities
-      # Stripe Billing: what J-Wallet's own merchants pay it. Core decides
+      # Stripe Billing: what jwallet's own merchants pay it. Core decides
       # what to charge; these activities carry it out on the platform account
       # and report subscriptions and invoices back as small snapshots.
       module Billing
@@ -160,7 +160,7 @@ module Jwallet
           key = fetch(input, :lookup_key)
           params = { currency: fetch(input, :currency).downcase, unit_amount: Integer(fetch(input, :monthly_price)),
                      lookup_key: key, recurring: { interval: "month" },
-                     product_data: { name: "J-Wallet #{fetch(input, :name)}" } }
+                     product_data: { name: "jwallet #{fetch(input, :name)}" } }
           stripe_call(idempotency_key: "jwallet-price-#{key}") { |client, opts| client.v1.prices.create(params, opts) }
         end
       end
@@ -296,7 +296,7 @@ module Jwallet
       end
 
       # A link to Stripe's page for cards and invoices. input: customer_id,
-      # return_url. Returns {"url"}. Plans are changed in J-Wallet only, so the
+      # return_url. Returns {"url"}. Plans are changed in jwallet only, so the
       # page offers neither plan changes nor cancelling.
       class CreatePortalSession < Base
         activity_name "StripeCreatePortalSession"

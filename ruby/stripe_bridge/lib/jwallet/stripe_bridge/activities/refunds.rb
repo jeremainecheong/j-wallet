@@ -12,7 +12,7 @@ module Jwallet
       # committed before the workflow starts, so a retry after a lost
       # response returns the same refund instead of refunding twice. Stripe
       # forgets keys after a day or so, and a recovered refund may be older,
-      # so the create first looks for the refund J-Wallet already made.
+      # so the create first looks for the refund jwallet already made.
       class CreateRefund < Base
         activity_name "StripeCreateRefund"
 
