@@ -65,7 +65,7 @@ export function OpenCard({ card: seen }: { card: GiftCard }) {
   const mine = card.yours && usable;
   return (
     <div className="grid items-start gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <GiftFace shop={card.merchantName} amount={worth} fromName={card.fromName} toName={card.toName} message={card.message} className="max-lg:order-2" />
+      <GiftFace shop={card.merchantName} amount={worth} fromName={card.fromName} toName={card.toName} message={card.message} opening={seen.state === "READY" && !seen.yours} className="max-lg:order-2" />
       <div className="contents lg:block">
         <div className="max-lg:order-1">
           {usable && !mine && <ArtIcon name="gift" className="pop-in mb-5 size-28 md:size-36" />}

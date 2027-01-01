@@ -4,6 +4,7 @@ import { ChevronRight, Loader2 } from "@/components/icons";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
+import { post } from "@/components/motion/post";
 import { Button } from "@/components/ui/button";
 import { PAY_REQUEST_MUTATION, type MoneyRequest, type PayRequestData } from "@/graphql/requests";
 import type { Wallet } from "@/graphql/wallet";
@@ -23,6 +24,7 @@ export function usePayRequest(onPaid: (wallet: Wallet, request: MoneyRequest) =>
     });
     if (!result?.wallet) return;
     toast.success(`Paid ${personLabel(request.requesterEmail, [])} ${formatMoney(request.amount)}`);
+    post({ slip: formatMoney(request.amount), to: request.requesterEmail });
     onPaid(result.wallet, result.request ?? { ...request, status: "PAID" });
   }
   return { ...move, pay };

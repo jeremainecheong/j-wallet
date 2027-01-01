@@ -704,3 +704,164 @@
     transform: scaleX(0.42);
   }
 }
+
+/* A gift card comes in an envelope (components/gifts/GiftFace): the flap opens, the card is drawn out of it and the envelope falls
+   away. With less motion there is no envelope. */
+.envelope {
+  position: absolute;
+  top: -2.5%;
+  left: -2.5%;
+  width: 105%;
+  height: 105%;
+  pointer-events: none;
+}
+.envelope-paper {
+  filter: drop-shadow(0 1.1rem 1.1rem oklch(0 0 0 / 0.13));
+}
+@media (prefers-reduced-motion: reduce) {
+  .envelope {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening {
+    isolation: isolate;
+    & > section {
+      z-index: 1;
+      animation:
+        gift-out 1.15s 0.95s both,
+        unseen 0.01s 0.45s backwards;
+    }
+    & > .envelope {
+      z-index: 2;
+      animation:
+        rise 0.45s var(--ease-out-expo) backwards,
+        envelope-off 0.8s 1.45s cubic-bezier(0.55, 0, 0.9, 0.6) both;
+    }
+    & > .envelope:first-child {
+      z-index: 0;
+    }
+    & > .envelope-top {
+      perspective: 50rem;
+      animation:
+        rise 0.45s var(--ease-out-expo) backwards,
+        envelope-off 0.8s 1.45s cubic-bezier(0.55, 0, 0.9, 0.6) both,
+        flap-behind 0.01s 0.78s forwards;
+    }
+  }
+  .envelope-flap {
+    animation: flap-open 0.5s 0.5s cubic-bezier(0.5, 0, 0.3, 1) both;
+  }
+  .envelope-words {
+    animation: rise 0.6s 2.1s var(--ease-out-expo) backwards;
+  }
+}
+@keyframes flap-open {
+  to {
+    transform: rotateX(180deg);
+  }
+}
+@keyframes unseen {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes flap-behind {
+  to {
+    z-index: 0;
+  }
+}
+@keyframes envelope-off {
+  from {
+    translate: 0 50%;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 135%;
+  }
+}
+@keyframes gift-out {
+  from {
+    translate: 0 50%;
+    scale: 0.97;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  70% {
+    translate: 0 -5%;
+    scale: 1.015;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
+  }
+}
+
+/* Something sent: a slip goes into an envelope, the envelope is sealed and flies off (components/motion/Posted). */
+.posted {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  pointer-events: none;
+}
+.posted-envelope {
+  position: relative;
+  isolation: isolate;
+  width: min(19rem, 72vw);
+  aspect-ratio: 300 / 190;
+  animation:
+    posted-in 0.3s var(--ease-out-expo) backwards,
+    posted-off 0.72s 0.98s forwards;
+  & > svg:first-child {
+    z-index: 0;
+  }
+}
+.posted-slip {
+  position: absolute;
+  inset: 5% 6% 4%;
+  z-index: 1;
+  animation: posted-slip 0.42s 0.2s cubic-bezier(0.5, 0, 0.25, 1) both;
+}
+.posted-front {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.posted-top {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  perspective: 50rem;
+  animation: flap-behind 0.01s 0.7s reverse both;
+}
+.posted-flap {
+  animation: flap-open 0.38s 0.52s cubic-bezier(0.5, 0, 0.3, 1) reverse both;
+}
+@keyframes posted-in {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+    scale: 0.92;
+  }
+}
+@keyframes posted-slip {
+  from {
+    translate: 0 -62%;
+  }
+}
+@keyframes posted-off {
+  22% {
+    transform: translate(-1rem, 0.9rem) rotate(-5deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(62vw, -72vh) rotate(18deg) scale(0.55);
+  }
+}

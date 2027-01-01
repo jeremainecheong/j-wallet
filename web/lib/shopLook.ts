@@ -38,3 +38,6 @@ export function shopLook(name: string | null | undefined): ShopLook {
   const key = name?.trim() || "?";
   return OWN[key] ?? STOCKS[hash(key) % STOCKS.length];
 }
+
+/** What stands out on a shop's card: a gift card's ribbon, the lining of its envelope. */
+export const shopTrim = ({ card, ink, tile }: ShopLook) => (tile === card ? ink : tile);

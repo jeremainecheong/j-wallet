@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { discardDraft, saveDraft, sendInvoice } from "@/app/(merchant)/dashboard/invoices/actions";
 import { Loader2, Plus, Send, Trash } from "@/components/icons";
 import { FormError } from "@/components/merchant/formState";
+import { post } from "@/components/motion/post";
 import { useToastAction } from "@/components/team/useToastAction";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -176,6 +177,7 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
 
       {ready && (
         <SendDialog
+          shop={shop.name}
           invoice={ready}
           onClose={() => setReady(null)}
           onSent={(sent) => {
@@ -382,7 +384,7 @@ function Discard({ id, kind }: { id: string; kind: Draft["kind"] }) {
   );
 }
 
-function SendDialog({ invoice, onClose, onSent }: { invoice: Invoice; onClose: () => void; onSent: (sent: Invoice) => void }) {
+function SendDialog({ invoice, shop, onClose, onSent }: { invoice: Invoice; shop: string; onClose: () => void; onSent: (sent: Invoice) => void }) {
   const [state, setState] = useState<ActionResult<{ invoice: Invoice }>>(null);
   const [sending, setSending] = useState<"email" | "link" | null>(null);
   const total = formatMoney({ amountMinor: String(invoice.total), currency: CURRENCY });
@@ -396,6 +398,7 @@ function SendDialog({ invoice, onClose, onSent }: { invoice: Invoice; onClose: (
     setState(answer);
     if (!answer?.ok) return;
     toast.success(how === "email" ? `${answer.invoice.number} is on its way to ${invoice.customer_email}` : `${answer.invoice.number} is ready to share`);
+    if (how === "email") post({ slip: total, shop });
     onClose();
     onSent(answer.invoice);
   };

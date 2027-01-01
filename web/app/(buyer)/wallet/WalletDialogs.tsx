@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
 import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
+import { post } from "@/components/motion/post";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -147,6 +148,7 @@ export function SendMoneyDialog({
     if (!result?.wallet) return;
     onDone(result.wallet);
     toast.success(`Sent ${formatMoney(parsed)} to ${to.trim()}`);
+    post({ slip: formatMoney(parsed), to: to.trim() });
     onOpenChange(false);
     setAmount("");
   }

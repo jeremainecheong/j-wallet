@@ -8,6 +8,7 @@ import { sendMessage, setAutomatic } from "@/app/(merchant)/dashboard/customers/
 import { Form } from "@/components/Form";
 import { Loader2 } from "@/components/icons";
 import { FormError, useRequestKey } from "@/components/merchant/formState";
+import { post } from "@/components/motion/post";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -46,6 +47,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
     setAsking(null);
     if (result?.ok) {
       toast.success(automatic ? "Saved. It goes out by itself from now on." : `Sent to ${people}`);
+      if (!automatic) post({ slip: title, shop });
       router.push(done);
     }
     return result;
