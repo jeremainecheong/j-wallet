@@ -65,6 +65,16 @@ This page lists who may do what, where that is decided, and which limits we know
   ledger without being noticed by anyone who checked it before ([ADR 0023](0023-the-books-are-sealed.md)). Only one process has the signing key, and it
   accepts no requests (`core-ledger-log`). `make tamper-drill` attacks it.
 
+## Between services, on Kubernetes
+
+Every service has a certificate for its name, and is called only by the services on its list.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/mesh-dark.svg"><img src="../images/mesh-light.svg" width="100%" alt="The service mesh on Kubernetes. Every service has a name that a certificate proves. Istio&#x27;s ztunnel, one small proxy per machine, encrypts every connection between them: Traefik to web, web to edge_api, edge_api to core, core to CockroachDB, and the same for Kafka, Redis and Temporal. Istiod gives out the certificates and the list of who may call whom. A pod that is not on the list for a service is refused, and so is a connection without a certificate. Of 1,353 connections tried, the 90 allowed ones worked and 1,263 were refused."></picture>
+
+Database logins last an hour and are replaced while people pay. We killed Vault and ended every login that core had, and all 948 requests still worked the first time.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/logins-dark.svg"><img src="../images/logins-light.svg" width="100%" alt="How a service gets into the database on Kubernetes. 1: Kubernetes gives each pod a token that says which service it is. 2: the pod shows it to Vault. 3: Vault asks Kubernetes whether the token is real. 4: Vault makes a user in CockroachDB for this pod alone, with the rights of the service&#x27;s role, and gives the pod its password. 5: the pod connects with it. After half an hour the pod does the same again while people pay, and after an hour CockroachDB drops the first user. An old or guessed password is refused."></picture>
+
 ## Known limits
 
 - Someone who knows a buyer's email can use up that address's sign-in codes for 15 minutes.

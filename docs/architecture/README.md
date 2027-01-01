@@ -24,6 +24,10 @@ decisions, or check its work.
 Inside `core`, each folder in [`packs`](../../ruby/core/packs) is one subject, such as `ledger`, `payments` or `rewards`.
 A pack can use only what another one makes public, and a check refuses anything else.
 
+**What it is built with:**
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/stack-dark.svg"><img src="../images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, watching it, running it, what is added on Kubernetes, and connections to others."></picture>
+
 ## What it guarantees
 
 | Guarantee | How | Where |
