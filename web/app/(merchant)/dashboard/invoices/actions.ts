@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { failure, text, type ActionResult } from "@/lib/actionResult";
 import { merchantApi } from "@/lib/merchant/api";
 import type { InvoiceBody } from "@/lib/merchant/invoiceDraft";
@@ -32,7 +31,18 @@ export async function saveDraft(id: string | null, key: string, body: InvoiceBod
   }
 }
 
-export const sendInvoice = async (_prev: Changed, form: FormData): Promise<Changed> => change(text(form, "id"), "/send", { email: text(form, "email") === "true" });
+// Both end a draft. The editor then goes on to another page and reads everything again there, so nothing is read again here: that
+// would take the draft off the screen before the other page is there.
+async function end(id: string, action: string, body?: Record<string, unknown>): Promise<Changed> {
+  try {
+    return { ok: true, invoice: await merchantApi<Invoice>(path(id, action), { method: "POST", body }) };
+  } catch (error) {
+    return failure(error);
+  }
+}
+export const sendInvoice = async (_prev: Changed, form: FormData): Promise<Changed> => end(text(form, "id"), "/send", { email: text(form, "email") === "true" });
+export const discardDraft = async (_prev: Changed, form: FormData): Promise<Changed> => end(text(form, "id"), "/discard");
+
 export const cancelInvoice = async (_prev: Changed, form: FormData): Promise<Changed> => change(text(form, "id"), "/cancel");
 export const remindCustomer = async (_prev: Changed, form: FormData): Promise<Changed> => change(text(form, "id"), "/remind");
 export const removePayment = async (_prev: Changed, form: FormData): Promise<Changed> =>
@@ -48,13 +58,6 @@ export async function recordPayment(_prev: Changed, form: FormData): Promise<Cha
   if (BigInt(amount.amountMinor) > BigInt(text(form, "remaining"))) return { ok: false, error: "That is more than is left to pay." };
   const body = { amount: amount.amountMinor, method: text(form, "method"), paid_on: text(form, "paidOn") };
   return change(text(form, "id"), "/payments", body, text(form, "idempotencyKey"));
-}
-
-export async function discardDraft(_prev: ActionResult, form: FormData): Promise<ActionResult> {
-  const quote = text(form, "kind") === "quote";
-  const gone = await change(text(form, "id"), "/discard");
-  if (!gone?.ok) return gone;
-  redirect(`/dashboard/invoices${quote ? "?kind=quote" : ""}`);
 }
 
 export async function saveInvoiceSettings(_prev: ActionResult, form: FormData): Promise<ActionResult> {
