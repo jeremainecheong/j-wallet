@@ -20,17 +20,17 @@ export function Notes({ customer, notes }: { customer: string; notes: CustomerDe
     return "Note added";
   });
   return (
-    <section aria-label="Notes" className="surface p-6">
-      <h2 className="font-display text-xl">Notes</h2>
+    <section aria-label="Notes">
+      <h2 className="font-display text-2xl">Notes</h2>
       <Form action={add} className="mt-4 grid gap-3">
         <input type="hidden" name="customer" value={customer} />
         <Label htmlFor="note" className="sr-only">
           New note
         </Label>
-        <Textarea ref={field} id="note" name="body" maxLength={1000} placeholder="Oat milk, always sits by the window" required />
+        <Textarea ref={field} id="note" name="body" maxLength={1000} placeholder="Buys for two offices, likes a call first" required />
         <FormError state={added} />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-muted-foreground max-w-52 text-xs">Only your team reads these. Write nothing you would not show them.</p>
+          <p className="text-muted-foreground max-w-52 text-sm">Only your team reads these. Write nothing you would not show them.</p>
           <Button type="submit" size="sm" disabled={adding}>
             {adding && <Loader2 className="animate-spin" />}
             Add note
@@ -53,8 +53,8 @@ function Note({ customer, note }: { customer: string; note: CustomerDetail["note
   return (
     <li className="flex items-start gap-3 py-4 last:pb-0">
       <div className="min-w-0 flex-1">
-        <p className="text-sm break-words whitespace-pre-line">{note.body}</p>
-        <p className="text-muted-foreground mt-1 text-xs">
+        <p className="break-words whitespace-pre-line">{note.body}</p>
+        <p className="text-muted-foreground mt-0.5 text-sm">
           {note.written_by ?? "Someone who left the team"}, <Time at={seconds(note.created_at)} day />
         </p>
       </div>

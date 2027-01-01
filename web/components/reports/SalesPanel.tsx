@@ -1,6 +1,7 @@
 "use client";
 
 import { TrendChart } from "@/components/charts/TrendChart";
+import { AMOUNT, Figure, Figures, Stage } from "@/components/merchant/Stage";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { restMoney } from "@/lib/merchant/format";
 import { rangeText } from "@/lib/reports/days";
@@ -22,13 +23,13 @@ export function SalesPanel({ report, times, earlier, period }: { report: SalesRe
   const [strong, rest] = before ? change(totals.sales, before.totals.sales, currency, period.than) : ["", ""];
 
   return (
-    <section aria-label="Sales" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]">
+    <Stage aria-label="Sales">
       <div className="p-6 md:p-8">
-        <TrendChart points={points} before={earlier.map((time) => time.sales)} label={`Sales ${period.label}`} className="text-gold mt-6 h-36 cursor-crosshair md:h-48">
+        <TrendChart points={points} before={earlier.map((time) => time.sales)} label={`Sales ${period.label}`} className="text-chart-1 mt-7 h-36 cursor-crosshair md:h-52">
           {(point) => (
             <div>
               <h2 className="text-vault-muted text-sm">{point ? `Sales ${bucket === "hour" ? "from " : bucket === "month" ? "in " : bucket === "day" ? "on " : ""}${point.label}` : `Sales ${period.label}`}</h2>
-              <RollingMoney testId="sales" amount={{ amountMinor: String(point?.value ?? totals.sales), currency: currency.toUpperCase() }} className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]" />
+              <RollingMoney testId="sales" amount={{ amountMinor: String(point?.value ?? totals.sales), currency: currency.toUpperCase() }} className={AMOUNT} />
               <p className="text-vault-muted mt-3 min-h-5 text-sm">
                 {point ? (
                   point.note
@@ -54,12 +55,12 @@ export function SalesPanel({ report, times, earlier, period }: { report: SalesRe
           <span>{bucketText(bucket, times[times.length - 1].key)}</span>
         </div>
       </div>
-      <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-3 sm:divide-x [&>*]:border-white/12">
+      <Figures>
         <Figure label="Orders" value={totals.orders.toLocaleString("en-US")} note={before ? `${before.totals.orders.toLocaleString("en-US")} before` : null} />
         <Figure label="Average order" value={totals.orders ? money(average(totals)) : "None yet"} note={before?.totals.orders ? `${money(average(before.totals))} before` : null} />
         <Figure label="You keep" value={money(totals.kept)} note={totals.sales > 0 ? `${Math.round((totals.kept / totals.sales) * 100)}% of sales, after refunds and fees` : "After refunds and fees"} />
-      </dl>
-    </section>
+      </Figures>
+    </Stage>
   );
 }
 
@@ -71,17 +72,5 @@ function Key({ text, broken }: { text: string; broken?: boolean }) {
       </svg>
       {text}
     </span>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: string; note: string | null }) {
-  return (
-    <div className="px-6 py-5 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 md:px-8">
-      <dt className="text-vault-muted text-sm">{label}</dt>
-      <dd className="max-sm:text-right">
-        <span className="tabular block text-xl font-semibold tracking-tight sm:mt-1 sm:text-2xl">{value}</span>
-        {note && <span className="text-vault-muted text-xs">{note}</span>}
-      </dd>
-    </div>
   );
 }

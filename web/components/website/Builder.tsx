@@ -25,8 +25,8 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
   const change = (next: Partial<ButtonStyle>) => setStyle((now) => ({ ...now, ...next }));
 
   return (
-    <div className="surface grid grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <div className="grid grid-cols-1 content-start gap-5 p-6 md:p-7">
+    <div className="grid grid-cols-1 gap-x-14 gap-y-10 border-t pt-8 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 content-start gap-6">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-link`}>What it sells</Label>
           <Select value={link.id} onValueChange={setChosen}>
@@ -65,8 +65,11 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-rows-[1fr_auto] border-t lg:border-t-0 lg:border-l">
-        <section aria-label="Preview" className={cn("relative grid min-h-72 grid-cols-1 place-items-center gap-4 p-6 pt-16 transition-colors", night ? "bg-neutral-950 text-white" : "bg-white text-neutral-950")}>
+      <div className="grid min-w-0 grid-rows-[1fr_auto] gap-4">
+        <section
+          aria-label="Preview"
+          className={cn("relative grid min-h-64 grid-cols-1 place-items-center gap-4 rounded-[1.75rem] p-6 pt-16 transition-colors", night ? "bg-[#161a17] text-[#fff]" : "bg-[#e6ece3] text-[#161a17]")}
+        >
           <div className="absolute inset-x-5 top-4 flex items-center justify-between gap-3">
             <h2 className="text-sm font-medium">Press it, it works</h2>
             <button
@@ -90,12 +93,12 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
             )}
           </p>
         </section>
-        <figure className="bg-sidebar min-w-0 text-white">
+        <figure className="dark bg-navy min-w-0 overflow-hidden rounded-[1.25rem]">
           <div className="flex h-12 items-center justify-between pr-2 pl-5">
-            <figcaption className="text-xs font-medium text-white/60">Paste this where the button should be</figcaption>
+            <figcaption className="text-xs font-medium text-white/70">Paste this where the button should be</figcaption>
             <CopyButton text={code} />
           </div>
-          <pre tabIndex={0} className="overflow-x-auto px-5 pt-1 pb-5 font-mono text-[0.8125rem] leading-relaxed text-white/85 outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset">
+          <pre tabIndex={0} className="overflow-x-auto px-5 pt-1 pb-5 font-mono text-[0.8125rem] leading-relaxed text-white/90 outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset">
             <code data-testid="snippet">{code}</code>
           </pre>
         </figure>
@@ -121,8 +124,8 @@ function Choice<T extends string>({ legend, options, value, onChange }: { legend
           <label
             key={option.value}
             className={cn(
-              "has-focus-visible:ring-ring/50 cursor-pointer rounded-full border px-3.5 py-2 text-sm has-focus-visible:ring-[3px]",
-              option.value === value ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted/60",
+              "pressable has-focus-visible:ring-ring/50 cursor-pointer rounded-[10px] border px-3.5 py-2 text-sm font-medium has-focus-visible:ring-[3px]",
+              option.value === value ? "border-primary bg-accent" : "text-muted-foreground hover:bg-accent/60",
             )}
           >
             <input type="radio" name={name} checked={option.value === value} onChange={() => onChange(option.value)} className="sr-only" />

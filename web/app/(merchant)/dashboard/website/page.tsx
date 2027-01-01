@@ -36,7 +36,7 @@ export default function WebsitePage(props: Props) {
           </Can>
         }
       />
-      <Suspense fallback={<Skeleton className="h-[34rem] rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Website(props)}</WithMerchant>
       </Suspense>
     </>
@@ -57,10 +57,10 @@ async function Website({ searchParams }: Props) {
     .map((link) => ({ id: link.id, code: new URL(link.url).pathname.split("/").pop()!, title: link.title, price: priceText(link), label: buttonLabel(link) }));
   if (links.length === 0) {
     return (
-      <div className="space-y-10">
+      <div className="space-y-14">
         <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
-          <ArtIcon name="bag" className="mb-4" />
-          <h2 className="font-display text-2xl">First, something to sell</h2>
+          <ArtIcon name="bag" className="mb-5 size-40" />
+          <h2 className="font-display text-[2.1rem] leading-[1.06]">First, something to sell</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
             A button sells one thing at one price, or whatever people like to give. Make a payment link for it, and the button appears here.
           </p>
@@ -70,18 +70,18 @@ async function Website({ searchParams }: Props) {
     );
   }
   return (
-    <div className="space-y-10">
+    <div className="space-y-14">
       <Builder links={links} origin={origin} start={links.find((link) => link.id === asked)?.id ?? links[0].id} />
       {!account.livemode && <TestMode />}
-      <section className="space-y-4">
-        <h2 className="font-display text-2xl">Where to paste it</h2>
+      <section className="space-y-5">
+        <h2 className="font-display text-[2.1rem] leading-[1.06]">Where to paste it</h2>
         <WhereToPaste />
       </section>
       <WooCommerce api={API} />
-      <section className="surface flex flex-wrap items-center justify-between gap-4 p-6">
+      <section className="flex flex-wrap items-center justify-between gap-x-14 gap-y-5 border-y py-8">
         <div className="max-w-xl">
-          <h2 className="font-medium">Packing orders with your own software?</h2>
-          <p className="text-muted-foreground mt-1 text-sm text-pretty">
+          <h2 className="text-[1.15rem] font-semibold tracking-tight">Packing orders with your own software?</h2>
+          <p className="text-muted-foreground mt-1 text-pretty">
             Every sale is in your orders here. Your server can also hear about each one the moment it is paid, and that message is the one to ship on.
           </p>
         </div>
@@ -110,19 +110,19 @@ const TRIES = [
 
 function TestMode() {
   return (
-    <section className="bg-vault ring-foil relative isolate grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] p-6 md:grid-cols-2 md:p-8">
+    <section className="bg-accent grid grid-cols-1 gap-x-14 gap-y-8 rounded-[1.75rem] p-6 md:grid-cols-2 md:p-10">
       <div>
-        <h2 className="font-display text-2xl">You are in test mode</h2>
-        <p className="text-vault-muted mt-3 max-w-md text-pretty">
+        <h2 className="font-display text-[2.1rem] leading-[1.06]">You are in test mode</h2>
+        <p className="text-muted-foreground mt-3 max-w-md text-pretty">
           Real cards are refused and no money moves, so put the button on your site and buy from yourself as often as you like. Refund a sale, lose
           one to a decline, answer a dispute: it all plays out as it would for real.
         </p>
       </div>
-      <dl className="grid content-center gap-3 text-sm">
+      <dl className="divide-foreground/10 content-center divide-y text-sm">
         {TRIES.map(({ card, outcome }) => (
-          <div key={card} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
+          <div key={card} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2.5">
             <dt className="font-mono">{card}</dt>
-            <dd className="text-vault-muted">{outcome}</dd>
+            <dd className="text-muted-foreground">{outcome}</dd>
           </div>
         ))}
       </dl>

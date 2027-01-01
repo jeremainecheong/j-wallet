@@ -7,6 +7,8 @@ import type { SalesReport } from "@/lib/reports/types";
 import { heat, hourText, ordersText, WEEKDAYS } from "@/lib/reports/view";
 
 const STEPS = 5;
+// Sage, from the palest tint for an empty hour to the full colour for the busiest.
+const tone = (step: number) => `color-mix(in oklab, var(--primary) ${step === 0 ? 7 : 10 + step * 18}%, var(--background))`;
 
 // When the shop is busy: the hours down, the days across, darker for more orders.
 export function BusyCard({ week, currency }: { week: SalesReport["week"]; currency: string }) {
@@ -28,7 +30,7 @@ export function BusyCard({ week, currency }: { week: SalesReport["week"]; curren
       </CardHeader>
       {busiest && (
         <CardContent className="flex flex-1 flex-col gap-4">
-          <table className="w-full flex-1 table-fixed border-separate border-spacing-0.5" onPointerLeave={() => setAt(null)}>
+          <table className="w-full flex-1 table-fixed border-separate border-spacing-[3px]" onPointerLeave={() => setAt(null)}>
             <thead>
               <tr className="text-muted-foreground text-xs">
                 <th className="big-text:w-16 w-12">
@@ -56,10 +58,10 @@ export function BusyCard({ week, currency }: { week: SalesReport["week"]; curren
                     const orders = cells.get(`${weekday} ${hour}`)?.orders ?? 0;
                     const active = at?.weekday === weekday && at.hour === hour;
                     return (
-                      <td key={day} className="h-5 p-0" onPointerEnter={() => setAt({ weekday, hour })} onPointerDown={() => setAt({ weekday, hour })}>
+                      <td key={day} className="h-7 p-0" onPointerEnter={() => setAt({ weekday, hour })} onPointerDown={() => setAt({ weekday, hour })}>
                         <span
-                          className={`block h-full min-h-5 rounded-[4px] ${active ? "ring-foreground ring-2" : ""}`}
-                          style={{ background: `color-mix(in oklab, var(--foreground) ${4 + shade(orders) * 17}%, var(--card))` }}
+                          className={`block h-full min-h-7 rounded-[6px] ${active ? "ring-foreground ring-2" : ""}`}
+                          style={{ background: tone(shade(orders)) }}
                         >
                           <span className="sr-only">{orders}</span>
                         </span>
@@ -73,7 +75,7 @@ export function BusyCard({ week, currency }: { week: SalesReport["week"]; curren
           <div className="text-muted-foreground flex items-center justify-end gap-1 text-xs" aria-hidden>
             <span className="mr-1">No orders</span>
             {Array.from({ length: STEPS + 1 }, (_, step) => (
-              <span key={step} className="size-3 rounded-[3px]" style={{ background: `color-mix(in oklab, var(--foreground) ${4 + step * 17}%, var(--card))` }} />
+              <span key={step} className="size-3 rounded-[3px]" style={{ background: tone(step) }} />
             ))}
             <span className="ml-1">{ordersText(most)}</span>
           </div>

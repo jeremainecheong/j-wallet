@@ -56,7 +56,7 @@ export function KeepCard({ report }: { report: SalesReport }) {
         </table>
       </CardContent>
       {(inside.length > 0 || totals.payouts > 0) && (
-        <CardFooter className="text-muted-foreground mt-auto block space-y-1 border-t pt-5 text-sm">
+        <CardFooter className="text-muted-foreground block space-y-1 border-t pt-5 text-sm">
           {inside.length > 0 && <p>Your sales include {joined(inside.map(([name, amount]) => `${money(amount as number)} of ${name}`))}, after refunds.</p>}
           {totals.payouts > 0 && <p>{money(totals.payouts)} went to your bank.</p>}
         </CardFooter>

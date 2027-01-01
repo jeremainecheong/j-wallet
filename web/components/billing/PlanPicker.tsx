@@ -39,19 +39,19 @@ export function PlanPicker({
   const sales = shortMoney({ amount_minor: volume, currency });
 
   return (
-    <section aria-labelledby="billing-plans" className="grid gap-6">
-      <div className="grid gap-5 md:grid-cols-[1fr_22rem] md:items-end">
+    <section aria-labelledby="billing-plans" className="grid gap-8">
+      <div className="grid gap-6 md:grid-cols-[1fr_24rem] md:items-end">
         <div className="space-y-2">
-          <h2 id="billing-plans" className="font-display text-2xl leading-[1.1] md:text-3xl">
+          <h2 id="billing-plans" className="font-display text-[2.1rem] leading-[1.06]">
             Find your plan
           </h2>
-          <p className="text-muted-foreground text-sm text-pretty">
+          <p className="text-muted-foreground max-w-md text-pretty">
             Drag to what you sell in a month and see what each plan would cost, fees included.
           </p>
         </div>
-        <div className="grid gap-2">
-          <label htmlFor={slider} className="flex items-baseline justify-between text-sm">
-            <span className="text-muted-foreground">Monthly sales</span>
+        <div>
+          <label htmlFor={slider} className="flex items-baseline justify-between">
+            <span>Monthly sales</span>
             <output htmlFor={slider} className="tabular text-2xl font-semibold tracking-tight">
               {sales}
             </output>
@@ -64,11 +64,12 @@ export function PlanPicker({
             value={step}
             onChange={(event) => setStep(Number(event.target.value))}
             aria-valuetext={`${sales} a month`}
-            className="accent-primary h-8 w-full cursor-grab active:cursor-grabbing"
+            style={{ "--at": step / (SALES_STEPS.length - 1) } as React.CSSProperties}
+            className="slider [--fill:var(--primary)]"
           />
         </div>
       </div>
-      <ul className="grid gap-4 lg:grid-cols-3">
+      <ul className="grid gap-4 lg:grid-cols-3 lg:gap-5">
         {plans.map((plan) => (
           <PlanCard
             key={plan.id}
@@ -108,24 +109,24 @@ function PlanCard({
     <li
       data-testid={`plan-${plan.id}`}
       className={cn(
-        "bg-card flex flex-col gap-5 rounded-3xl border p-6 transition-[border-color,box-shadow] duration-300",
-        best && "border-primary shadow-[0_24px_60px_-36px_oklch(0_0_0/0.5)]",
+        "flex flex-col gap-6 rounded-[1.75rem] border p-6 transition-[border-color,background-color] duration-300 md:p-7",
+        best && "border-primary bg-accent",
       )}
     >
       <div className="flex min-h-6 items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold tracking-tight">{plan.name}</h3>
-        {mine ? <Badge variant="secondary">Your plan</Badge> : best ? <Badge>Lowest cost</Badge> : null}
+        <h3 className="text-[1.15rem] font-semibold tracking-tight">{plan.name}</h3>
+        {mine ? <Badge variant="outline">Your plan</Badge> : best ? <Badge>Lowest cost</Badge> : null}
       </div>
       <div>
         <p>
-          <span className="tabular text-4xl font-semibold tracking-tight">{shortMoney(plan.price)}</span>
-          <span className="text-muted-foreground text-sm"> a month</span>
+          <span className="tabular text-[2.75rem] leading-none font-semibold tracking-[-0.045em]">{shortMoney(plan.price)}</span>
+          <span className="text-muted-foreground ml-1 text-sm"> a month</span>
         </p>
         <p className="text-muted-foreground mt-2 min-h-10 text-sm text-pretty">{plan.description}</p>
       </div>
-      <div className="bg-muted/60 rounded-2xl px-4 py-3" aria-live="polite">
-        <p className="text-muted-foreground text-xs">With fees, about</p>
-        <p className="tabular text-xl font-semibold" data-testid="plan-cost">
+      <div className="border-foreground/12 flex items-baseline justify-between gap-4 border-y py-3.5" aria-live="polite">
+        <p className="text-muted-foreground text-sm">With fees, about</p>
+        <p className="tabular text-xl font-semibold tracking-tight" data-testid="plan-cost">
           {shortMoney({ amount_minor: Math.round(cost / 100) * 100, currency })}
         </p>
       </div>
@@ -153,7 +154,7 @@ function PlanCard({
 function Feature({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <Check className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
       <span className="text-pretty">{children}</span>
     </li>
   );

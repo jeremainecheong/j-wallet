@@ -18,8 +18,8 @@ const link = (url: string | null) => (url && /^https?:\/\//.test(url) ? url : nu
 
 export function Invoices({ invoices, action }: { invoices: Invoice[]; action?: React.ReactNode }) {
   return (
-    <Card className="gap-2 pb-2">
-      <CardHeader className="pb-2">
+    <Card>
+      <CardHeader>
         <CardTitle>
           <h2>Invoices</h2>
         </CardTitle>
@@ -27,12 +27,12 @@ export function Invoices({ invoices, action }: { invoices: Invoice[]; action?: R
         {action && <CardAction>{action}</CardAction>}
       </CardHeader>
       {invoices.length === 0 ? (
-        <CardContent className="text-muted-foreground flex flex-col items-center gap-3 pt-4 pb-10 text-center text-sm">
-          <ArtIcon name="receipt" />
+        <CardContent className="text-muted-foreground flex flex-col items-center gap-4 pb-10 text-center">
+          <ArtIcon name="receipt" className="size-32" />
           No invoices yet. The free plan never sends one.
         </CardContent>
       ) : (
-        <ul className="divide-y" data-testid="invoices">
+        <ul className="divide-y border-y" data-testid="invoices">
           {invoices.map((invoice) => (
             <Row key={invoice.id} invoice={invoice} />
           ))}
@@ -48,7 +48,7 @@ function Row({ invoice }: { invoice: Invoice }) {
   const pdf = link(invoice.pdf_url);
   const name = invoice.number ? `invoice ${invoice.number}` : "this invoice";
   return (
-    <li className="flex items-center gap-4 px-6 py-4">
+    <li className="flex items-center gap-4 py-4">
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2.5 font-medium big-text:flex-wrap">
           {page ? (

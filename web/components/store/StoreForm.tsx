@@ -35,7 +35,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
   const place = locations.find((one) => one.id === location);
   const off = !mayEdit;
   return (
-    <Form action={save} className="grid grid-cols-1 gap-6">
+    <Form action={save} className="grid grid-cols-1 gap-12">
       <Section title="Your window" hint="What customers see first.">
         <div className="flex flex-wrap gap-6">
           <PhotoField initial={store?.photo ?? null} onBusy={setUploading} />
@@ -143,7 +143,7 @@ export function StoreForm({ store, locations, mayEdit }: { store: StoreSettings 
 
       <FormError state={state} />
       {mayEdit ? (
-        <div className="flex justify-end">
+        <div className="border-t pt-7 lg:pl-82">
           <Button type="submit" size="lg" disabled={saving || uploading} className="max-sm:w-full">
             {saving && <Loader2 className="animate-spin" />} {store ? "Save changes" : "Save"}
           </Button>
@@ -161,7 +161,7 @@ const allZones = () => (known ??= Intl.supportedValuesOf("timeZone"));
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <Card className="surface border-0">
+    <Card side>
       <CardHeader>
         <CardTitle>
           <h2>{title}</h2>

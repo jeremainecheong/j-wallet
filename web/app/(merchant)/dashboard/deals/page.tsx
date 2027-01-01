@@ -54,36 +54,46 @@ async function Deals() {
     );
   }
   const manage = can(team, "account.manage");
+  const onSale = data.filter((deal) => deal.active);
+  const stopped = data.filter((deal) => !deal.active);
+  const { sold, taken, unspent } = totals(data);
+  const { currency } = data[0];
   return (
     <>
-      <Results deals={data} />
-      <ul className="rise-in grid gap-4 sm:grid-cols-2 xl:grid-cols-3" style={{ "--i": 1 } as React.CSSProperties} aria-label="Deals">
-        {data.map((deal, i) => (
-          <Tile key={deal.id} deal={deal} colour={deal.active ? COLOURS[i % COLOURS.length] : "#eef0ec"} manage={manage} />
-        ))}
-      </ul>
-      {data.filter((deal) => deal.active).length >= MOST_ON_OFFER && (
-        <p className="text-muted-foreground text-sm">You can sell {MOST_ON_OFFER} deals at a time. Stop one to add another.</p>
+      <Stage aria-label="Sold as deals" className="grid items-start gap-x-12 gap-y-8 p-6 md:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.75fr)]">
+        <div>
+          <Headline
+            label="Paid by customers for deals"
+            value={restMoney(taken, currency)}
+            note={
+              sold === 0
+                ? "Nobody has bought a deal yet. Customers see it after paying and in their wallet."
+                : `${sold.toLocaleString("en-US")} sold. Customers still have ${restMoney(unspent, currency)} to spend with you, and it reaches your balance as they do.`
+            }
+          />
+          {onSale.length >= MOST_ON_OFFER && <p className="text-vault-muted mt-5 text-sm">You can sell {MOST_ON_OFFER} deals at a time. Stop one to add another.</p>}
+        </div>
+        {onSale.length > 0 && (
+          <ul className="grid gap-3 sm:grid-cols-2 max-lg:-mx-3 max-lg:-mb-3" aria-label="Deals on sale">
+            {onSale.map((deal, i) => (
+              <Tile key={deal.id} deal={deal} colour={COLOURS[i % COLOURS.length]} manage={manage} />
+            ))}
+          </ul>
+        )}
+      </Stage>
+      {stopped.length > 0 && (
+        <section aria-labelledby="stopped" className="rise-in" style={{ "--i": 1 } as React.CSSProperties}>
+          <h2 id="stopped" className="font-display mb-5 text-2xl">
+            No longer on sale
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {stopped.map((deal) => (
+              <Tile key={deal.id} deal={deal} colour="#eef0ec" manage={manage} />
+            ))}
+          </ul>
+        </section>
       )}
     </>
-  );
-}
-
-function Results({ deals }: { deals: Deal[] }) {
-  const { sold, taken, unspent } = totals(deals);
-  const { currency } = deals[0];
-  return (
-    <Stage aria-label="Sold as deals" className="p-6 md:p-8">
-      <Headline
-        label="Paid by customers for deals"
-        value={restMoney(taken, currency)}
-        note={
-          sold === 0
-            ? "Nobody has bought a deal yet. Customers see it after paying and in their wallet."
-            : `${sold.toLocaleString("en-US")} sold. Customers still have ${restMoney(unspent, currency)} to spend with you, and it reaches your balance as they do.`
-        }
-      />
-    </Stage>
   );
 }
 
@@ -92,7 +102,7 @@ const COLOURS = ["#f7e8ae", "#c6d8e6", "#c9d5c2", "#ecccc0"];
 
 function Tile({ deal, colour, manage }: { deal: Deal; colour: string; manage: boolean }) {
   return (
-    <li className="flex min-h-72 flex-col rounded-[1.75rem] p-6 text-[#161a17] md:p-7" style={{ background: colour }} data-testid={`deal-${deal.price}-${deal.value}`}>
+    <li className="flex min-h-64 flex-col rounded-[1.25rem] p-6 text-[#161a17]" style={{ background: colour }} data-testid={`deal-${deal.price}-${deal.value}`}>
       <div className="flex min-h-9 items-center justify-between gap-3">
         <span className="flex items-center gap-2 text-sm font-medium">
           <span aria-hidden className={deal.active ? "size-2 rounded-full bg-[#00703c]" : "size-2 rounded-full ring-[1.5px] ring-current/60 ring-inset"} />
@@ -100,7 +110,7 @@ function Tile({ deal, colour, manage }: { deal: Deal; colour: string; manage: bo
         </span>
         {manage && deal.active && <StopDealDialog deal={deal} />}
       </div>
-      <p className="font-display mt-5 text-[2.35rem] leading-[1.02] text-balance">{dealName(deal)}</p>
+      <p className="font-display mt-5 text-[2rem] leading-[1.04] text-balance">{dealName(deal)}</p>
       {deal.item && <p className="mt-2 text-pretty">{dealText(deal)}</p>}
       <div className="tabular mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-8">
         <p>

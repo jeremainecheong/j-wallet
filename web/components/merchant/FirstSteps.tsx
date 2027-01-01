@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { Check, ChevronRight } from "@/components/icons";
@@ -28,20 +29,24 @@ export async function FirstSteps() {
   ];
   const next = steps.findIndex((step) => !step.done);
   return (
-    <section aria-labelledby="first-steps" className="rise-in grid gap-10 md:grid-cols-[1fr_1.35fr] md:items-center md:gap-14" style={{ "--i": 1 } as React.CSSProperties}>
-      <div className="max-md:flex max-md:items-center max-md:gap-5">
-        <ShopMark name={team.organisation.name} className="size-24 text-6xl md:size-48 md:text-9xl" />
-        <div className="md:mt-8">
-          <h2 id="first-steps" className="font-display text-2xl leading-[1.1] text-balance md:text-3xl">
+    <section aria-labelledby="first-steps" className="rise-in grid gap-x-14 gap-y-8 md:grid-cols-[1fr_1.35fr] md:items-center" style={{ "--i": 1 } as React.CSSProperties}>
+      <div className="relative aspect-[3/2] overflow-hidden rounded-[1.25rem] md:aspect-[4/5]">
+        <Image src="/art/photos/open-up.webp" alt="" fill sizes="(min-width: 768px) 30rem, 100vw" className="object-cover object-[50%_40%]" />
+      </div>
+      <div>
+        <div className="flex items-start justify-between gap-6">
+          <h2 id="first-steps" className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">
             Get your first regular
           </h2>
-          <p className="text-muted-foreground mt-2 max-w-sm text-pretty">This is your mark. Customers collect it each time they pay. Everything here is a test, so no real money moves.</p>
+          <ShopMark name={team.organisation.name} className="size-16 text-3xl md:size-20 md:text-4xl" />
         </div>
-      </div>
-      <ol className="surface divide-y px-4">
+        <p className="text-muted-foreground mt-3 max-w-lg text-pretty">
+          The mark beside this is yours. Customers collect it each time they pay. Everything here is a test, so no real money moves.
+        </p>
+        <ol className="mt-8 divide-y border-y">
           {steps.map(({ href, title, body, done }, i) => (
             <li key={href}>
-              <Link href={href} className="pressable focus-visible:ring-ring/50 group flex items-center gap-4 rounded-xl py-5 outline-none focus-visible:ring-[3px]">
+              <Link href={href} className="pressable focus-visible:ring-ring/50 group flex items-center gap-4 rounded-lg py-5 outline-none focus-visible:ring-[3px]">
                 <span
                   className={cn(
                     "tabular grid size-9 shrink-0 place-items-center rounded-full border-[1.5px] text-sm font-semibold",
@@ -51,14 +56,15 @@ export async function FirstSteps() {
                   {done ? <Check className="size-5" aria-label="Done" role="img" /> : i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{title}</span>
-                  <span className="text-muted-foreground block text-sm text-pretty">{body}</span>
+                  <span className="block text-lg font-semibold tracking-tight">{title}</span>
+                  <span className="text-muted-foreground block text-pretty">{body}</span>
                 </span>
                 <ChevronRight className="text-muted-foreground size-5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </li>
           ))}
-      </ol>
+        </ol>
+      </div>
     </section>
   );
 }

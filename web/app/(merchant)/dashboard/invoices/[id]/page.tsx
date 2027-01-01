@@ -9,6 +9,7 @@ import { PrintOnArrival } from "@/components/invoices/PrintOnArrival";
 import { CopyButton } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
+import { Headline, Tally } from "@/components/merchant/Stage";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
@@ -36,7 +37,7 @@ export default function InvoicePage({ params }: { params: Params }) {
           <ChevronLeft /> Invoices
         </Link>
       </Button>
-      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params })}</WithMerchant>
       </Suspense>
     </>
@@ -101,17 +102,19 @@ async function Detail({ params }: { params: Params }) {
           </div>
         </Can>
       </div>
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] print:block">
-        <div className="min-w-0 space-y-6">
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem] print:block">
+        <div className="min-w-0 space-y-10">
           <Money invoice={invoice} />
           {invoice.payments.length > 0 && <Payments invoice={invoice} />}
-          <InvoicePaper invoice={paper} heading={false} className="print:rounded-none print:p-0 print:shadow-none print:ring-0" />
+          <div className="bg-accent rounded-[1.75rem] p-3 sm:p-8 print:bg-transparent print:p-0">
+            <InvoicePaper invoice={paper} heading={false} className="print:rounded-none print:p-0 print:shadow-none print:ring-0" />
+          </div>
         </div>
-        <aside aria-label="Send, remind and change" className="space-y-6 print:hidden">
-          <section aria-label="Send it" className="surface space-y-4 p-6">
-            <h2 className="font-semibold">{over ? "Your copy" : "The customer's page"}</h2>
+        <aside aria-label="Send, remind and change" className="space-y-10 print:hidden">
+          <section aria-label="Send it" className="space-y-4">
+            <h2 className="text-[1.15rem] font-semibold tracking-tight">{over ? "Your copy" : "The customer's page"}</h2>
             {!over && paper.url && (
-              <div className="bg-muted flex items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
+              <div className="bg-accent flex items-center gap-2 rounded-[0.875rem] py-1.5 pr-1.5 pl-3.5">
                 <code className="min-w-0 flex-1 truncate font-mono text-xs">{paper.url.replace(/^https?:\/\//, "")}</code>
                 <CopyButton value={paper.url} label="Copy link" />
               </div>
@@ -144,31 +147,35 @@ function Money({ invoice }: { invoice: Invoice }) {
   const quote = invoice.kind === "quote";
   const headline = quote ? ["Quoted", invoice.total] : invoice.status === "paid" ? ["Paid", invoice.amount_paid] : invoice.status === "cancelled" ? ["Billed, then cancelled", invoice.total] : ["Left to pay", invoice.amount_remaining];
   return (
-    <section aria-label="Money" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8 print:hidden">
-      <h2 className="text-vault-muted text-sm">{headline[0]}</h2>
-      <p className="tabular big-text:text-[12vw] mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{money(Number(headline[1]))}</p>
-      {!quote && invoice.status !== "paid" && (
-        <div className="mt-6 h-1.5 rounded-full bg-white/12" aria-hidden>
-          <div className="bg-gold h-full rounded-full" style={{ width: `${(invoice.amount_paid / invoice.total) * 100}%` }} />
-        </div>
-      )}
-      <p className="text-vault-muted mt-3 text-sm">
-        {quote ? (
-          <QuoteLine invoice={invoice} />
-        ) : (
-          <>
-            {invoice.status === "paid" ? "All of it is in" : `${money(invoice.amount_paid)} of ${money(invoice.total)} is paid`}
-            {invoice.amount_refunded > 0 && `, ${money(invoice.amount_refunded)} was refunded`}
-            {invoice.deposit && invoice.amount_paid < invoice.deposit && !isOver(invoice) ? `. You asked for ${money(invoice.deposit)} first` : ""}.
-          </>
+    <Tally aria-label="Money" className="md:grid-cols-1 print:hidden">
+      <div>
+        <Headline
+          label={headline[0]}
+          value={money(Number(headline[1]))}
+          note={
+            quote ? (
+              <QuoteLine invoice={invoice} />
+            ) : (
+              <>
+                {invoice.status === "paid" ? "All of it is in" : `${money(invoice.amount_paid)} of ${money(invoice.total)} is paid`}
+                {invoice.amount_refunded > 0 && `, ${money(invoice.amount_refunded)} was refunded`}
+                {invoice.deposit && invoice.amount_paid < invoice.deposit && !isOver(invoice) ? `. You asked for ${money(invoice.deposit)} first` : ""}.
+              </>
+            )
+          }
+        />
+        {!quote && invoice.status !== "paid" && (
+          <div className="bg-muted mt-6 h-2 max-w-xl overflow-hidden rounded-full" aria-hidden>
+            <div className="bar-grow bg-primary h-full rounded-full" style={{ width: `${(invoice.amount_paid / invoice.total) * 100}%` }} />
+          </div>
         )}
-      </p>
-      {invoice.quote && (
-        <Link href={`/dashboard/invoices/${invoice.quote}`} className="mt-2 inline-block text-sm underline underline-offset-4">
-          See the quote it came from
-        </Link>
-      )}
-    </section>
+        {invoice.quote && (
+          <Link href={`/dashboard/invoices/${invoice.quote}`} className="mt-4 inline-block text-sm font-medium underline underline-offset-4">
+            See the quote it came from
+          </Link>
+        )}
+      </div>
+    </Tally>
   );
 }
 
@@ -177,7 +184,7 @@ function QuoteLine({ invoice }: { invoice: Invoice }) {
     return (
       <>
         {invoice.answered_by ? `Accepted by ${invoice.answered_by}. ` : "Accepted. "}
-        <Link href={`/dashboard/invoices/${invoice.invoice}`} className="text-white underline underline-offset-4">
+        <Link href={`/dashboard/invoices/${invoice.invoice}`} className="text-foreground font-medium underline underline-offset-4">
           See the invoice
         </Link>
       </>
@@ -191,14 +198,14 @@ function QuoteLine({ invoice }: { invoice: Invoice }) {
 
 function Payments({ invoice }: { invoice: Invoice }) {
   return (
-    <section aria-label="Payments" className="surface overflow-hidden print:hidden">
-      <h2 className="px-6 pt-5 pb-2 font-semibold">Payments</h2>
-      <ul className="divide-y">
+    <section aria-label="Payments" className="print:hidden">
+      <h2 className="mb-4 text-[1.15rem] font-semibold tracking-tight">Payments</h2>
+      <ul className="divide-y border-y">
         {invoice.payments.map((payment) => (
-          <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3.5 text-sm">
+          <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
             <div className="min-w-0">
               <p className="font-medium">{dayText(payment.paid_at.slice(0, 10), "short")}</p>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 {payment.order ? `Online, ${methodText(payment.method)}` : `${methodText(payment.method).replace(/^./, (first) => first.toUpperCase())}, recorded by you`}
                 {payment.amount_refunded > 0 && `. ${restMoney(payment.amount_refunded, invoice.currency)} refunded`}
               </p>
@@ -238,9 +245,9 @@ function History({ invoice }: { invoice: Invoice }) {
   const past = steps.filter((step): step is [string, number] => step[1] !== null).sort((a, b) => a[1] - b[1]);
   const why = !invoice.customer_email ? "No email address, so no reminders." : !invoice.remind ? "Reminders are off." : null;
   return (
-    <section aria-label="History" className="surface p-6">
-      <h2 className="font-semibold">History</h2>
-      <ol className="mt-4 space-y-4 text-sm">
+    <section aria-label="History" className="border-t pt-7">
+      <h2 className="text-[1.15rem] font-semibold tracking-tight">History</h2>
+      <ol className="mt-5 space-y-5 text-sm">
         {past.map(([what, at]) => (
           <li key={what} className="border-primary border-l-2 pl-3">
             <p className="font-medium">{what}</p>

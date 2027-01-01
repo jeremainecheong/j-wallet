@@ -160,7 +160,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
         <p className="text-muted-foreground -mt-3 text-sm text-pretty">{footnote(draft, reach, lapsedDays)}</p>
       </Form>
       <div className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-8">
-        <h2 className="text-sm font-medium">What they get</h2>
+        <h2 className="mb-1 text-[1.15rem] font-semibold tracking-tight">What they get</h2>
         <NotificationPreview shop={shop} title={title} />
         <MessagePreview shop={shop} name={draft.kind === "one" ? draft.name : "Ana"} title={title} body={body} reward={rewards && reward} button={link !== NO_LINK} />
       </div>

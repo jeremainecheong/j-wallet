@@ -11,7 +11,7 @@ export function PublishButton({ open, ready }: { open: boolean; ready: boolean }
   return (
     <Form action={action}>
       <input type="hidden" name="published" value={String(!open)} />
-      <Button type="submit" variant={open ? "ghost" : "default"} disabled={pending || (!open && !ready)} className={open ? "hover:text-vault-foreground hover:bg-white/10" : "bg-gold text-gold-foreground hover:bg-gold/90"}>
+      <Button type="submit" variant={open ? "ghost" : "default"} size="lg" disabled={pending || (!open && !ready)}>
         {pending && <Loader2 className="animate-spin" />}
         {open ? "Close the store" : "Open the store"}
       </Button>

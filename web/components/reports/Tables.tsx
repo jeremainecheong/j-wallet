@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Receipt } from "@/components/icons";
+import { Photo } from "@/components/products/Photo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,13 +12,15 @@ import { bucketText, ordersText } from "@/lib/reports/view";
 
 const FIRST = 10;
 
-export function ItemsCard({ report }: { report: SalesReport }) {
+// photos: the picture of each product that has one.
+export function ItemsCard({ report, photos = {} }: { report: SalesReport; photos?: Record<string, string> }) {
   const [all, setAll] = useState(false);
   const { items, item_count: count, currency } = report;
   const shown = all ? items : items.slice(0, FIRST);
   const top = items[0]?.amount || 1;
+  const pictured = items.some((item) => item.product && photos[item.product]);
   return (
-    <Card className="min-w-0 gap-4 pb-2">
+    <Card className="min-w-0 gap-4">
       <CardHeader>
         <CardTitle>What sold</CardTitle>
         <CardDescription>{count > items.length ? `The ${items.length} that brought in the most, of ${count.toLocaleString("en-US")}. Refunds are not taken off.` : "Refunds are not taken off."}</CardDescription>
@@ -33,10 +37,22 @@ export function ItemsCard({ report }: { report: SalesReport }) {
           {shown.map((item) => (
             <TableRow key={`${item.product}${item.name}${item.detail}`}>
               <TableCell className="w-full max-w-0 py-3">
-                <span className="big-text:whitespace-normal block truncate font-medium">{item.name || "Sales without a named item"}</span>
-                {item.detail && <span className="text-muted-foreground big-text:whitespace-normal block truncate text-xs">{item.detail}</span>}
-                <span className="bg-primary/6 mt-2 block h-1 rounded-full" aria-hidden>
-                  <span className="bg-primary/70 block h-full rounded-full" style={{ width: `${(item.amount / top) * 100}%`, minWidth: 3 }} />
+                <span className="flex items-center gap-4">
+                  {pictured &&
+                    (item.product && photos[item.product] ? (
+                      <Photo id={photos[item.product]} className="bg-shelf size-11 shrink-0 rounded-xl" />
+                    ) : (
+                      <span aria-hidden className="bg-accent text-accent-foreground/60 grid size-11 shrink-0 place-items-center rounded-xl">
+                        <Receipt className="size-5" />
+                      </span>
+                    ))}
+                  <span className="min-w-0 flex-1">
+                    <span className="big-text:whitespace-normal block truncate font-medium">{item.name || "Sales without a named item"}</span>
+                    {item.detail && <span className="text-muted-foreground big-text:whitespace-normal block truncate text-xs">{item.detail}</span>}
+                    <span className="bg-primary/8 mt-2 block h-1 rounded-full" aria-hidden>
+                      <span className="bg-primary block h-full rounded-full" style={{ width: `${(item.amount / top) * 100}%`, minWidth: 3 }} />
+                    </span>
+                  </span>
                 </span>
               </TableCell>
               <TableCell className="big-text:hidden tabular text-muted-foreground text-right">{item.quantity.toLocaleString("en-US")}</TableCell>
@@ -101,7 +117,7 @@ export function TimesCard({ report, times }: { report: SalesReport; times: Keyed
 function More({ count, all, onToggle }: { count: number; all: boolean; onToggle: () => void }) {
   if (count <= FIRST) return null;
   return (
-    <CardContent className="pb-4">
+    <CardContent>
       <Button variant="outline" size="sm" onClick={onToggle}>
         {all ? "Show fewer" : `Show all ${count}`}
       </Button>

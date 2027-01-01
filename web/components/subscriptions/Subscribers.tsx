@@ -9,7 +9,7 @@ import { dayStyle, nextStep, refusedText, subscriberMark, who, type Subscriber }
 // Who has it, where they stand and what happens next. plan names the plan where the list holds several.
 export function Subscribers({ subscribers, plan = false }: { subscribers: Subscriber[]; plan?: boolean }) {
   return (
-    <div className="surface overflow-hidden">
+    <div>
       <Table>
         <TableHeader className="max-md:sr-only">
           <TableRow>

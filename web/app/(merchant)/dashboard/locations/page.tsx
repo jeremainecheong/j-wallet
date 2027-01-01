@@ -27,7 +27,7 @@ export default function LocationsPage() {
           </Can>
         }
       />
-      <Suspense fallback={<Skeleton className="h-72 rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-72 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Locations()}</WithMerchant>
       </Suspense>
     </>
@@ -41,8 +41,8 @@ async function Locations() {
   if (data.length === 0) {
     return (
       <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="key" className="mb-4" />
-        <h2 className="font-display text-2xl">Selling from one place?</h2>
+        <ArtIcon name="key" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[1.06]">Selling from one place?</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Then there is nothing to set up here. Once you open a second one, add them both to keep their sales apart.
         </p>
@@ -51,16 +51,18 @@ async function Locations() {
   }
   const manage = can(team, "account.manage");
   return (
-    <ul className="surface rise-in divide-y overflow-hidden">
+    <ul className="rise-in divide-y border-y">
       {data.map((location) => (
-        <li key={location.id} className="space-y-3 px-5 py-4 md:px-6">
+        <li key={location.id} className="space-y-4 py-6">
           <div className="flex items-center gap-4 big-text:flex-wrap">
-          <MapPin className="text-muted-foreground size-5 shrink-0" aria-hidden />
-          <div className="min-w-0 flex-1 big-text:basis-3/5">
-            <p className="font-medium break-words">{location.name}</p>
-            {location.address && <p className="text-muted-foreground text-sm break-words">{location.address}</p>}
-          </div>
-          {manage && <LocationDialog location={location} />}
+            <span className="bg-accent grid size-11 shrink-0 place-items-center rounded-full">
+              <MapPin className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1 big-text:basis-3/5">
+              <p className="text-[1.15rem] font-semibold tracking-tight break-words">{location.name}</p>
+              {location.address && <p className="text-muted-foreground break-words">{location.address}</p>}
+            </div>
+            {manage && <LocationDialog location={location} />}
           </div>
           <Tills location={location.id} tills={tills.filter((till) => till.location === location.id)} manage={manage} />
         </li>
@@ -72,7 +74,7 @@ async function Locations() {
 function Tills({ location, tills, manage }: { location: string; tills: Register[]; manage: boolean }) {
   if (!manage && tills.length === 0) return null;
   return (
-    <ul className="flex flex-wrap items-center gap-2 md:pl-9" aria-label="Tills">
+    <ul className="flex flex-wrap items-center gap-2 md:pl-15" aria-label="Tills">
       {tills.map((till) => (
         <li key={till.id}>{manage ? <TillDialog location={location} till={till} /> : <span className="bg-muted block rounded-full px-3 py-1.5 text-sm">{till.name}</span>}</li>
       ))}

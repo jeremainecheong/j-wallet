@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { NewDiscountDialog, StopDiscountDialog } from "@/components/discounts/forms";
 import { WithMerchant } from "@/components/merchant/guard";
-import { Headline, Stage } from "@/components/merchant/Stage";
+import { Bars, Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -68,13 +68,17 @@ async function Discounts() {
 function Results({ discounts }: { discounts: Discount[] }) {
   const { uses, sales, given } = totals(discounts);
   const { currency } = discounts[0];
+  const used = discounts.filter((one) => one.uses > 0).sort((a, b) => b.sales.amount_minor - a.sales.amount_minor);
   return (
-    <Stage aria-label="Sold with codes" className="p-6 md:p-8">
+    <Stage aria-label="Sold with codes" className="grid items-start gap-x-14 gap-y-9 p-6 md:grid-cols-2 md:p-8">
       <Headline
         label="Sold with codes"
         value={restMoney(sales, currency)}
         note={uses === 0 ? "Nobody has paid with a code yet." : `${uses.toLocaleString("en-US")} ${uses === 1 ? "order" : "orders"}, ${restMoney(given, currency)} taken off. Before fees and refunds.`}
       />
+      {used.length > 1 && (
+        <Bars label="Sales for each code" rows={used.slice(0, 4).map((one) => ({ key: one.id, name: one.code, value: restMoney(one.sales.amount_minor, currency), size: one.sales.amount_minor }))} />
+      )}
     </Stage>
   );
 }

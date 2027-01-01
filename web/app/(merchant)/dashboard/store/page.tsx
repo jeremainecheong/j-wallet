@@ -9,9 +9,11 @@ import { PageHeader } from "@/components/shell/ConsoleShell";
 import { PublishButton } from "@/components/store/PublishButton";
 import { ShareStore } from "@/components/store/ShareStore";
 import { StoreForm } from "@/components/store/StoreForm";
+import { StorePreview } from "@/components/store/StorePreview";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location } from "@/lib/merchant/locations";
+import type { Product } from "@/lib/products/types";
 import type { StoreSettings } from "@/lib/store/types";
 import { currentTeam, teamApi } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
@@ -25,7 +27,7 @@ export default function StorePage() {
     <>
       <PageHeader title="Online store" description="Customers order ahead and pick up. It sells the same items as your till, from the same stock." />
       <SwitchedOff feature="online_store" />
-      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Store()}</WithMerchant>
       </Suspense>
     </>
@@ -34,72 +36,78 @@ export default function StorePage() {
 
 async function Store() {
   const team = await currentTeam();
-  const [{ store }, { items }, { data: locations }] = await Promise.all([
+  const [{ store }, till, { data: locations }] = await Promise.all([
     tillApi<{ store: StoreSettings | null }>("/store", team.merchantId),
     openTill(team.merchantId),
     teamApi<{ data: Location[] }>(`/app/organisations/${team.organisation.id}/locations?merchant_id=${team.merchantId}`),
   ]);
-  const online = items.filter((item) => item.online && !item.archived).length;
+  const online = till.items.filter((item) => item.online && !item.archived);
   const mayEdit = can(team, "payments.manage");
   if (!store && !mayEdit) {
     return (
       <div className="flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="bag" className="mb-4" />
-        <h2 className="font-display text-2xl">No online store yet</h2>
+        <ArtIcon name="bag" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[1.06]">No online store yet</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">An owner or admin can open one here.</p>
       </div>
     );
   }
   return (
-    <div className="space-y-8">
-      <Window store={store} online={online} mayEdit={mayEdit} />
+    <>
+      <Window store={store} online={online} mayEdit={mayEdit} name={till.merchant_name} currency={till.currency} />
       {/* A new form after each save, so it shows what was really kept. */}
       <StoreForm key={JSON.stringify(store)} store={store} locations={locations.filter(({ closed }) => !closed)} mayEdit={mayEdit} />
-    </div>
+    </>
   );
 }
 
 // Whether customers can order, and what is still missing.
-function Window({ store, online, mayEdit }: { store: StoreSettings | null; online: number; mayEdit: boolean }) {
+function Window({ store, online, mayEdit, name, currency }: { store: StoreSettings | null; online: Product[]; mayEdit: boolean; name: string; currency: string }) {
+  const count = online.length;
   const steps = [
-    { done: online > 0, text: online > 0 ? `${online} ${online === 1 ? "item" : "items"} for sale online` : "Choose what to sell online", href: "/till/items" },
+    { done: count > 0, text: count > 0 ? `${count} ${count === 1 ? "item" : "items"} for sale online` : "Choose what to sell online", href: "/till/items" },
     { done: !!store?.hours.length, text: store?.hours.length ? "Opening hours are set" : "Say when you are open" },
     { done: !!(store?.address || store?.location), text: store?.address || store?.location ? "Customers know where to pick up" : "Say where customers pick up" },
   ];
   const complete = steps.every(({ done }) => done);
   const open = !!store?.published;
   return (
-    <section aria-label="Your store" className="bg-vault ring-foil relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0">
-          <h2 className="font-display text-3xl">{open ? "Your store is open" : "Your store is not open yet"}</h2>
-          {store ? (
-            <p className="text-vault-muted mt-2 font-mono text-sm break-all">{store.url.replace(/^https?:\/\//, "")}</p>
-          ) : (
-            <p className="text-vault-muted mt-2 max-w-md text-pretty">Fill in the page below. Nothing shows to customers until you open it.</p>
-          )}
-          <ul className="mt-5 space-y-2 text-sm">
-            {steps.map(({ done, text, href }) => (
-              <li key={text} className={cn("flex items-center gap-2.5", !done && "text-vault-muted")}>
-                {done ? <Check className="size-4 shrink-0" aria-hidden /> : <CircleDashed className="size-4 shrink-0" aria-hidden />}
-                {href ? (
-                  <Link href={href} className="underline underline-offset-4">
-                    {text}
-                  </Link>
-                ) : (
-                  text
-                )}
-                {!done && <span className="sr-only">, still to do</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
+    <section aria-label="Your store" className="rise-in grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <StorePreview name={name} store={store} items={online} currency={currency} />
+      <div className="min-w-0">
+        <h2 className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">{open ? "Your store is open" : "Your store is not open yet"}</h2>
+        {store ? (
+          <p className="text-muted-foreground mt-3 break-all">{store.url.replace(/^https?:\/\//, "")}</p>
+        ) : (
+          <p className="text-muted-foreground mt-3 max-w-md text-pretty">Fill in the page below. Nothing shows to customers until you open it.</p>
+        )}
+        <ul className="mt-7 divide-y border-y">
+          {steps.map(({ done, text, href }) => (
+            <li key={text} className={cn("flex items-center gap-3 py-3", !done && "text-muted-foreground")}>
+              {done ? (
+                <span className="bg-primary text-primary-foreground grid size-6 shrink-0 place-items-center rounded-full">
+                  <Check className="size-3.5" aria-hidden />
+                </span>
+              ) : (
+                <CircleDashed className="size-6 shrink-0" aria-hidden />
+              )}
+              {href ? (
+                <Link href={href} className="underline underline-offset-4">
+                  {text}
+                </Link>
+              ) : (
+                text
+              )}
+              {!done && <span className="sr-only">, still to do</span>}
+            </li>
+          ))}
+        </ul>
         {store && (
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-7 flex flex-wrap gap-2">
             {open && (
               <>
                 <ShareStore url={store.url} />
-                <Button asChild variant="outline" className="border-white/25 bg-transparent hover:bg-white/10 hover:text-vault-foreground">
+                <Button asChild variant="outline" size="lg">
                   <Link href={`/s/${store.slug}`} target="_blank">
                     <ExternalLink /> See it
                   </Link>

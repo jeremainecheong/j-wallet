@@ -68,20 +68,20 @@ async function Members() {
   const now = nowUnix();
 
   return (
-    <div className="space-y-6">
-      <Card className="gap-2 pb-2">
+    <div className="space-y-12">
+      <Card className="gap-3">
         <CardHeader>
           <CardTitle>{plural(members.length, "member")}</CardTitle>
         </CardHeader>
-        <ul className="divide-y">
+        <ul className="divide-y border-t">
           {members.map((member) => {
             const self = member.id === user.id;
             const places = placesText(member, locations);
             return (
-              <li key={member.id} className="flex items-center gap-4 px-6 py-4 big-text:flex-wrap">
+              <li key={member.id} className="flex items-center gap-4 py-4 big-text:flex-wrap">
                 <Coin name={member.name || member.email} />
                 <div className="min-w-0 flex-1 big-text:basis-3/5">
-                  <p className="flex items-center gap-2 font-medium">
+                  <p className="flex items-center gap-2 font-semibold">
                     <span className="truncate">{member.name || member.email}</span>
                     {self && <Badge variant="secondary">You</Badge>}
                   </p>
@@ -108,16 +108,16 @@ async function Members() {
         </ul>
       </Card>
       {invites.length > 0 && (
-        <Card className="gap-2 pb-2">
+        <Card className="gap-3">
           <CardHeader>
             <CardTitle>Waiting to join</CardTitle>
             <CardDescription>They have an invite but have not signed in yet.</CardDescription>
           </CardHeader>
-          <ul className="divide-y">
+          <ul className="divide-y border-t">
             {invites.map((invite) => (
-              <li key={invite.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:gap-4">
+              <li key={invite.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-4">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{invite.email}</p>
+                  <p className="truncate font-semibold">{invite.email}</p>
                   <p className="text-muted-foreground text-sm">
                     {[roleLabel(invite.role), placesText(invite, locations)].filter(Boolean).join(", ")}. Expires {until(invite.expires_at, now)}.
                   </p>
@@ -130,7 +130,7 @@ async function Members() {
       )}
       {members.length === 1 && invites.length === 0 && manage && (
         <Card>
-          <CardContent className="text-muted-foreground py-8 text-center text-sm text-pretty">
+          <CardContent className="text-muted-foreground max-w-lg text-pretty">
             It is just you for now. Invite a developer to connect your site, or a teammate to handle refunds.
           </CardContent>
         </Card>

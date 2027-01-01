@@ -15,10 +15,13 @@ const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, 
 // short is the label in the phone's top strip, where four items share 390 px.
 export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean; /** Starts a group of this name in the sidebar. */ group?: string };
 
-// The phone's strip is wider than the screen: slide it so the open section shows.
+// The phone's strip is wider than the screen, and the sidebar can be taller: move them so the open section shows.
 function showInStrip(link: HTMLAnchorElement | null) {
   const strip = link?.parentElement;
-  if (link && strip) strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.clientWidth) / 2;
+  if (!link || !strip) return;
+  strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.clientWidth) / 2;
+  const below = link.offsetTop - strip.offsetTop + link.clientHeight + 16 - strip.clientHeight;
+  if (below > strip.scrollTop) strip.scrollTop = below;
 }
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {

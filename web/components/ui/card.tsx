@@ -2,12 +2,17 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-// A part of a page: a line above it and its title. Nothing lies in a box.
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+// A part of a page: a line above it and its title. Nothing lies in a box. side: what it is stands on the left and the rest
+// beside it, for pages of settings.
+function Card({ className, side, ...props }: React.ComponentProps<"div"> & { side?: boolean }) {
   return (
     <div
       data-slot="card"
-      className={cn("flex flex-col gap-5 border-t pt-7", className)}
+      className={cn(
+        "flex flex-col gap-5 border-t pt-7",
+        side && "lg:grid lg:grid-cols-[17rem_minmax(0,42.5rem)] lg:gap-x-14 lg:*:col-start-2 lg:*:data-[slot=card-header]:col-start-1 lg:*:data-[slot=card-header]:self-start",
+        className,
+      )}
       {...props}
     />
   );

@@ -17,7 +17,7 @@ export function FirstTimers({ page }: { page: Pick<CustomerPage, "first_visits" 
   return (
     <Stage aria-label="First-time customers who came back" data-testid="first-timers">
       {begun && (
-        <div className="grid gap-x-14 gap-y-9 p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-end md:p-8">
+        <div className="grid gap-x-14 gap-y-9 p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-start md:p-8">
           <Headline
             label="First-time customers who came back"
             value={people > 0 ? percent(back, people) : "Too soon"}
