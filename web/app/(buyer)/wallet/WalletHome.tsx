@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import type { TopUpStart } from "./BankNews";
 import { lastBalance, rememberBalance, type LastBalance } from "@/lib/app/lastBalance";
 import { useFreshOnReturn } from "@/lib/app/fresh";
+import { ShopPocket } from "@/components/rewards/ShopPocket";
 import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
@@ -124,7 +125,7 @@ export function WalletHome() {
           at: Date.now(),
           stale: false,
         }));
-        rememberBalance(wallet.available, signedInMark(), Date.now(), Boolean(rewards?.length));
+        rememberBalance(wallet.available, signedInMark());
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -162,7 +163,7 @@ export function WalletHome() {
       return (
         <div className="mx-auto max-w-lg space-y-5">
           <h1 className="sr-only">Wallet</h1>
-          <LastKnown balance={kept} waiting={false} />
+          <div className="bg-primary dark:bg-vault rounded-[2rem] p-6"><LastKnown balance={kept} waiting={false} /></div>
           <p role="alert" className="text-muted-foreground px-4 text-center text-pretty">
             {state.message} You can pay, send and see your activity once you are connected.
           </p>
@@ -196,7 +197,7 @@ export function WalletHome() {
       }}
       onMoved={(wallet) => {
         // A move returns the new balance at once; the statement catches up on reload.
-        rememberBalance(wallet.available, signedInMark(), Date.now(), state.rewards.length > 0);
+        rememberBalance(wallet.available, signedInMark());
         setState({ ...state, wallet, at: Date.now(), stale: false });
         reload();
       }}
@@ -415,25 +416,27 @@ function SignedIn({
 // The app opening. A phone that has been here before shows its last balance while the real one is on its way.
 function Opening() {
   const balance = useSyncExternalStore(noChanges, kept, () => null);
-  return <WalletSkeleton shops={balance?.shops === true} top={balance && <LastKnown balance={balance} />} />;
+  return <WalletSkeleton top={balance && <LastKnown balance={balance} />} />;
 }
 
 // The same blocks the home view fills, so nothing jumps when the money arrives.
-function WalletSkeleton({ top, shops }: { top: React.ReactNode; shops: boolean }) {
+function WalletSkeleton({ top }: { top: React.ReactNode }) {
   return (
     <div aria-busy="true" aria-label="Loading wallet">
       <div className="mb-14 hidden h-14 border-b md:block" />
-      <div className="mx-auto max-w-lg lg:max-w-none">
-        <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
-          {top || <Skeleton className="my-6 h-24 w-72 max-w-full rounded-3xl" />}
-          <div className="grid grid-cols-5 gap-1 sm:gap-3">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="mx-auto mt-1 mb-7.5 size-14 rounded-full sm:mx-2.5" />
-            ))}
-          </div>
+      <div aria-hidden className="wallet-ground fixed inset-0 -z-10" />
+      <div className="mx-auto max-w-lg lg:grid lg:max-w-none lg:grid-cols-[31rem_minmax(0,1fr)] lg:gap-x-10">
+        <div className="-mx-1 lg:mx-0">
+          <ShopPocket rewards={null}>
+            <div className="min-h-31 sm:min-h-34">{top || <span className="mt-9 block h-16 w-56 animate-pulse rounded-2xl bg-white/12 motion-reduce:animate-none" />}</div>
+            <div className="mt-6 grid grid-cols-5 gap-1">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <span key={i} className="mx-auto mt-1 mb-7 size-13 rounded-[1.15rem] bg-white/12 sm:size-15" />
+              ))}
+            </div>
+          </ShopPocket>
         </div>
-        {shops && <Skeleton className="mt-14 h-72 rounded-3xl md:mt-20" />}
-        <Skeleton className="mt-14 h-72 rounded-3xl md:mt-20" />
+        <Skeleton className="max-lg:-mx-4 mt-6 h-96 rounded-[1.75rem] lg:mt-0" />
       </div>
     </div>
   );

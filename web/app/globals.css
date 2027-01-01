@@ -562,17 +562,70 @@ main:focus {
    so it follows the curve; the face is cut to it. */
 @utility pocket-front {
   --sag: 1.6rem;
-  filter: drop-shadow(0 -5px 9px oklch(0 0 0 / 0.38));
+  filter: drop-shadow(0 -5px 9px oklch(0.15 0.06 8 / 0.4));
+  .pocket & {
+    --sag: 2.4rem;
+    filter: drop-shadow(0 -6px 10px oklch(0.15 0.06 8 / 0.42)) drop-shadow(0 26px 30px oklch(0.25 0.09 8 / 0.28));
+  }
 }
+/* Burgundy felt, lit from the top left. The wool is design/felt/felt.py. */
 @utility pocket-face {
-  background: linear-gradient(200deg, oklch(0.37 0.125 8), oklch(0.235 0.09 8) 75%);
+  background:
+    radial-gradient(120% 90% at 18% 0%, oklch(0.62 0.19 10 / 0.55), transparent 60%),
+    linear-gradient(190deg, oklch(0.4 0.14 9), oklch(0.255 0.1 8) 85%),
+    url("/art/felt.webp") 0 0 / 360px;
+  background-blend-mode: normal, hard-light;
   .dark & {
-    background: linear-gradient(200deg, oklch(0.4 0.13 8), oklch(0.27 0.1 8) 75%);
+    background:
+      radial-gradient(120% 90% at 18% 0%, oklch(0.6 0.19 10 / 0.5), transparent 60%),
+      linear-gradient(190deg, oklch(0.4 0.14 9), oklch(0.27 0.105 8) 85%),
+      url("/art/felt.webp") 0 0 / 360px;
+    background-blend-mode: normal, hard-light;
   }
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0C18 62 39 100 61 100C76 100 88 87 100 62V101H0Z'/%3E%3C/svg%3E")
       top / 100% var(--sag) no-repeat,
     linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--sag) + 1px) no-repeat;
+}
+/* The far wall of the pocket, in its own shade. */
+@utility pocket-back {
+  background: linear-gradient(oklch(0.24 0.09 8), oklch(0.17 0.07 8));
+}
+/* A shop card drops into the pocket; --i sets its turn. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    translate: 0 3.5rem;
+  }
+}
+@utility card-in {
+  animation: card-in 0.7s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+/* The blush ground the wallet's pocket and paper lie on. */
+@utility wallet-ground {
+  background: linear-gradient(oklch(0.925 0.04 6), oklch(0.96 0.018 6) 60rem);
+  .dark & {
+    background: linear-gradient(oklch(0.21 0.06 6), oklch(0.15 0.03 6) 50rem);
+  }
+}
+
+/* The wallet's sheet of paper: the whole lower part on a phone, the right side on a wide screen. */
+.wallet-sheet {
+  @media (width < 64rem) {
+    border-radius: 1.75rem;
+    background: var(--card);
+  }
+}
+.wallet-page {
+  @media (width >= 64rem) {
+    border-radius: 2.25rem;
+    background: var(--card);
+    box-shadow: 0 30px 50px -36px oklch(0.25 0.09 8 / 0.35);
+  }
 }
 
 /* A spending bar slides up inside its track to --fill. */

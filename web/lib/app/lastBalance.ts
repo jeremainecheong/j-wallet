@@ -9,13 +9,12 @@ import { isInstalled } from "./platform";
 const KEY = "jwallet.lastBalance";
 const KEEP_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 
-// shops: their rewards sit above the balance, so the opening page can leave room for them.
-export type LastBalance = { available: Money; at: number; shops?: true };
+export type LastBalance = { available: Money; at: number };
 
-export function rememberBalance(available: Money, mark: string | null, now = Date.now(), shops = false): void {
+export function rememberBalance(available: Money, mark: string | null, now = Date.now()): void {
   if (!mark || !isInstalled() || locksHere()) return;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify({ mark, available, at: now, ...(shops && { shops }) }));
+    window.localStorage.setItem(KEY, JSON.stringify({ mark, available, at: now }));
   } catch {
     // Storage is full or switched off: the app opens without it.
   }
@@ -29,7 +28,7 @@ export function lastBalance(mark: string | null, now = Date.now()): LastBalance 
       forgetBalance();
       return null;
     }
-    return { available: { amountMinor: kept.available.amountMinor, currency: String(kept.available.currency) }, at: kept.at, ...(kept.shops === true && { shops: true }) };
+    return { available: { amountMinor: kept.available.amountMinor, currency: String(kept.available.currency) }, at: kept.at };
   } catch {
     return null;
   }
