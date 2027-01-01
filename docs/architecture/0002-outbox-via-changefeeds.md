@@ -1,4 +1,4 @@
-# 0002. Outbox published to Kafka by CockroachDB changefeeds
+# 0002. Transactional outbox published through CockroachDB changefeeds
 
 Status: accepted (2026-12-06)
 

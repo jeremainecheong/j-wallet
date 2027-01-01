@@ -8,27 +8,26 @@ target, not as a result.
 
 These results come from several test runs, some of them later than the date above. The sections below say how each was measured.
 
-| We tried | What happened |
+| Test | Result |
 | --- | --- |
-| Killing `core` with 30 requests a second going through | No customer noticed. 0 confirmed payments lost |
-| Killing every part in turn with everything switched on, twice | All 7,810 requests answered each time, 97.6% and 96.1% at the first try. 0 of 2,329 confirmed money moves lost |
-| Killing the only database server | Customers waited 4.5 seconds. 0 confirmed payments lost |
-| Killing, freezing and cutting off servers 65 times in 10 minutes, with their clocks set wrong | 5,525 confirmed payments, transfers and refunds. 0 lost, doubled or out of order |
-| Losing the leading one of three simulated regions while customers pay | No payments for 6.3 seconds, then the next region took over. 0 of 1,178 lost |
-| Secretly changing old ledger entries, in 10 ways | The [signed log](architecture/the-books.md) revealed every one |
-| Moving a busy shop to another database, 8 times | 0 of 3,938 requests failed. The shop was closed for at most 0.44 seconds each time |
-| Breaking the fast way of paying on purpose, with 200 buyers waiting | It switched itself off in 0.15 seconds. 16 buyers had to try again. All 200 paid, and none paid twice |
-| Hiding 22 mistakes in a new version, one at a time | [Trying it on real requests first](architecture/0031-a-new-version-must-give-the-same-answers.md) found every one before release |
-| Twice the traffic one machine can carry | Payments go first. Everyone else is told to try again within 0.9 seconds |
-| Random payments, refunds and lost answers against a second set of books | Both sets agree to the cent |
-| 44 million payments and 202 million ledger lines | Paying takes 112 ms, inside its target. Some pages of the very largest shop miss theirs |
+| `core` killed at 30 requests a second | No customer impact. 0 confirmed payments lost |
+| Every component killed in turn with everything enabled, twice | All 7,810 requests answered each time, 97.6% and 96.1% on the first try. 0 of 2,329 confirmed transactions lost |
+| The only database server killed | 4.5-second delay. 0 confirmed payments lost |
+| 65 injected failures in 10 minutes: kills, freezes, isolation and clock errors | 5,525 confirmed payments, transfers and refunds. 0 lost, duplicated or out of order |
+| Primary of three simulated regions lost under traffic | Payments paused for 6.3 seconds until failover. 0 of 1,178 lost |
+| Old ledger entries tampered with in 10 ways | The [signed log](architecture/the-books.md#signed-log) detected all of them |
+| Busy shop moved to another database 8 times | 0 of 3,938 requests failed. Payments paused for at most 0.44 seconds each time |
+| Group commit broken on purpose with 200 customers waiting | Disabled automatically in 0.15 seconds. 16 customers had to retry. All 200 paid exactly once |
+| 22 bugs planted in new versions, one at a time | [Shadow testing](architecture/0031-a-new-version-must-give-the-same-answers.md) found all of them before release |
+| Twice the capacity of one machine | Payments are prioritised. Other requests are rejected within 0.9 seconds |
+| Random payments, refunds and lost responses, compared with an independent ledger | Both match to the cent |
+| 44 million payments and 202 million ledger lines | A payment takes 112 ms, within its target. Some pages of the largest shop miss theirs |
 
 ## Latency
 
-Half of requests are faster than the median, and 1 in 100 is slower than the 99% figure. `make perf`, with
-8 people asking at once and never pausing.
+Measured with `make perf` and 8 continuous clients. The second figure in each cell is the 99th percentile.
 
-| what people wait for | target: median / 99% | measured: median / 99% |
+| Operation | Target: median / 99% | Measured: median / 99% |
 |---|---|---|
 | The wallet home screen | 90 / 250 ms | 64 / 108 ms |
 | Opening a checkout link | 50 / 120 ms | 34 / 50 ms |

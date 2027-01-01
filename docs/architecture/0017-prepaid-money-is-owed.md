@@ -1,4 +1,4 @@
-# 0017. Prepaid money is owed until it is spent
+# 0017. Prepaid money as a liability
 
 Status: accepted (2026-12-29)
 

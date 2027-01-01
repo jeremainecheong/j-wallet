@@ -1,163 +1,162 @@
 # Correctness
 
-Ordinary tests only cover the cases we thought of. This page is about finding the ones we did not think of. It says what was proven, what was only
-tested, and what was neither. We borrowed two ideas, with thanks: checking a design in every state it can reach, with
-[TLA+](https://lamport.azurewebsites.net/tla/tla.html), and breaking a real cluster while recording what every client was
-told, as [Jepsen](https://jepsen.io) does. The questions we ask come from two Stripe posts, [credited below](#ideas-from-stripe).
+Conventional tests only cover expected cases. This page describes how we look for unexpected ones, and what has been proven, tested or neither.
+The methods are model checking with [TLA+](https://lamport.azurewebsites.net/tla/tla.html) and fault injection in the style of
+[Jepsen](https://jepsen.io). The properties we check come from two Stripe posts, [credited below](#ideas-from-stripe).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="images/proving-dark.svg"><img src="images/proving-light.svg" width="100%" alt="How the money rules are checked. Proven: five kinds of TLA+ model go through every order of events in a small world, the largest 2,419,427 states, and 21 mistakes made on purpose are all found. Tested: 24 clients move money between a few wallets while database servers, copies of core, the network and clocks are broken at random; a judge replays everything in the database&#x27;s own order. 65 breakages, 5,525 confirmed, none wrong. Watched: every cent on its way belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
 
-| | What it covers | Result | Repeat it |
+| | Scope | Result | Command |
 | --- | --- | --- | --- |
-| **Proven**, for the design | Every order of events in a small world: 2 or 3 requests, two wallets, lost and doubled messages, crashes | 8 models hold, the largest in all 2,419,427 states | `make prove` |
-| **Tested**, on the real system | Three databases and two copies of core, broken at random while 24 clients move money | 65 breakages in 10 minutes: 5,525 confirmed payments, transfers and refunds, none lost, doubled or out of order | `make copies torture` |
-| **Watched**, all the time | Every cent on its way belongs to an open payout, refund, hold or dispute | An alert if one does not | `monitoring.clearing` |
+| **Proven**, for the design | Every order of events in a small model: 2 or 3 requests, two wallets, lost and duplicated messages, crashes | 8 models hold, the largest in all 2,419,427 states | `make prove` |
+| **Tested**, on the running system | Random failures in three database servers and two `core` replicas while 24 clients move money | 65 failures in 10 minutes: 5,525 confirmed payments, transfers and refunds, none lost, duplicated or out of order | `make copies torture` |
+| **Monitored**, continuously | All money in transit matches an open payout, refund, hold or dispute | An alert on any mismatch | `monitoring.clearing` |
 
 ## Model checking
 
-[`proofs/`](../proofs) describes the money rules in TLA+, a language for describing how a system behaves. Each database transaction or message is one step. The checker, TLC,
-then tries every order in which those steps can happen.
+[`proofs/`](../proofs) specifies the money logic in TLA+, a formal specification language. Each database transaction or message is one step, and the model checker, TLC,
+tries every possible order of steps.
 
-| Model | What can go wrong in it | What always holds |
+| Model | Failures covered | Invariants |
 | --- | --- | --- |
-| [Requests](../proofs/Requests.tla): transfers, payments, refunds | Copies of a request arrive late, twice or never; core dies between any two steps | Money is only moved. No wallet goes below zero. A request moves money at most once. Yes is true, and **no is final**. An order is paid once and never refunded beyond that. Whoever keeps asking gets an answer |
-| [Card payments](../proofs/CardPayments.tla) | Stripe answers late or not at all, webhooks come in any order, the customer tries a second card or the wallet | The customer pays once |
-| [Payouts](../proofs/Payouts.tla) | Lost answers, lost workflows, a Stripe key that stops working, banks that send money back | The shop is never paid twice, and money goes back to its balance only if it is not on its way to the bank |
-| [Batches](../proofs/Batches.tla): many payments in one transaction | Several leaders at once, commits nobody hears of, a batch cut in halves of which one fails, the one by one path beside them | The same as Requests |
-| [Moves](../proofs/Moves.tla): a shop changes databases | The mover dies at any step, or sleeps through somebody else's switch; several payments undo one switch at once | At most one side takes money, and that side has every payment. A shop that was closed opens again |
+| [Requests](../proofs/Requests.tla): transfers, payments, refunds | Duplicate, late or lost requests. `core` crashes between any two steps | Money is conserved. No wallet goes below zero. A request moves money at most once. Confirmations are true, and **rejections are final**. An order is paid once and never over-refunded. Retries eventually get a response |
+| [Card payments](../proofs/CardPayments.tla) | Late or missing responses from Stripe, webhooks in any order, a retry with another card or the wallet | The customer pays once |
+| [Payouts](../proofs/Payouts.tla) | Lost responses, lost workflows, a revoked Stripe key, payouts returned by the bank | The shop is never paid twice, and money returns to its balance only if it is not on its way to the bank |
+| [Batches](../proofs/Batches.tla): many payments in one transaction | Concurrent leaders, commits without a response, split batches of which one half fails, concurrent individual commits | Same as Requests |
+| [Moves](../proofs/Moves.tla): a shop changes databases | The migration process crashes at any step or stalls during another switchover. Several payments roll back one switchover at once | At most one side accepts payments, and it has all of them. A closed shop always reopens |
 
-**A model that never fails proves little,** so we also put in 21 mistakes on purpose. Examples are a key stored after the money
-moved, a refusal that was not saved, and a balance read without a lock. TLC finds every one and prints the shortest sequence of events that leads to it.
+**Checking the models.** We planted 21 bugs, such as a key stored after the money
+moved, a rejection that was not saved, and a balance read without a lock. TLC finds all of them and prints the shortest sequence of events that leads to each.
 
-**What this does not prove.** The proof is about the design, not about the Ruby code that implements it. It covers the small world completely, but
-says nothing certain about a larger one. It also assumes that a transaction happens all at once, and that Stripe works as its documentation
-says.
+**Limitations.** The proof covers the design, not the Ruby code. It is complete for the small model, but
+gives no guarantee for larger ones. It assumes that transactions are atomic and that Stripe behaves as
+documented.
 
 ## Fault injection testing
 
-`make torture` uses a few wallets with very little money in them, so that all clients compete for the same money. They make transfers, pay for the
-same order at once, refund the same payment at once, and keep reading their balances. Some clients hang up after 5 ms.
-Copies of requests arrive seconds after the original was finished. Meanwhile, one thing after another is broken:
+`make torture` uses a few wallets with small balances, so that clients compete for the same money. They make transfers, pay for the
+same order at once, refund the same payment at once, and keep reading balances. Some clients disconnect after 5 ms.
+Duplicate requests arrive seconds after the original has finished. Meanwhile, failures are injected:
 
-- a copy of core is killed, or frozen and woken up later
-- a database server is killed, frozen, cut off from the others, deaf to one of them, or out of core's reach
-- a database server's clock is wrong by up to 350 ms, which CockroachDB must bear, or jumps by up to 5 seconds, when it has to stop itself
+- a `core` replica is killed, or frozen and resumed later
+- a database server is killed, frozen, isolated from the others, partially partitioned, or unreachable from `core`
+- a database server's clock is off by up to 350 ms, which CockroachDB must tolerate, or jumps by up to 5 seconds, after which it must shut itself down
 
-Then [a judge](../python/packages/jwallet_loadgen/src/jwallet_loadgen/verdict.py) reads what every client saw and what the
-database committed. It checks that:
+Then [a checker](../python/packages/jwallet_loadgen/src/jwallet_loadgen/verdict.py) compares what every client saw with what the
+database committed. It verifies that:
 
-- nothing confirmed is missing, nothing refused went through, nothing moved twice, and all copies of a request got one answer
-- replayed in the database's own order, no wallet goes below zero and the last balance is the right one
-- that order matches real time, and every balance that was read was true at some moment while the reader waited
+- no confirmed transaction is missing, no rejected one went through, none was applied twice, and all duplicates of a request got the same response
+- replayed in commit order, no wallet goes below zero and the final balances are correct
+- the commit order matches real time, and every balance read was correct at some moment during the read
 
-Together that is called strict serializability, for each account. Finding such an order is a hard problem in general. Here the
-database gives us its own order, so checking takes only seconds, however long the run was.
+Together, this is strict serializability for each account. Finding a valid order is a hard problem in general. Here the
+database provides the commit order, so checking takes only seconds, regardless of the length of the run.
 
-Five runs of two minutes on 2026-12-30, on one cloud machine (4 vCPU, 16 GB) that ran everything. `--seeds 11,12,13,14,15` picks the
-same kinds of breakage in the same order again, though never the same run to the millisecond.
+Five runs of two minutes on 2026-12-30, on one cloud machine (4 vCPU, 16 GB) that ran everything. `--seeds 11,12,13,14,15` repeats the
+same failures in the same order, but not with identical timing.
 
 | | |
 | --- | ---: |
-| Things broken | 65: 21 times a server cut off from something, 14 a wrong clock, 13 killed, 17 frozen |
-| Confirmed, and in the books exactly once | 5,525 |
-| Refused, and never went through later | 31,812 |
-| Never answered; the books show which of them happened | 112, of which 13 went through |
-| Answers to copies of a request, all the same as the first | 43,284 |
-| Balances read, each true at some moment while the reader waited | 18,883 |
-| Lost, doubled, out of order or untrue | **0** |
+| Injected failures | 65: 21 isolated servers, 14 clock errors, 13 kills, 17 freezes |
+| Confirmed, and in the ledger exactly once | 5,525 |
+| Rejected, and never applied later | 31,812 |
+| No response; outcome determined from the ledger | 112, of which 13 went through |
+| Responses to duplicate requests, all identical to the first | 43,284 |
+| Balance reads, each correct at some moment during the read | 18,883 |
+| Lost, duplicated, out of order or incorrect | **0** |
 
-It is intended that most requests are refused. With so little money, every wallet is close to zero, which is where mistakes are most likely.
+Most rejections are intentional. With small balances, every wallet stays close to zero, where bugs are most likely.
 
-**Payments that share a transaction.** Payments that arrive together are now made in one transaction, which is faster but can also go wrong in
-new ways. So we ran the test again on that version with 120 clients who mostly pay (`RUSH=1`): three runs of two
-minutes with everything breaking (seeds 31, 32, 33), and one with nothing but wrong clocks (seed 36). 47 things broke. 7,797 requests
-were confirmed, 3,509 of them in a transaction shared with others, up to 22 in one. None was lost, doubled or out of order. The
-database never refused a group because of one payment in it: that case is covered by the model and by core's own tests.
+**Group commit.** Committing concurrent payments together introduces new failure cases, so we repeated the
+test with 120 clients that mostly pay (`RUSH=1`): three runs of two
+minutes with all failure types (seeds 31, 32, 33), and one with only clock errors (seed 36). Out of 47 injected failures and 7,797 confirmed
+requests, 3,509 of them in shared transactions of up to 22, none was lost, duplicated or out of order. The
+database never rejected a group because of one payment in it. That case is covered by the model and by the tests of `core`.
 
-**Three regions.** The same test on [a database spread over three simulated regions](architecture/0035-losing-a-region-loses-nothing.md)
-adds whole regions that are lost, cut off, or deaf to one other region (`make regions-torture`). Four runs of 90 to 120 seconds on
-2026-12-31 (seeds 11 to 14, the last with `RUSH=1`): 27 things broke, 13 of them a region lost or cut off. 3,187 requests were
-confirmed and 4,918 refused. None was lost, doubled, out of order or untrue.
+**Three regions.** The same test on [a database with three simulated regions](architecture/0035-losing-a-region-loses-nothing.md)
+adds failed, isolated and partially partitioned regions (`make regions-torture`). Four runs of 90 to 120 seconds on
+2026-12-31 (seeds 11 to 14, the last with `RUSH=1`) had 27 injected failures, 13 of them a lost or isolated region. 3,187 requests were
+confirmed and 4,918 rejected. None was lost, duplicated, out of order or incorrect.
 
-One wrong clock can still stop everything for a while. In the run with only clocks, a second database server stopped itself besides the
-one whose clock was wrong, and for 38 seconds, until both were started again, almost nobody got an answer. Nobody got a wrong one.
+**Known weakness.** A single wrong clock can still cause an outage. In the clock-only run, a second database server shut down besides the
+one with the wrong clock. For 38 seconds, until both were restarted, almost no requests were answered. No response was incorrect.
 
-**Would it notice?** Seven mistakes were put into the real core, one at a time (`make torture-mistakes`): the key stored after
-the money moved, a refusal not written down, balances a second old, balances written back without a lock, and for payments
-that share a transaction, everybody checked against the same balance, answers handed to the wrong people, and keys forgotten. All seven
-were caught within a 12 second run. The judge itself is tested with 14 kinds of planted errors.
+**Checking the test.** We planted seven bugs in `core`, one at a time (`make torture-mistakes`): a key stored after
+the money moved, an unsaved rejection, balances that were a second old, balances written back without a lock, and for
+group commit, all payments checked against the same balance, responses sent to the wrong clients, and missing keys. All seven
+were caught within a 12-second run. The checker itself is tested with 14 kinds of planted errors.
 
-**What this does not prove.** A clean run means that nothing went wrong in that run. Everything ran on one machine. It covers
-wallet money; cards, payouts and Stripe are covered by the models and by [other tests](../test/README.md). CockroachDB promises
-a little less between payments that share no account: two of them may be recorded in the other order. No balance can be wrong because
-of it, and the judge counts how often it happens (never, in these runs).
+**Limitations.** A clean run only shows that nothing went wrong in that run. Everything ran on one machine. The test covers
+wallet payments. Cards, payouts and Stripe are covered by the models and by [other tests](../test/README.md). CockroachDB gives
+a weaker guarantee for payments that share no account, which may be recorded in a different order. This cannot cause a wrong balance,
+and the checker counts how often it happens (never, in these runs).
 
 ## Bugs found
 
-**A payout was given back although it had been sent.** Suppose Stripe receives a transfer, but its answer is lost. We ask again, but our Stripe
-key has stopped working in the meantime, so Stripe says "not allowed". Our code took that to mean that nothing was sent and gave the money
-back to the shop, which would then have had it twice. It takes a lost answer and a key that stops working within the same few
-minutes, so it is a case that is easy to miss when writing tests. We found it while writing the payout model, which has to state what every answer
-really means. "Not allowed" says nothing about the first try, so now the payout waits, and is looked up again once the key works.
-This never happened in practice, because jwallet has only run on test money.
+**A sent payout could be returned to the shop.** If Stripe received a transfer but its response was lost, and our API key was revoked before the
+retry, Stripe answered "not allowed". Our code treated this as proof that nothing had been sent and returned the money
+to the shop, which would then have been paid twice. This needs a lost response and a revoked key within a few
+minutes, which is easy to miss in tests. We found it while writing the payout model, which must define what every response
+means. "Not allowed" says nothing about the first attempt, so the payout now waits and is looked up again once the key works.
+It never happened in practice, because jwallet has only processed test money.
 
-**"Give up" where "try again" was right.** While a database server's clock was wrong, the others refused what it sent, and core
-passed that on as an unknown error, on which callers give up. No money was wrong, but people would have seen a failure instead of a
-short wait. The first run with a broken clock showed it. Core now says "try again".
+**A retryable error was reported as final.** While a database server's clock was wrong, the other servers rejected its messages, and `core`
+returned an unknown error, which clients do not retry. No balances were wrong, but users would have seen a failure instead of a
+short delay. The first run with a clock error exposed this. `core` now returns a retryable error.
 
-**One frozen copy of core kept others waiting.** A copy that hangs in the middle of a payment still holds the lock on that wallet and
-that shop, and nothing took the lock away for as long as it hung. With three regions and a frozen core, five requests were answered in
-18 seconds. No answer was wrong. The database now ends a transaction whose program has said nothing for 5 seconds. If that
-program wakes up, it is told so and runs the request again.
+**A frozen `core` replica blocked others.** A replica that freezes during a payment still holds the locks on that wallet and
+shop, and nothing released them. With three regions and a frozen replica, only five requests were answered in
+18 seconds. No response was incorrect. The database now ends transactions that have been idle for 5 seconds. If the
+replica resumes, it gets an error and retries the request.
 
-**An older one, for comparison.** Until PR 118 a transfer could go through after its sender was told no
-([scorecard](scorecard.md#accuracy)). Random testing found it then. Put back into the model, TLC finds it in 7 steps and 1 second.
+**An earlier bug, for comparison.** Until PR 118, a transfer could go through after it had been rejected
+([scorecard](scorecard.md#accuracy)). Random testing found it at the time. With the bug added to the model, TLC finds it in 7 steps and 1 second.
 
 ## Simulation testing of the ledger engine
 
-[Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. We built it to learn how far testing can go when a program is designed for it from the start. Its code never
-reads the time, a file or the network directly. It is given them from outside. So a simulator can replace them with simulated ones, in which one number, the seed, decides
-everything: when the power goes and which blocks of a half finished write survive, what goes bad on the disk, which messages are lost, doubled, damaged or late, and when the clock jumps. In most worlds there are two machines, and one of them may be lost for good. The same seed always gives the same
+[Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) is an experiment that runs alongside the real ledger and is not used for payments. It is designed for deterministic simulation testing: its code never
+accesses the clock, disk or network directly, so a simulator can replace them. One number, the seed, determines
+every event: power failures, partial writes, disk corruption, lost, duplicated, damaged or late messages, and clock jumps. Most simulations have two machines, and one of them may be lost permanently. The same seed always gives the same
 sequence of events. [FoundationDB](https://apple.github.io/foundationdb/testing.html) has tested its database that way for more than ten years, and [TigerBeetle](https://docs.tigerbeetle.com/) its ledger.
 
-Afterwards a judge works out the books a second time, in the simplest possible way, from what the customers asked for. It then compares: every answer anybody got, in an order that fits when it was
-asked and answered; every balance, no wallet below zero, all of it adding up to nothing; every confirmed journal still there, once; and whether everybody got an answer once the trouble was over.
+Afterwards, a checker recalculates the ledger independently from the requests. It verifies that every response fits a valid order of events, that every balance is correct, that
+no wallet is below zero, that the ledger sums to zero, that every confirmed journal exists exactly once, and that every client got a response once the failures ended.
 
-**200,400 worlds in half an hour on 4 processors, with 96 million journals, 358,246 power cuts and 261,523 kills: none wrong.** (1 January 2027.) `make engine-simulate MINUTES=30`
+**200,400 simulations in half an hour on 4 processors, with 96 million journals, 358,246 power failures and 261,523 kills: no errors.** (1 January 2027.) `make engine-simulate MINUTES=30`
 
-**Would it notice?** `make engine-mistakes` puts 21 mistakes into the engine, one at a time: answering before the disk has it, starting without syncing again what was read, cutting a log short at a bad record, forgetting refusals. It noticed all 21, sixteen of them within 33 worlds,
+**Checking the simulator.** `make engine-mistakes` plants 21 bugs in the engine, one at a time, such as responding before data is on disk, skipping a sync after a restart, truncating the log at a corrupt record, and forgetting rejections. All 21 were found, sixteen of them within 33 simulations,
 the others in the 101st, 146th, 336th, 1,852nd and 2,589th.
 
-**What it found while the engine was being written:**
+**Bugs found during development:**
 
-- The copy on the other machine was given the newest record before it was certain. After a power cut the engine rightly dropped that record and went on differently, and the copy no longer agreed. It now gets a record only once another follows it.
-- The same again, after a start: there the engine still took the last record it had read for certain. It needs a start, a power cut within milliseconds and a bad block in just that record, and it turned up
-  after some 20,000 worlds of a run that was meant to be the last. It is now one of the 21 mistakes, and the made-up worlds have more such moments.
-- After a start, somebody who asked for a balance heard the right balance, but "as of record 29", and record 29 was an empty one. When it went bad and was dropped, the next reader heard "as of record 28".
-  No money was wrong, but time seemed to run backwards. That took 207,574 worlds. The judge now looks at this number at the end of every world, and would notice in the first.
-- The copy read past a record it could not read and went on with the next file.
-- The second machine made one loss possible that it was there to prevent. A copy with a damaged record asked for it again, and that question said that its log ended there. If the engine had lost its newest record at just that moment, it believed
-  that it had everything, and wrote another record in its place. 7 of 191,000 worlds went wrong that way. A damaged copy now says that this is not its end, and it is one of the 21 mistakes too.
-- The checksum left out the empty space at the end of a record, so damage there was copied as if it were right.
+- The replica received the newest record before it was durable. After a power failure, the engine correctly dropped that record, and the replica no longer matched. It now receives a record only once another follows it.
+- The same problem occurred after a restart, where the engine treated the last record it had read as durable. This requires a restart, a power failure within milliseconds and a corrupt block in that record. It appeared
+  after about 20,000 simulations. It is now one of the 21 planted bugs, and the simulator creates this situation more often.
+- After a restart, a balance was returned with the position "as of record 29", where record 29 was empty. When that record was corrupted and dropped, the next read returned "as of record 28".
+  No balance was wrong, but the position went backwards. This took 207,574 simulations to appear. The checker now verifies this number at the end of every simulation, and would find it in the first.
+- The replica skipped an unreadable record and continued with the next file.
+- The replica could cause a loss it was meant to prevent. When it requested a damaged record again, its request implied that its log ended there. If the engine had lost its newest record at the same moment, it assumed
+  that its log was complete and overwrote that record. This happened in 7 of 191,000 simulations. A damaged replica now reports that its log continues, and this is also one of the 21 planted bugs.
+- The checksum did not cover the padding at the end of a record, so damage there was replicated undetected.
 
-**It also showed that we were wrong about one thing.** The one loss a single log cannot notice is its very last record going bad with nothing after it. We had written that this takes damage within 5 milliseconds. Two worlds in 74,300 showed
-that the record is at risk for as long as the engine stays stopped. So the engine [now has a partner](architecture/0029-a-ledger-engine-of-our-own.md#decision): nothing is confirmed before a second machine has it on disk too.
+**A wrong assumption.** A single log cannot detect corruption of its very last record. We had assumed that this was only possible within 5 milliseconds of the write. Two of 74,300 simulations showed
+that the record is at risk for as long as the engine is stopped. The engine [now has a replica](architecture/0029-a-ledger-engine-of-our-own.md#decision), and nothing is confirmed until a second machine has it on disk.
 
-**That loss is gone.** The simulator used to leave the last record alone on purpose. With two machines nothing is spared any more: it damages any block on either, above all the newest, and burns down whole machines, one fault at a time. In the run above
-37,999 times the start found that the engine had lost a record that only its copy still knew of, and 48,038 machines were lost with their disks. No confirmed payment was. When we make the engine confirm without waiting, it is noticed in the 28th world.
-The three worlds in ten where the engine is alone still leave that record out, because there the loss is real.
+**Result with a replica.** The simulator now also damages the last record on either machine and destroys whole machines, one fault at a time. In the run above,
+the engine recovered a record that only its replica still had 37,999 times, and 48,038 machines were lost with their disks. No confirmed payment was lost. If the engine confirms without waiting for the replica, the simulator finds it in the 28th simulation.
+In the 30% of simulations with a single machine, the last record is still excluded, because that loss cannot be prevented there.
 
-**What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
-disk fails in the ways that we believe real disks fail.
+**Limitations.** The simulation covers the engine's logic, log, replica and client. Threads, sockets and the real disk are only tested by `make engine-drill`, which repeatedly kills the real program. No real power failure was tested. The simulated
+disk fails in the ways we assume real disks fail.
 
 ## Ideas from Stripe
 
 - **[Because nobody likes being charged twice](https://stripe.dev/blog/because-nobody-likes-being-charged-twice)**, by Ben Smith, and
   [Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency), by Brandur Leach: every request
-  that moves money carries a key, so it can be sent again until there is an answer. What we do differently: the key is saved in the
-  same transaction as the money, so there is no moment with one and without the other. A refusal is kept as firmly as a success. Keys
-  are kept for 30 days, not one. And we check the promise by machine, in the model and on the real system.
-- **[Ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement)**: Stripe's books can explain more than 99.9999% of
-  their money, by watching accounts that should empty again. Ours are one database, far smaller, and the open payouts, refunds, holds,
-  disputes and bank top-ups change in the same transactions as the books. So [the two have to agree](../db/migrations/0470_clearing.sql) to the cent at every
-  moment, shop by shop, and [one alert](runbooks/ledger.md#unexplainedmoney) says when they do not.
+  that moves money carries a key, so it can be retried until there is a response. Differences here: the key is saved in the
+  same transaction as the money, rejections are stored like successes, keys
+  are kept for 30 days instead of one, and the guarantee is verified in the model and on the running system.
+- **[Ledger](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement)**: Stripe can explain more than 99.9999% of
+  its money by monitoring accounts that should return to zero. Our ledger is far smaller and in one database, and open payouts, refunds, holds,
+  disputes and bank top-ups change in the same transactions as the ledger. Both therefore [have to match](../db/migrations/0470_clearing.sql) to the cent at all
+  times, for every shop, and [an alert](runbooks/ledger.md#unexplainedmoney) reports any mismatch.

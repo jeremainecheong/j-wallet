@@ -1,4 +1,4 @@
-# 0009. Self-hosted observability, and money is watched from the database
+# 0009. Self-hosted observability and ledger monitoring
 
 Status: accepted (2026-12-29)
 

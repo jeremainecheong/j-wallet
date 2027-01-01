@@ -1,4 +1,4 @@
-# 0006. Stripe Connect separate charges and transfers, manual payouts
+# 0006. Stripe Connect with separate charges and transfers
 
 Status: accepted (2026-12-06)
 

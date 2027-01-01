@@ -1,4 +1,4 @@
-# 0032. Reports come from ClickHouse, exact to the second
+# 0032. Real-time reports in ClickHouse
 
 Status: accepted (2026-12-31). Changes one point of [0022](0022-reports-are-sums-of-the-ledger.md), which turned a reporting database down.
 

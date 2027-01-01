@@ -1,4 +1,4 @@
-# 0030. Services prove who they are, and what they say to each other is encrypted
+# 0030. Service mesh with mutual TLS
 
 Status: accepted (2027-01-01). For Kubernetes; Docker Compose, and the live demo that runs on it, stay as they are.
 

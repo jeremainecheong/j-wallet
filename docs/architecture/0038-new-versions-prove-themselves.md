@@ -1,4 +1,4 @@
-# 0038. A new version proves itself on a few customers first
+# 0038. Canary releases
 
 Status: accepted (2027-01-01)
 

@@ -1,4 +1,4 @@
-# 0021. A planned payment pays each date once, and is never late
+# 0021. Scheduled payments
 
 Status: accepted (2026-12-29)
 

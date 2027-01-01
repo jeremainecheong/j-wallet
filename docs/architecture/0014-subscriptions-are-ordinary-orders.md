@@ -1,4 +1,4 @@
-# 0014. A subscription is a calendar that makes ordinary orders
+# 0014. Subscriptions as recurring orders
 
 Status: accepted (2026-12-29)
 

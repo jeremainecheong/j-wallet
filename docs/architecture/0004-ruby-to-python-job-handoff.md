@@ -1,4 +1,4 @@
-# 0004. Ruby workflows hand jobs to Python through recon.runs and SKIP LOCKED
+# 0004. Job handoff from Ruby to Python through a database table
 
 Status: accepted (2026-12-06)
 

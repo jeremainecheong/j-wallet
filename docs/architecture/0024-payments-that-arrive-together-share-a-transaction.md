@@ -1,4 +1,4 @@
-# 0024. Payments that arrive together share a transaction
+# 0024. Group commit for concurrent payments
 
 Status: accepted (2026-12-30)
 

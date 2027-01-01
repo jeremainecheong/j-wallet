@@ -1,4 +1,4 @@
-# 0031. A new version must give the same answers before it takes over
+# 0031. Shadow testing of new versions
 
 Status: accepted (2027-01-01)
 

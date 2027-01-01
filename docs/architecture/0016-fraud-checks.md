@@ -1,4 +1,4 @@
-# 0016. Every payment is checked for fraud before money moves
+# 0016. Fraud scoring before money moves
 
 Status: accepted (2026-12-29). [0028](0028-fraud-across-payments.md) adds what shows only across many payments
 

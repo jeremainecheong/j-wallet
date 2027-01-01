@@ -1,4 +1,4 @@
-# 0034. We can see which code is busy, all the time
+# 0034. Continuous profiling
 
 Status: accepted (2027-01-01)
 

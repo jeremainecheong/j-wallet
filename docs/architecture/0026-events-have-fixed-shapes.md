@@ -1,4 +1,4 @@
-# 0026. Events have fixed shapes
+# 0026. Versioned event schemas
 
 Status: accepted (2027-01-01)
 

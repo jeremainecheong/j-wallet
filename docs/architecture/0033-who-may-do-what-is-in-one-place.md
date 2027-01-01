@@ -1,4 +1,4 @@
-# 0033. Who may do what is written in one place, in Cedar
+# 0033. Centralised permissions with Cedar
 
 Status: accepted (2027-01-01)
 

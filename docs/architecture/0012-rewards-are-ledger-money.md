@@ -1,4 +1,4 @@
-# 0012. Rewards are money the shop has set aside
+# 0012. Rewards as ledger money instead of points
 
 Status: accepted (2026-12-29), extended the same day from balance payments to every way of paying
 

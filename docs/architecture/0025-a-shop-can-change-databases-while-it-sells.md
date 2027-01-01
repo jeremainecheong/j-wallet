@@ -1,4 +1,4 @@
-# 0025. A shop can change databases while it sells
+# 0025. Live shop migration between databases
 
 Status: accepted (2026-12-30)
 

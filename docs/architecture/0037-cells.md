@@ -1,4 +1,4 @@
-# 0037. jwallet can be split into cells, and shops leave a busy one by themselves
+# 0037. Cell-based architecture
 
 Status: accepted (2026-12-31)
 

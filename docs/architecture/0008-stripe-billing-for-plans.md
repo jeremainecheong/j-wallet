@@ -1,4 +1,4 @@
-# 0008. Stripe Billing charges for plans, jwallet decides what a plan means
+# 0008. Stripe Billing for plan charges
 
 Status: accepted (2026-12-29)
 

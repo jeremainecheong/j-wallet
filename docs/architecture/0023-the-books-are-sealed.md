@@ -1,4 +1,4 @@
-# 0023. The books are sealed, so a change to the past shows
+# 0023. Tamper-evident ledger log
 
 Status: accepted (2026-12-30)
 

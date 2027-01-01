@@ -1,4 +1,4 @@
-# 0039. Database logins last an hour, and belong to one process
+# 0039. Expiring database credentials
 
 Status: accepted (2027-01-01). For Kubernetes; Docker Compose, and the live demo that runs on it, stay as they are.
 

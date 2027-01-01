@@ -1,4 +1,4 @@
-# 0019. A gift card belongs to whoever has its code, until somebody saves it
+# 0019. Gift cards as bearer codes
 
 Status: accepted (2026-12-29)
 

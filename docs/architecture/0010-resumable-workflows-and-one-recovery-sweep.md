@@ -1,4 +1,4 @@
-# 0010. Every money workflow resumes, and one sweep restarts the lost ones
+# 0010. Resumable money workflows and a recovery sweep
 
 Status: accepted (2026-12-29)
 

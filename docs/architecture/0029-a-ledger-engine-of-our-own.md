@@ -1,4 +1,4 @@
-# 0029. A ledger engine of our own, beside the ledger
+# 0029. Experimental ledger engine
 
 Status: accepted as an experiment that runs beside the real ledger (2026-12-31)
 

@@ -1,4 +1,4 @@
-# 0001. Ruby core and money services; free-threaded Python for read-and-compute
+# 0001. Ruby for money services, free-threaded Python for analysis
 
 Status: accepted (2026-12-06)
 

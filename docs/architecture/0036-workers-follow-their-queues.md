@@ -1,4 +1,4 @@
-# 0036. Workers follow their queues
+# 0036. Queue-based autoscaling
 
 Status: accepted (2027-01-01). For Kubernetes; Docker Compose, and the live demo that runs on it, keep one worker of each kind.
 

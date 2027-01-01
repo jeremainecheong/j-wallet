@@ -1,4 +1,4 @@
-# 0018. A deal is an order that sells money to spend at one shop
+# 0018. Prepaid deals as orders
 
 Status: accepted (2026-12-29)
 

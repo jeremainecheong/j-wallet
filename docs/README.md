@@ -2,37 +2,37 @@
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="images/objects/wallet.webp" width="84" alt=""><br><b><a href="architecture/README.md">Architecture</a></b><br>What each service does, what it guarantees, and where that is enforced.</td>
-    <td width="33%" valign="top"><img src="images/objects/card.webp" width="84" alt=""><br><b><a href="architecture/life-of-a-payment.md">Life of a payment</a></b><br>From pressing Pay to the ledger entry, and what happens when Stripe does not answer.</td>
-    <td width="33%" valign="top"><img src="images/objects/receipt.webp" width="84" alt=""><br><b><a href="architecture/the-books.md">How the books work</a></b><br>The double-entry ledger, explained by following one sale line by line.</td>
+    <td width="33%" valign="top"><img src="images/objects/wallet.webp" width="84" alt=""><br><b><a href="architecture/README.md">Architecture</a></b><br>Services, guarantees and design decisions.</td>
+    <td width="33%" valign="top"><img src="images/objects/card.webp" width="84" alt=""><br><b><a href="architecture/life-of-a-payment.md">Life of a payment</a></b><br>How a payment is processed, and how failures are handled.</td>
+    <td width="33%" valign="top"><img src="images/objects/receipt.webp" width="84" alt=""><br><b><a href="architecture/the-books.md">Ledger</a></b><br>The double-entry ledger, explained with one sale.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="images/objects/key.webp" width="84" alt=""><br><b><a href="architecture/security.md">Security</a></b><br>Who is allowed to do what, where that is decided, and the known limits.</td>
-    <td valign="top"><img src="images/objects/calendar.webp" width="84" alt=""><br><b><a href="scorecard.md">Scorecard</a></b><br>Measured speed, accuracy and uptime, including the targets we missed.</td>
-    <td valign="top"><img src="images/objects/envelope.webp" width="84" alt=""><br><b><a href="runbooks/README.md">Runbooks</a></b><br>What each alert means, what to do about it, and what never to do.</td>
+    <td valign="top"><img src="images/objects/key.webp" width="84" alt=""><br><b><a href="architecture/security.md">Security</a></b><br>Authentication, permissions, data protection and known limits.</td>
+    <td valign="top"><img src="images/objects/calendar.webp" width="84" alt=""><br><b><a href="scorecard.md">Scorecard</a></b><br>Measured performance, accuracy and availability, including missed targets.</td>
+    <td valign="top"><img src="images/objects/envelope.webp" width="84" alt=""><br><b><a href="runbooks/README.md">Runbooks</a></b><br>What each alert means and how to respond.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="images/objects/bag.webp" width="84" alt=""><br><b><a href="architecture/performance.md">Speed and scale</a></b><br>How it stays fast for busy shops, in a rush, and with years of data.</td>
-    <td width="33%" valign="top"><img src="images/objects/shield.webp" width="84" alt=""><br><b><a href="architecture/reliability.md">When things break</a></b><br>What happens with repeated requests, crashes and lost servers, and during a release.</td>
-    <td width="33%" valign="top"><img src="images/objects/bank.webp" width="84" alt=""><br><b><a href="architecture/hosting.md">Where it runs</a></b><br>Oracle, AWS, Kubernetes and your own computer, compared with diagrams.</td>
+    <td width="33%" valign="top"><img src="images/objects/bag.webp" width="84" alt=""><br><b><a href="architecture/performance.md">Performance</a></b><br>Busy shops, traffic peaks and large datasets.</td>
+    <td width="33%" valign="top"><img src="images/objects/shield.webp" width="84" alt=""><br><b><a href="architecture/reliability.md">Reliability</a></b><br>Idempotency, recovery, failover and releases.</td>
+    <td width="33%" valign="top"><img src="images/objects/bank.webp" width="84" alt=""><br><b><a href="architecture/hosting.md">Hosting</a></b><br>Oracle Cloud, AWS, Kubernetes and local setups compared.</td>
   </tr>
 </table>
 
 ## Quick links
 
-| | |
+| Topic | Page |
 | --- | --- |
-| See everything it does | [Features](features.md) |
-| Know what is on the live demo and what is not | [Feature availability](architecture/hosting.md#feature-availability) |
-| Run it on your machine | [Getting started](../README.md#getting-started) |
-| Take payments from your own code | `/docs` on the website, the [client libraries](../sdks/README.md), the [sample shop](../examples/shop/README.md) |
-| Know why something was built this way | [Decisions](architecture/README.md#decisions) |
-| See where the ideas came from | [Credits](credits.md) |
-| Know or change who may do what | [Permissions](permissions.md), written from [the rules](../ruby/gems/jwallet-policy/README.md) |
-| Change the database | [Migrations and queries](../db/README.md) |
-| Change a screen | [Design notes](../web/DESIGN.md) and the [website](../web/README.md) |
-| Put it online | [Free on Oracle](../deploy/oracle/README.md), [AWS](../deploy/aws/README.md), [Kubernetes](../deploy/k8s/README.md) |
-| Watch it run | [Observability](../observability/README.md) |
-| Try to break it | [Tests across services](../test/README.md) |
-| Know what is proven about the money, and what is not | [Correctness](correctness.md) |
-| Change a drawing | [Drawings](drawings/README.md) |
+| All features | [Features](features.md) |
+| What is on the live demo | [Feature availability](architecture/hosting.md#feature-availability) |
+| Running it locally | [Getting started](../README.md#getting-started) |
+| Integrating payments | `/docs` on the website, the [client libraries](../sdks/README.md), the [sample shop](../examples/shop/README.md) |
+| Design decisions | [Decisions](architecture/README.md#decisions) |
+| Sources and credits | [Credits](credits.md) |
+| Permissions | [Overview by role](permissions.md), generated from [the policies](../ruby/gems/jwallet-policy/README.md) |
+| Database changes | [Migrations and queries](../db/README.md) |
+| User interface | [Design guidelines](../web/DESIGN.md) and the [website](../web/README.md) |
+| Deployment | [Free on Oracle](../deploy/oracle/README.md), [AWS](../deploy/aws/README.md), [Kubernetes](../deploy/k8s/README.md) |
+| Monitoring | [Observability](../observability/README.md) |
+| Testing | [Cross-service tests](../test/README.md) |
+| Proofs and fault injection tests | [Correctness](correctness.md) |
+| Diagrams | [How to edit them](drawings/README.md) |

@@ -1,4 +1,4 @@
-# 0013. A shop sees a customer once the customer says so
+# 0013. Customer consent for data sharing and messages
 
 Status: accepted (2026-12-29)
 

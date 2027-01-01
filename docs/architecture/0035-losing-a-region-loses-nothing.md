@@ -1,4 +1,4 @@
-# 0035. Losing a region loses nothing
+# 0035. Multi-region database
 
 Status: accepted (2027-01-01). Not switched on for the live demo, which is one server.
 

@@ -1,4 +1,4 @@
-# 0027. Features have switches
+# 0027. Feature flags
 
 Status: accepted (2027-01-01)
 

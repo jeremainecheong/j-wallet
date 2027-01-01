@@ -1,4 +1,4 @@
-# 0040. All of history in a lake that Spark can ask
+# 0040. Data lake with Spark and Iceberg
 
 Status: accepted (2027-01-01).
 

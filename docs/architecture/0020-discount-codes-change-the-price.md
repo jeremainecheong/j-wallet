@@ -1,4 +1,4 @@
-# 0020. A discount code changes the price, not the money
+# 0020. Discount codes as price changes
 
 Status: accepted (2026-12-29)
 

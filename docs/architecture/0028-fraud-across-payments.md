@@ -1,4 +1,4 @@
-# 0028. Fraud that no single payment shows is found in a stream of all of them
+# 0028. Cross-payment fraud detection with Flink
 
 Status: accepted (2027-01-01)
 

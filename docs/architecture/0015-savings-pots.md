@@ -1,4 +1,4 @@
-# 0015. A savings pot is an account of its own
+# 0015. Savings pots as separate accounts
 
 Status: accepted (2026-12-29)
 

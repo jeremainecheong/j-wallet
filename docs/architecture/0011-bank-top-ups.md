@@ -1,4 +1,4 @@
-# 0011. Bank top-ups: part of the money is usable at once, and a returned payment is owed
+# 0011. Bank top-ups with partial early availability
 
 Status: accepted (2026-12-29)
 
