@@ -20,6 +20,8 @@ import { daysIn, rangeText } from "@/lib/reports/days";
 import { reportHref } from "@/lib/reports/period";
 import { points } from "@/lib/reports/view";
 import { placeName } from "@/lib/reports/zones";
+import { currentTeam } from "@/lib/team/api";
+import { openTill } from "@/lib/till/api";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -30,7 +32,7 @@ export default function ReportsPage({ searchParams }: { searchParams: Promise<As
         <>
           <PageHeader title="Reports" description="What you sold, what it cost and what you keep." />
           <Skeleton className="h-10 w-full max-w-xl rounded-full" />
-          <Skeleton className="h-112 rounded-[2rem]" />
+          <Skeleton className="h-112 rounded-[1.75rem]" />
         </>
       }
     >
@@ -39,8 +41,15 @@ export default function ReportsPage({ searchParams }: { searchParams: Promise<As
   );
 }
 
+// The pictures the shop gave its items. The report stands without them.
+async function productPhotos(): Promise<Record<string, string>> {
+  const team = await currentTeam();
+  const till = await openTill(team.merchantId).catch(() => null);
+  return Object.fromEntries((till?.items ?? []).flatMap(({ id, photo }) => (photo ? [[id, photo]] : [])));
+}
+
 async function Reports(asked: Asked) {
-  const [{ report, period, query }, locations, emails] = await Promise.all([askedReport(asked), shopLocations(), myReportEmails()]);
+  const [{ report, period, query }, locations, emails, photos] = await Promise.all([askedReport(asked), shopLocations(), myReportEmails(), productPhotos()]);
   const { times, before } = points(report, new Date());
   // Which hours of the week are busy cannot be told from a day or two.
   const weekly = daysIn(report.from, report.to) >= 7;
@@ -74,20 +83,20 @@ async function Reports(asked: Asked) {
         <ClockHint timeZone={report.time_zone} />
       </Can>
       {quiet ? (
-        <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-          <ArtIcon name="receipt" className="mb-4 size-32" />
-          <h2 className="font-display text-2xl">Nothing sold in these days</h2>
+        <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+          <ArtIcon name="receipt" className="mb-5 size-40" />
+          <h2 className="font-display text-[2.1rem] leading-[0.95]">Nothing sold in these days</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Choose other days, or come back after your next sale. It shows up here right away.</p>
         </div>
       ) : (
         <>
           <SalesPanel report={report} times={times} earlier={before} period={period} />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
             <KeepCard report={report} />
             {weekly ? <BusyCard week={report.week} currency={report.currency} /> : shares}
           </div>
-          <div className={`grid grid-cols-1 items-start gap-6 ${weekly ? "lg:grid-cols-[3fr_2fr]" : ""}`}>
-            {report.items.length > 0 && <ItemsCard report={report} />}
+          <div className={`grid grid-cols-1 items-start gap-x-14 gap-y-10 ${weekly ? "lg:grid-cols-[3fr_2fr]" : ""}`}>
+            {report.items.length > 0 && <ItemsCard report={report} photos={photos} />}
             {weekly && shares}
           </div>
           <TimesCard report={report} times={times} />

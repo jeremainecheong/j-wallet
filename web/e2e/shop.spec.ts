@@ -43,7 +43,7 @@ test("a new shop signs up, sends a link and is paid by a new buyer", async ({ pa
   await buyer.goto(link);
   await expect(buyer.getByText("$24.50").first()).toBeVisible();
   await expectUsable(buyer);
-  await buyer.getByRole("button", { name: "Sign in instead" }).click();
+  await buyer.getByRole("button", { name: /^jwallet balance/ }).click();
   await signInAsBuyer(buyer, newEmail("buyer"));
   const pay = buyer.getByRole("button", { name: /^Pay \$[\d.]+$/ });
 
@@ -57,7 +57,7 @@ test("a new shop signs up, sends a link and is paid by a new buyer", async ({ pa
   await buyer.getByText("Fill in a test card").click();
   await buyer.getByRole("menuitem").first().click();
   await pay.click();
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await expectUsable(buyer);
   await other.close();
 

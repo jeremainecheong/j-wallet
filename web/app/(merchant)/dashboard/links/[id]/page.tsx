@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { Browser, ChevronLeft } from "@/components/icons";
 import { EditLinkDialog, SwitchLinkButton } from "@/components/links/forms";
 import { ShareLink } from "@/components/links/ShareLink";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Headline, Tally } from "@/components/merchant/Stage";
 import { OrderList } from "@/components/merchant/OrderList";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
@@ -28,7 +30,7 @@ export default function PaymentLinkPage({ params }: { params: Params }) {
           <ChevronLeft /> Payment links
         </Link>
       </Button>
-      <Suspense fallback={<Skeleton className="h-[36rem] rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => LinkDetail({ params })}</WithMerchant>
       </Suspense>
     </>
@@ -62,7 +64,7 @@ async function LinkDetail({ params }: { params: Params }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-3xl leading-[1.1] break-words md:text-[2.25rem]">{link.title}</h1>
+          <h1 className="font-display text-3xl leading-[0.98] break-words md:text-[2.25rem]">{link.title}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem]">
             <span className="text-foreground font-medium">{priceText(link)}</span>
             <StatusBadge status={state} label={LINK_STATE_LABEL[state]} />
@@ -76,26 +78,23 @@ async function LinkDetail({ params }: { params: Params }) {
           </div>
         </Can>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-6 max-lg:order-2">
-          <section aria-label="Collected" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-            <h2 className="text-vault-muted text-sm">Collected</h2>
-            <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">
-              {restMoney(link.amount_collected, link.currency)}
-            </p>
-            <p className="text-vault-muted mt-3 text-sm">{salesText(link.sales)}, before fees and refunds.</p>
+      <div className="grid items-start gap-x-14 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-10 max-xl:order-2">
+          <Tally aria-label="Collected">
+            <Headline label="Collected" value={restMoney(link.amount_collected, link.currency)} note={`${salesText(link.sales)}, before fees and refunds.`} />
             {link.quantity !== null && link.remaining !== null && <Stock quantity={link.quantity} remaining={link.remaining} />}
-          </section>
+          </Tally>
           {orders.data.length > 0 ? (
             <OrderList orders={orders.data} more={orders.has_more} now={now} initialSearch="" />
           ) : (
-            <div className="surface px-6 py-12 text-center">
-              <p className="font-medium">Nobody has bought this yet</p>
-              <p className="text-muted-foreground mt-1 text-sm">Each sale shows up here the moment it is paid.</p>
+            <div className="flex flex-col items-center py-10 text-center">
+              <ArtIcon name="receipt" className="mb-5 size-32" />
+              <p className="font-display text-2xl">Nobody has bought this yet</p>
+              <p className="text-muted-foreground mt-2">Each sale shows up here the moment it is paid.</p>
             </div>
           )}
         </div>
-        <section aria-label="Share" className="surface space-y-2 p-6">
+        <section aria-label="Share" className="bg-accent space-y-2 rounded-[1.75rem] p-6">
           <ShareLink url={publicUrl(link, origin)} title={link.title} />
           {state !== "off" && (
             <Button asChild variant="outline" className="w-full">
@@ -113,16 +112,16 @@ async function LinkDetail({ params }: { params: Params }) {
 function Stock({ quantity, remaining }: { quantity: number; remaining: number }) {
   const gone = quantity - remaining;
   return (
-    <div className="mt-6 text-sm">
-      <div className="h-1.5 rounded-full bg-white/12" aria-hidden>
-        <div className="bg-gold h-full rounded-full" style={{ width: `${(gone / quantity) * 100}%` }} />
-      </div>
-      <p className="mt-2 flex justify-between gap-4">
-        <span>
+    <div>
+      <p className="flex justify-between gap-4">
+        <span className="font-semibold">
           {gone} of {quantity} gone
         </span>
-        <span className="text-vault-muted">{remaining === 0 ? "None left" : `${remaining} left`}</span>
+        <span className="text-muted-foreground">{remaining === 0 ? "None left" : `${remaining} left`}</span>
       </p>
+      <div className="bg-foreground/10 mt-3 h-1.5 overflow-hidden rounded-full" aria-hidden>
+        <div className="bg-primary bar-grow h-full rounded-full" style={{ width: `${(gone / quantity) * 100}%` }} />
+      </div>
     </div>
   );
 }

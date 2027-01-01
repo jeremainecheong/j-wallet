@@ -42,11 +42,11 @@ export function BankSection({ bank: { bank, failed }, cards, onChanged }: { bank
   if (failed && !bank) {
     return (
       <Section title="Bank accounts">
-        <p className="surface text-muted-foreground px-5 py-5 text-sm">Could not load your bank accounts. Refresh to try again.</p>
+        <p className="surface text-muted-foreground py-5">Could not load your bank accounts. Refresh to try again.</p>
       </Section>
     );
   }
-  if (!bank) return <Skeleton className="h-40 rounded-3xl" />;
+  if (!bank) return <Skeleton className="h-40 rounded-[1.25rem]" />;
   const { accounts, autoTopUp } = bank;
   const sources: Source[] = [
     ...accounts.filter((account) => !account.blocked).map((account) => ({ id: account.id, label: name(account), kind: "bank" as const })),
@@ -56,12 +56,12 @@ export function BankSection({ bank: { bank, failed }, cards, onChanged }: { bank
   return (
     <>
       <Section title="Bank accounts">
-        <div className="surface divide-y px-4">
+        <div className="surface divide-y">
           {accounts.map((account) => (
-            <div key={account.id} className="flex items-center gap-3 py-3.5" data-testid="bank-account">
+            <div key={account.id} className="flex items-center gap-3.5 py-4" data-testid="bank-account">
               <BankMark />
               <span className="min-w-0 flex-1 text-sm">
-                <span className="block truncate font-medium">{name(account)}</span>
+                <span className="block truncate text-[0.95rem] font-medium">{name(account)}</span>
                 <span className="text-muted-foreground block">
                   {account.blocked ? "Your bank refuses payments from it" : account.accountType === "savings" ? "Savings" : "Checking"}
                 </span>
@@ -74,13 +74,13 @@ export function BankSection({ bank: { bank, failed }, cards, onChanged }: { bank
           <button
             type="button"
             onClick={() => setLinking(true)}
-            className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-xl py-3.5 text-left outline-none focus-visible:ring-[3px]"
+            className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-3.5 rounded-xl py-4 text-left outline-none focus-visible:ring-[3px]"
           >
             <span className="border-foreground/30 grid h-7 w-11 shrink-0 place-items-center rounded-[5px] border-[1.5px] border-dashed">
               <Plus className="size-4" aria-hidden />
             </span>
             <span className="min-w-0 flex-1 text-sm">
-              <span className="block font-medium">Link a bank account</span>
+              <span className="block text-[0.95rem] font-medium">Link a bank account</span>
               {accounts.length === 0 && <span className="text-muted-foreground block">Top up for free, by hand or by itself</span>}
             </span>
           </button>
@@ -92,11 +92,11 @@ export function BankSection({ bank: { bank, failed }, cards, onChanged }: { bank
             type="button"
             onClick={() => setAutomatic(true)}
             data-testid="auto-top-up"
-            className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 flex w-full items-center gap-3 px-4 py-4 text-left text-sm outline-none focus-visible:ring-[3px]"
+            className="surface pressable focus-visible:ring-ring/50 flex w-full items-center gap-3.5 py-4 text-left text-sm outline-none focus-visible:ring-[3px]"
           >
             <Repeat className="size-5 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1">
-              <span className="block font-medium">
+              <span className="block text-[0.95rem] font-medium">
                 {!autoTopUp ? "Never run low" : autoTopUp.paused ? "Paused" : `${formatMoney(autoTopUp.amount)} when you have under ${formatMoney(autoTopUp.threshold)}`}
               </span>
               <span className="text-muted-foreground block text-pretty">{autoNote(autoTopUp, sources)}</span>
@@ -249,7 +249,7 @@ function AutoTopUpDialog({
             <DialogTitle>Automatic top-up</DialogTitle>
             <DialogDescription>We check now and then, and add money at most once a day. We email you each time.</DialogDescription>
           </DialogHeader>
-          <div className="bg-foreground/4 divide-y rounded-2xl px-4">
+          <div className="divide-y border-y">
             {field("auto-below", "When I have less than", below, setBelow)}
             {field("auto-amount", "Add", amount, setAmount)}
             {field("auto-cap", "Never more in 30 days than", cap, setCap)}

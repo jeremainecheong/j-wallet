@@ -51,7 +51,7 @@ export function CodeBox({
   return (
     <div className="space-y-3">
       {discount && (
-        <div ref={applied} tabIndex={-1} role="status" className="bg-muted/60 flex items-center gap-3 rounded-2xl py-2 pr-2 pl-4 outline-none" data-testid="code-applied">
+        <div ref={applied} tabIndex={-1} role="status" className="bg-card flex items-center gap-3 rounded-[0.875rem] py-2 pr-2 pl-4 outline-none" data-testid="code-applied">
           <Tag className="size-5 shrink-0" aria-hidden />
           <p className="min-w-0 flex-1 text-sm">
             <span className="font-medium break-all">{discount.code}</span>
@@ -96,9 +96,9 @@ export function CodeBox({
               readOnly={busy}
               aria-invalid={problem !== null || undefined}
               aria-describedby={problem ? id : undefined}
-              className="h-11 min-w-0 flex-1"
+              className="h-12 min-w-0 flex-1"
             />
-            <Button type="submit" variant="outline" className="h-11" disabled={busy || disabled || !code.trim()}>
+            <Button type="submit" variant="outline" className="h-12 px-6" disabled={busy || disabled || !code.trim()}>
               {busy && <Loader2 className="animate-spin" />} Apply
             </Button>
           </div>
@@ -107,15 +107,15 @@ export function CodeBox({
         <Button
           ref={add}
           type="button"
-          variant="ghost"
-          className="-ml-3 h-11 px-3"
+          variant="link"
+          className="text-foreground h-9 px-0 text-base underline has-[>svg]:px-0"
           disabled={disabled}
           onClick={() => {
             moved.current = true;
             setOpen(true);
           }}
         >
-          <Tag /> {discount ? "Add a gift card" : "Add a code or gift card"}
+          {discount ? "Add a gift card" : "Add a code or gift card"}
         </Button>
       )}
       {problem && <Problem id={id}>{problem}</Problem>}

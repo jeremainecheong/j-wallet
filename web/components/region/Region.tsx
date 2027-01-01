@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Bench } from "@/components/demo/Bench";
 import { Button } from "@/components/ui/button";
 import { BEFORE, ending, gap, REGIONS, takesOver, waiting, type Recording, type RegionId } from "@/lib/demo/region";
 import { cn } from "@/lib/utils";
@@ -59,49 +60,50 @@ export function Region({ recording }: { recording: Recording }) {
             : `${nameOf(lost)} is gone. Singapore goes on.`;
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl flex-1 grid-rows-[1fr_auto] gap-x-16 px-5 pb-4 lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-1 lg:items-center lg:pb-10">
-      <div className="z-10 max-lg:sticky max-lg:bottom-3 max-lg:order-2 max-lg:rounded-[1.75rem] max-lg:border max-lg:border-white/14 max-lg:bg-[oklch(0.19_0_0)] max-lg:p-5 max-lg:shadow-[0_-24px_48px_-12px_oklch(0.1_0_0)]">
-        <div role="status" className="lg:min-h-[20.5rem]">
-          <div key={over ? "over" : "ask"} className="view-in">
-            <h1 className="font-display text-[1.75rem] leading-[1.06] text-balance lg:text-[3.1rem]">{title}</h1>
-            <p className="text-vault-muted mt-2 leading-6 text-pretty lg:mt-5 lg:text-lg lg:leading-7">{text}</p>
+    <Bench
+      words={
+        <>
+          <div role="status" className="lg:min-h-[20.5rem]">
+            <div key={over ? "over" : "ask"} className="view-in">
+              <h1 className="font-display text-[1.75rem] leading-[0.95] text-balance lg:text-[3.1rem]">{title}</h1>
+              <p className="text-muted-foreground mt-2 leading-6 text-pretty lg:mt-5 lg:text-lg lg:leading-7">{text}</p>
+            </div>
           </div>
-        </div>
-        {running ? (
-          <Button size="xl" variant="vault" className="mt-4 w-full lg:mt-6 lg:mb-13" onClick={() => { setRunning(false); setMs(until); }}>
-            Skip to the end
-          </Button>
-        ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2 lg:mt-6">
-            <Button size="xl" variant={over ? "vault" : "gold"} className="col-span-2" onClick={() => start("singapore")}>
-              Lose Singapore
+          {running ? (
+            <Button size="xl" variant="outline" className="mt-4 w-full lg:mt-6 lg:mb-13" onClick={() => { setRunning(false); setMs(until); }}>
+              Skip to the end
             </Button>
-            {(["kuala-lumpur", "jakarta"] as const).map((id) => (
-              <Button key={id} size="lg" variant="vault" aria-label={`Lose ${nameOf(id)}`} onClick={() => start(id)}>
-                {nameOf(id)}
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-2 lg:mt-6">
+              <Button size="xl" variant={over ? "outline" : "default"} className="col-span-2" onClick={() => start("singapore")}>
+                Lose Singapore
               </Button>
-            ))}
+              {(["kuala-lumpur", "jakarta"] as const).map((id) => (
+                <Button key={id} size="lg" variant="outline" aria-label={`Lose ${nameOf(id)}`} onClick={() => start(id)}>
+                  {nameOf(id)}
+                </Button>
+              ))}
+            </div>
+          )}
+          <div className={cn("text-muted-foreground mt-3 space-y-1 text-sm text-pretty", running && "max-lg:hidden")}>
+            <p>Our own software at its real speed, recorded on {day}. The regions and the distances between them were simulated on one machine.</p>
+            <Link href="/engineering#region" className="hover:text-foreground inline-block py-1 underline underline-offset-4">
+              How it works, and what it costs
+            </Link>
           </div>
-        )}
-        <div className={cn("text-vault-muted mt-3 space-y-1 text-sm text-pretty", running && "max-lg:hidden")}>
-          <p>Our own software at its real speed, recorded on {day}. The regions and the distances between them were simulated on one machine.</p>
-          <Link href="/engineering#region" className="hover:text-vault-foreground inline-block py-1 underline decoration-white/30 underline-offset-4">
-            How it works, and what it costs
-          </Link>
-        </div>
+        </>
+      }
+    >
+      <Sea lost={lost} leads={leads} answers={running ? loss.answers : []} ms={ms} />
+      <div className="mt-3 flex items-end justify-between gap-4 lg:mt-5">
+        <p className="text-vault-muted text-sm">Each line is somebody who was told yes</p>
+        <p className="text-vault-muted tabular text-right text-sm whitespace-nowrap">
+          <span className="text-vault-foreground font-medium">{lost ? waiting(loss.answers, ms) : 0}</span> waiting
+        </p>
       </div>
-      <div className="flex min-w-0 flex-col justify-center max-lg:order-1 max-lg:pb-6">
-        <Sea lost={lost} leads={leads} answers={running ? loss.answers : []} ms={ms} />
-        <div className="mt-3 flex items-end justify-between gap-4 lg:mt-5">
-          <p className="text-vault-muted text-sm">Each line is somebody who was told yes</p>
-          <p className="text-vault-muted tabular text-right text-sm whitespace-nowrap">
-            <span className="text-vault-foreground font-medium">{lost ? waiting(loss.answers, ms) : 0}</span> waiting
-          </p>
-        </div>
-        <div className="mt-2">
-          <Pulse answers={lost ? loss.answers : []} ms={ms} until={until} still={noticed ? `${loss.silence.toFixed(1)} s` : null} />
-        </div>
+      <div className="mt-2">
+        <Pulse answers={lost ? loss.answers : []} ms={ms} until={until} still={noticed ? `${loss.silence.toFixed(1)} s` : null} />
       </div>
-    </main>
+    </Bench>
   );
 }

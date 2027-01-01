@@ -1,9 +1,8 @@
 "use client";
 
-import { AlertCircle, Loader2, RotateCcw, ShieldCheck, Wallet } from "@/components/icons";
+import { AlertCircle, Loader2, RotateCcw, Wallet } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup } from "@/components/ui/radio-group";
@@ -20,7 +19,7 @@ import { GraphQLRequestError } from "@/lib/graphql";
 import { covers, formatMoney, parseMoney, type Money } from "@/lib/money";
 import { afterReward, atMost, isZero, plus, usableWith } from "@/lib/rewards";
 import { minorToDecimal } from "@/lib/ops/format";
-import { CheckoutReward } from "@/components/rewards/CheckoutReward";
+import { CheckoutReward, RewardPreview } from "@/components/rewards/CheckoutReward";
 import { DealOffer } from "@/components/deals/DealOffer";
 import type { DealShop } from "@/graphql/deals";
 import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
@@ -29,12 +28,12 @@ import { CodeBox } from "@/components/buyer/CodeBox";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import type { PaymentMethodPickerHandle } from "@/components/buyer/PaymentMethodPicker";
 import { lazily, PartMissing } from "@/components/app/lazily";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { AmountField, amountProblem } from "./AmountField";
 import { approve, changeCode, currencyOf, draftOrder, loadAttempt, loadLink, loadOrder, loadSale, openOrder, openSaleOrder, payAsGuest, payWithPrepaid, saleOrder, type CardChoice, type CodeChange } from "./checkoutData";
 import { afterPrepaid, attemptEnded, attemptSucceeded, checkoutReducer, offered, payable, prepaidPart, waysToPay } from "./checkoutState";
 import { SaleHeader, SalePaid } from "./Sale";
-import { CheckoutSkeleton, FundingOptionRow, isPaymentWindow, OrderSummary, Paid, Payee, PayHeader, StatusCard, STATUS_LABEL, SURFACE } from "./parts";
+import { CheckoutSkeleton, FundingOptionRow, isPaymentWindow, OrderSummary, Paid, Payee, PayPanel, Sides, StatusCard, STATUS_LABEL, TILE, TILE_ON } from "./parts";
 
 // Card entry and Stripe load only for a buyer who pays by card.
 const cardForm = () => import("@/components/buyer/PaymentMethodPicker");
@@ -411,37 +410,36 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
     if (document.activeElement === document.body) message?.focus({ preventScroll: true });
   }, [failure]);
 
+  const shop = ("order" in state ? state.order.merchantName : null) ?? payee;
   switch (state.kind) {
     case "loading":
       return <CheckoutSkeleton payee={sale ? <Payee name={sale.merchantName} order={saleOrder(sale, tip, saleCode)} /> : link && !orderId ? <Payee name={link.merchantName} order={draftOrder(link, null)} /> : undefined} />;
     case "signIn":
       return (
-        <div className="space-y-4">
-          <Card className={cn(SURFACE, "overflow-hidden py-0")} data-testid="order-preview">
-            <PayHeader name={state.order.merchantName ?? payee} order={state.order} offer={offer?.shop.program} />
-          </Card>
+        <Sides panel={<PayPanel testId="order-preview" name={shop} order={state.order} strip={offer?.shop.program && <RewardPreview name={shop} program={offer.shop.program} paying={state.order.amount} />} />}>
           <SignInCard
+            plain
             title="Sign in to pay"
             onSignedIn={() => {
               arrived.current = true;
               dispatch({ type: "reload" });
             }}
           />
-          <Button variant="ghost" size="lg" className="w-full" onClick={() => dispatch({ type: "reload" })}>
+          <Button variant="ghost" size="lg" className="mt-3 w-full" onClick={() => dispatch({ type: "reload" })}>
             Pay by card without signing in
           </Button>
-        </div>
+        </Sides>
       );
     case "notFound":
       return (
-        <StatusCard art="lost" title="Order not found">
+        <StatusCard art="receipt" title="Order not found">
           Check the link from the merchant, or ask them for a new one.
         </StatusCard>
       );
     case "loadFailed":
       return (
         <StatusCard
-          art="cracked"
+          art="receipt"
           title="Could not load this order"
           role="alert"
           action={
@@ -455,31 +453,26 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       );
     case "processing":
       return (
-        <Card aria-live="polite" className={SURFACE}>
-          <CardHeader className="items-center text-center">
-            <span className="coin-turn mx-auto mb-2 block">
-              <Coin name={state.order.merchantName ?? payee} className="size-20 text-3xl" />
+        <Sides panel={<PayPanel name={shop} order={state.order} />}>
+          <div aria-live="polite" className="flex flex-col items-center py-6 text-center @3xl:py-24">
+            <span className="coin-turn mb-6 block">
+              <ShopMark name={shop} className="size-22 text-4xl" />
             </span>
-            <CardTitle className="font-display text-2xl">
-              <h1>{state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}</h1>
-            </CardTitle>
-            <CardDescription>
+            <h2 className="font-display text-3xl text-balance">{state.attempt.status === "REQUIRES_ACTION" ? "Confirm with your bank" : "Processing your card"}</h2>
+            <p className="text-muted-foreground mt-2.5 max-w-xs text-pretty">
               {actionNote ??
                 (slow
                   ? "This is taking longer than usual. Your card will not be charged twice; you can leave this page and come back."
                   : "This usually takes a few seconds.")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <OrderSummary order={state.order} />
-          </CardContent>
-        </Card>
+            </p>
+          </div>
+        </Sides>
       );
     case "paid":
       if (sale) return <SalePaid sale={sale} guest={guest ? { email: email.trim() } : null} offer={offer} outcome={outcome} />;
       return (
         <Paid
-          name={state.order.merchantName ?? payee ?? "this shop"}
+          name={shop ?? "this shop"}
           order={state.order}
           payment={state.payment}
           attempt={state.attempt}
@@ -504,18 +497,54 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
       // Its row says what the balance would hold afterwards, also while another way is picked.
       const fromBalance = useIt ? usableWith("WALLET", offer?.usable ?? null, rest) : null;
       const balancePays = selected === "WALLET" ? due : fromBalance ? afterReward(rest, fromBalance) : rest;
+      const open = payable(state.order);
+      const program = offer?.shop.program;
       return (
-        <Card className={cn(SURFACE, "overflow-hidden pt-0", payable(state.order) && "pb-0")}>
-          <PayHeader
-            name={state.order.merchantName ?? payee}
-            order={state.order}
-            description={link?.description}
-            due={due}
-            prepaid={prepaid}
-            byCard={guest}
-            reward={reward}
-            offer={guest && payable(state.order) ? offer?.shop.program : null}
-          >
+        <Sides
+          panel={
+            <PayPanel
+              name={shop}
+              order={state.order}
+              description={link?.description}
+              due={due}
+              prepaid={prepaid}
+              byCard={guest}
+              reward={reward}
+              below={
+                open &&
+                !elsewhere &&
+                !state.order.invoiceId &&
+                !state.order.prepaidKind && (
+                  <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={(code) => setCode({ add: code })} onRemove={() => setCode({ remove: "discount" })} />
+                )
+              }
+              strip={
+                !open ? null : guest ? (
+                  program && <RewardPreview name={shop} program={program} paying={due} />
+                ) : (
+                  offer &&
+                  !problem &&
+                  !(covered && !isZero(offer.usable)) && (
+                    <CheckoutReward
+                      offer={offer}
+                      paying={prepaid ? plus(due, prepaid) : due}
+                      usable={usable}
+                      using={reward !== null}
+                      onUse={
+                        optional
+                          ? (use) => {
+                              // A different price is a different request. Paying twice is still impossible: the order takes one payment.
+                              if (orderId) clearAttemptKey(orderId);
+                              setUseIt(use);
+                            }
+                          : undefined
+                      }
+                      disabled={busy}
+                    />
+                  )
+                )
+              }
+            >
             {sale ? (
               <SaleHeader
                 sale={sale}
@@ -544,147 +573,127 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 }}
               />
             ) : null}
-          </PayHeader>
-          <CardContent className="space-y-6">
-            {payable(state.order) && !elsewhere && !state.order.invoiceId && !state.order.prepaidKind && (
-              <CodeBox discount={state.order.discount ?? null} disabled={busy || coding || Boolean(problem)} onApply={(code) => setCode({ add: code })} onRemove={() => setCode({ remove: "discount" })} />
-            )}
-            {payable(state.order) && elsewhere ? (
-              <div role="status" className="grid justify-items-center gap-3 py-4 text-center">
-                <Loader2 className="size-7 animate-spin" aria-hidden />
-                <h2 className="font-display text-2xl">Finish in the jwallet window</h2>
-                <p className="text-muted-foreground max-w-xs text-sm text-pretty">
-                  This page moves on by itself once you have paid.{" "}
-                  <a href={`/checkout/${orderId}?window=1`} target="_blank" className="text-foreground underline underline-offset-4">
-                    Open the window again
-                  </a>
-                </p>
-                <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => setElsewhere(false)}>
-                  Pay by card here instead
-                </Button>
-              </div>
-            ) : payable(state.order) ? (
-              <form
-                id="checkout-form"
-                className="space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  once(pay);
-                }}
-              >
-                {credit && ahead && !problem && (
-                  <PaidAhead
-                    credit={credit}
-                    covers={ahead}
-                    using={useCredit}
-                    disabled={busy || coding}
-                    onRemove={guest ? () => void setCode({ remove: "giftCards" }) : undefined}
-                    onUse={(use) => {
-                      // As with a reward: another price is another request.
-                      if (orderId) clearAttemptKey(orderId);
-                      setUseCredit(use);
-                      reprice(state.order.amount, use);
-                    }}
+            </PayPanel>
+          }
+        >
+          {open && elsewhere ? (
+            <div role="status" className="grid justify-items-center gap-3 py-6 text-center">
+              <Loader2 className="size-7 animate-spin" aria-hidden />
+              <h2 className="font-display text-2xl">Finish in the jwallet window</h2>
+              <p className="text-muted-foreground max-w-xs text-pretty">
+                This page moves on by itself once you have paid.{" "}
+                <a href={`/checkout/${orderId}?window=1`} target="_blank" className="text-foreground underline underline-offset-4">
+                  Open the window again
+                </a>
+              </p>
+              <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => setElsewhere(false)}>
+                Pay by card here instead
+              </Button>
+            </div>
+          ) : open ? (
+            <form
+              id="checkout-form"
+              className="space-y-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                once(pay);
+              }}
+            >
+              {covered ? null : guest ? (
+                <div role="group" aria-labelledby="ways">
+                  <h2 id="ways" className={HEADING}>
+                    {around ? "Pay by card" : "How would you like to pay?"}
+                  </h2>
+                  {!around && (
+                    <div className="mt-5 grid grid-cols-2 gap-3 big-text:grid-cols-1">
+                      <span aria-current className={cn(TILE, TILE_ON)}>
+                        <span className="font-semibold">Card</span>
+                        <span className="text-muted-foreground text-sm">No account needed</span>
+                      </span>
+                      <button type="button" disabled={busy} className={cn(TILE, "hover:bg-muted focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]")} onClick={() => dispatch({ type: "signIn" })}>
+                        <span className="font-semibold">jwallet balance</span>
+                        <span className="text-sm underline underline-offset-4">Sign in</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <fieldset disabled={busy} className="@container min-w-0">
+                  <legend className={cn(HEADING, "mb-5")}>How would you like to pay?</legend>
+                  <RadioGroup
+                    value={state.selected ?? ""}
+                    onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
+                    className="grid grid-cols-2 gap-3 *:last:odd:col-span-2 big-text:grid-cols-1"
+                  >
+                    {offered(state.options).map((option) => (
+                      <FundingOptionRow key={option.kind} option={option} amount={balancePays} checked={state.selected === option.kind} />
+                    ))}
+                  </RadioGroup>
+                </fieldset>
+              )}
+              {credit && ahead && !problem && (
+                <PaidAhead
+                  credit={credit}
+                  covers={ahead}
+                  using={useCredit}
+                  disabled={busy || coding}
+                  onRemove={guest ? () => void setCode({ remove: "giftCards" }) : undefined}
+                  onUse={(use) => {
+                    // As with a reward: another price is another request.
+                    if (orderId) clearAttemptKey(orderId);
+                    setUseCredit(use);
+                    reprice(state.order.amount, use);
+                  }}
+                />
+              )}
+              {!covered && (state.selected === "CARD" || state.selected === "SPLIT") && (
+                <PaymentMethodPicker ref={card} disabled={busy} guest={guest} prefer={cardPrefs.prefer} hide={cardPrefs.hide} onReady={setCardReady} />
+              )}
+              {guest && (
+                <div className="space-y-2">
+                  <Label htmlFor="receipt-email">Email for your receipt (optional)</Label>
+                  <Input
+                    id="receipt-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={email}
+                    disabled={busy}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="you@example.com"
+                    className="h-12"
                   />
-                )}
-                {covered ? null : guest ? (
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">Pay by card</h2>
-                    {!around && (
-                      <Button type="button" variant="link" className="h-auto p-0" disabled={busy} onClick={() => dispatch({ type: "signIn" })}>
-                        Sign in instead
+                </div>
+              )}
+              {state.kind === "ready" && state.error && (
+                <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
+                  <AlertCircle />
+                  <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
+                  <AlertDescription>
+                    {state.error.message}
+                    {state.error.code === "SIGN_IN_TO_PAY" && guest && (
+                      <Button type="button" className="mt-3" onClick={() => dispatch({ type: "signIn" })}>
+                        Sign in to pay
                       </Button>
                     )}
-                  </div>
-                ) : (
-                  <fieldset disabled={busy} className="space-y-3">
-                    <legend className="text-muted-foreground mb-3 text-xs font-semibold tracking-[0.12em] uppercase">Pay with</legend>
-                    <RadioGroup
-                      value={state.selected ?? ""}
-                      onValueChange={(value) => dispatch({ type: "select", kind: value as FundingOption["kind"] })}
-                      className="gap-3"
-                    >
-                      {offered(state.options).map((option) => (
-                        <FundingOptionRow key={option.kind} option={option} amount={balancePays} checked={state.selected === option.kind} />
-                      ))}
-                    </RadioGroup>
-                  </fieldset>
-                )}
-                {offer && !guest && !problem && !(covered && !isZero(offer.usable)) && (
-                  <CheckoutReward
-                    offer={offer}
-                    paying={prepaid ? plus(due, prepaid) : due}
-                    usable={usable}
-                    using={reward !== null}
-                    onUse={
-                      optional
-                        ? (use) => {
-                            // A different price is a different request. Paying twice is still impossible: the order takes one payment.
-                            if (orderId) clearAttemptKey(orderId);
-                            setUseIt(use);
-                          }
-                        : undefined
-                    }
-                    disabled={busy}
-                  />
-                )}
-                {!covered && (state.selected === "CARD" || state.selected === "SPLIT") && (
-                  <PaymentMethodPicker ref={card} disabled={busy} guest={guest} prefer={cardPrefs.prefer} hide={cardPrefs.hide} onReady={setCardReady} />
-                )}
-                {guest && (
-                  <div className="space-y-2">
-                    <Label htmlFor="receipt-email">Email for your receipt (optional)</Label>
-                    <Input
-                      id="receipt-email"
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      value={email}
-                      disabled={busy}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="you@example.com"
-                      className="h-11"
-                    />
-                  </div>
-                )}
-                {state.kind === "ready" && state.error && (
-                  <Alert variant="destructive" id="checkout-error" tabIndex={-1} className="outline-none">
-                    <AlertCircle />
-                    <AlertTitle>{state.error.code === "RETRY" ? "We could not confirm the payment" : "Payment not completed"}</AlertTitle>
-                    <AlertDescription>
-                      {state.error.message}
-                      {state.error.code === "SIGN_IN_TO_PAY" && guest && (
-                        <Button type="button" className="mt-3" onClick={() => dispatch({ type: "signIn" })}>
-                          Sign in to pay
-                        </Button>
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </form>
-            ) : (
-              <>
-                <OrderSummary order={state.order} />
-                <Alert>
-                  <AlertCircle />
-                  <AlertTitle>This order cannot be paid here</AlertTitle>
-                  <AlertDescription>It is {STATUS_LABEL[state.order.status].toLowerCase()}.</AlertDescription>
+                  </AlertDescription>
                 </Alert>
-              </>
-            )}
-            {payable(state.order) && !guest && !around && !small && !problem && !covered && !isZero(due) && (useCredit || !ahead) && (
-              <DealOffer
-                shop={dealShop(state.order.id, link, sale)}
-                name={state.order.merchantName ?? payee ?? "this shop"}
-                short={ahead && credit ? afterReward(state.order.amount, credit) : state.order.amount}
-                disabled={busy || coding}
-              />
-            )}
-          </CardContent>
-          {payable(state.order) && !elsewhere && (
-            <CardFooter className="bg-card sticky bottom-0 z-10 flex-col gap-2 rounded-b-3xl pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:static sm:pb-6">
-              <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
-                {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
+              )}
+            </form>
+          ) : (
+            <div className="space-y-6">
+              <OrderSummary order={state.order} />
+              <Alert>
+                <AlertCircle />
+                <AlertTitle>This order cannot be paid here</AlertTitle>
+                <AlertDescription>It is {STATUS_LABEL[state.order.status].toLowerCase()}.</AlertDescription>
+              </Alert>
+            </div>
+          )}
+          {open && !elsewhere && (
+            <div className="pay-bar bg-background sticky bottom-0 z-10 -mx-4 flex flex-col gap-2.5 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:px-0 sm:pb-0">
+              <Button form="checkout-form" type="submit" size="xl" className="cursor-card w-full" disabled={busy || !canPay} aria-busy={busy}>
+                {busy && <Loader2 className="animate-spin" />}
                 {state.kind === "paying" ? "Paying…" : problem ? "Pay" : covered ? (guest ? "Pay with your gift card" : "Pay with what you paid ahead") : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
               </Button>
               {around && (
@@ -693,13 +702,25 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                 </Button>
               )}
               {link?.remaining != null && !orderId && (
-                <p className="text-center text-sm font-medium">{link.remaining === 1 ? "Only one left" : `${link.remaining} left`}</p>
+                <p className="text-center font-medium">{link.remaining === 1 ? "Only one left" : `${link.remaining} left`}</p>
               )}
-              <p className="text-muted-foreground text-center text-xs">Sandbox payment. No real money moves.</p>
-            </CardFooter>
+              <p className="text-muted-foreground text-center text-sm">Sandbox payment. No real money moves.</p>
+            </div>
           )}
-        </Card>
+          {open && !guest && !around && !small && !problem && !covered && !isZero(due) && (useCredit || !ahead) && (
+            <div className="mt-7">
+              <DealOffer
+                shop={dealShop(state.order.id, link, sale)}
+                name={shop ?? "this shop"}
+                short={ahead && credit ? afterReward(state.order.amount, credit) : state.order.amount}
+                disabled={busy || coding}
+              />
+            </div>
+          )}
+        </Sides>
       );
     }
   }
 }
+
+const HEADING = "font-display text-[1.7rem] leading-[1.02]";

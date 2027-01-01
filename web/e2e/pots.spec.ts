@@ -45,7 +45,7 @@ test("a buyer sets money aside, takes some back and closes the pot", async ({ pa
   await page.goto("/wallet?view=activity");
   await expect(page.getByText("New bike").first()).toBeVisible();
   await page.goto("/wallet?view=pots");
-  await page.getByTestId("pots").getByRole("button").click();
+  await page.getByTestId("pots").getByRole("button", { name: "New bike" }).click();
   await page.getByRole("button", { name: "More for New bike" }).click();
   await page.getByRole("menuitem", { name: "Close this pot" }).click();
   await dialog.getByRole("button", { name: "Close pot" }).click();

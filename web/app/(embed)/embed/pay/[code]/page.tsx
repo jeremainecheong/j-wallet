@@ -18,7 +18,7 @@ async function BuyFromLink({ params }: { params: Params }) {
   const link = await paymentLink((await params).code);
   if (!link) {
     return (
-      <StatusCard art="lost" title="Nothing for sale here">
+      <StatusCard art="bag" title="Nothing for sale here">
         Ask the shop for another way to pay.
       </StatusCard>
     );

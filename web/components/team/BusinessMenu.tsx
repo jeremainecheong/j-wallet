@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition } from "react";
 import { signOut } from "@/app/(account)/actions";
 import { openBusiness } from "@/app/(merchant)/dashboard/teamActions";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { BookOpen, Check, ChevronUpIcon, LogOut, Mail, Plus, Settings } from "@/components/icons";
 import {
   DropdownMenu,
@@ -33,12 +33,12 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
             : "hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors outline-none focus-visible:ring-[3px]"
         }
       >
-        <Coin name={organisation.name} className={compact ? "size-8 text-sm" : "size-9 text-[0.95rem]"} />
+        <ShopMark name={organisation.name} className={compact ? "size-8 text-sm" : "size-9 text-[0.95rem]"} />
         {!compact && (
           <>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{organisation.name}</span>
-              <span className="text-sidebar-foreground/60 block truncate text-xs">{user.name || user.email}</span>
+              <span className="text-muted-foreground block truncate text-xs">{user.name || user.email}</span>
             </span>
             <ChevronUpIcon className="text-sidebar-foreground/60 size-4 shrink-0" aria-hidden />
             <span className="sr-only">Business and account menu</span>
@@ -49,7 +49,7 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
         <DropdownMenuLabel className="text-muted-foreground truncate text-xs font-normal">{user.email}</DropdownMenuLabel>
         {organisations.map((o) => (
           <DropdownMenuItem key={o.id} className="gap-3 rounded-lg py-2" onSelect={() => o.test_merchant && o.id !== organisation.id && open(o.test_merchant)}>
-            <Coin name={o.name} className="size-7 text-xs" />
+            <ShopMark name={o.name} className="size-7 text-xs" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{o.name}</span>
               <span className="text-muted-foreground block text-xs">{roleLabel(o.role)}</span>

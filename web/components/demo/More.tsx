@@ -17,50 +17,50 @@ const PAGES = [
   { href: "/demo/cells", title: "The three cells", text: "Break a third of jwallet. The rest does not notice.", drawing: <Honeycomb /> },
 ];
 
+const TITLE = "font-display text-[1.9rem] leading-[1.02] md:text-[2.5rem]";
+
 // Everything there is, for those who would rather look around by themselves.
 export function More({ title }: { title: string }) {
   return (
-    <section aria-labelledby="more" className="border-t border-white/12 pt-14 md:pt-20">
-      <h2 id="more" className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">
-        {title}
-      </h2>
-      <div className="mt-8 grid gap-x-16 gap-y-12 lg:grid-cols-2">
-        <div>
-          <h3 className="text-vault-muted pb-3">Be somebody in the app</h3>
-          <ul className="border-t border-white/12">
-            <People />
-            <li className="border-b border-white/12">
-              <FollowSale />
+    <>
+      <section aria-labelledby="people">
+        <h2 id="people" className={TITLE}>
+          {title}
+        </h2>
+        <div className="mt-6 md:mt-8">
+          <People />
+        </div>
+      </section>
+      <section aria-labelledby="made" className="mt-16 md:mt-24">
+        <h2 id="made" className={TITLE}>
+          See how it is made
+        </h2>
+        <ul className="mt-6 grid gap-x-16 md:mt-8 lg:grid-cols-2">
+          <li className="border-t">
+            <FollowSale />
+          </li>
+          {PAGES.map(({ href, title: name, text, drawing }) => (
+            <li key={href} className="border-t">
+              <Link href={href} className={Row.box}>
+                <Drawing className={Row.picture}>{drawing}</Drawing>
+                <Row.Words title={name} text={text} />
+                <ArrowRight className={Row.arrow} />
+              </Link>
             </li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="text-vault-muted pb-3">See how it is made</h3>
-          <ul className="border-t border-white/12">
-            {PAGES.map(({ href, title: name, text, drawing }) => (
-              <li key={href} className="border-b border-white/12">
-                <Link href={href} className={Row.box}>
-                  <Drawing className={Row.picture}>{drawing}</Drawing>
-                  <Row.Words title={name} text={text} />
-                  <ArrowRight className={Row.arrow} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <p className="text-vault-muted mt-8">
-        Building something? Buy on{" "}
-        <Link href="/demo/website" className="text-vault-foreground underline underline-offset-4">
-          a shop’s own website
-        </Link>
-        , or read{" "}
-        <Link href="/docs" className="text-vault-foreground underline underline-offset-4">
-          the docs
-        </Link>
-        .
-      </p>
-    </section>
+          ))}
+        </ul>
+        <p className="text-muted-foreground mt-8 border-t pt-6">
+          Building something? Buy on{" "}
+          <Link href="/demo/website" className="text-foreground underline underline-offset-4">
+            a shop’s own website
+          </Link>
+          , or read{" "}
+          <Link href="/docs" className="text-foreground underline underline-offset-4">
+            the docs
+          </Link>
+          .
+        </p>
+      </section>
+    </>
   );
 }
-

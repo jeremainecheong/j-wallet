@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Records } from "@/components/merchant/Records";
+import { Headline, Tally } from "@/components/merchant/Stage";
 import { ProtectionForm } from "@/components/protection/ProtectionForm";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -18,7 +20,7 @@ export default function ProtectionPage() {
   return (
     <>
       <PageHeader title="Protection" description="We check every payment to you for stolen cards and taken-over accounts before it goes through." />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
       </Suspense>
     </>
@@ -39,30 +41,30 @@ async function Content() {
 
 function Results({ seen }: { seen: Protection }) {
   return (
-    <section aria-label="Stopped for you" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-      <h2 className="text-vault-muted text-sm">Stopped for you in 30 days</h2>
-      <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]">
-        {seen.stopped.toLocaleString("en-US")} {seen.stopped === 1 ? "payment" : "payments"}
-      </p>
-      <p className="text-vault-muted mt-3 text-sm">{protectionLine(seen, restMoney(seen.stopped_amount, seen.currency))}</p>
-      {seen.checking > 0 && (
-        <p className="mt-5 border-t border-white/10 pt-5 text-sm text-pretty">
-          <strong className="font-semibold">{restMoney(seen.checking_amount, seen.currency)} is being checked.</strong>{" "}
-          <span className="text-vault-muted">
-            {seen.checking === 1 ? "The payment went" : `These ${seen.checking} payments went`} through, and the money is kept back until one of our people
-            has looked. You need to do nothing, but wait with sending anything expensive.
-          </span>
+    <Tally aria-label="Stopped for you">
+      <Headline
+        label="Stopped for you in 30 days"
+        value={`${seen.stopped.toLocaleString("en-US")} ${seen.stopped === 1 ? "payment" : "payments"}`}
+        note={protectionLine(seen, restMoney(seen.stopped_amount, seen.currency))}
+      />
+      {seen.checking > 0 ? (
+        <p className="rounded-[1.25rem] bg-[#f7e8ae] p-5 text-pretty text-[#161a17]">
+          <strong className="block font-semibold">{restMoney(seen.checking_amount, seen.currency)} is being checked.</strong>
+          {seen.checking === 1 ? "The payment went" : `These ${seen.checking} payments went`} through, and the money is kept back until one of our people has
+          looked. You need to do nothing, but wait with sending anything expensive.
         </p>
+      ) : (
+        <ArtIcon name="shield" className="size-32 max-md:hidden md:justify-self-end" />
       )}
-    </section>
+    </Tally>
   );
 }
 
 function Settings({ seen, manage }: { seen: Protection; manage: boolean }) {
   const level = LEVELS.find(({ value }) => value === seen.strictness) ?? LEVELS[1];
   return (
-    <section className="surface rise-in p-6 md:p-8" style={{ "--i": 1 } as React.CSSProperties}>
-      <h2 className="text-lg font-semibold tracking-tight">How careful should we be?</h2>
+    <section className="rise-in max-w-2xl" style={{ "--i": 1 } as React.CSSProperties}>
+      <h2 className="font-display text-2xl">How careful should we be?</h2>
       {manage ? (
         <ProtectionForm strictness={seen.strictness} guestLimit={seen.guest_limit} currency={seen.currency} />
       ) : (
@@ -79,8 +81,8 @@ function Payments({ seen }: { seen: Protection }) {
   if (seen.payments.length === 0) return null;
   return (
     <section className="rise-in" style={{ "--i": 2 } as React.CSSProperties}>
-      <h2 className="mb-3 text-lg font-semibold tracking-tight">Stopped or looked at</h2>
-      <div className="surface overflow-hidden">
+      <h2 className="font-display mb-3 text-2xl">Stopped or looked at</h2>
+      <div>
         <Records
           what="Why"
           whenLabel="When"

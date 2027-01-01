@@ -30,12 +30,12 @@ export function AmountField({
 }) {
   const problem = amountProblem(link, value);
   return (
-    <div className="space-y-2">
-      <label htmlFor="link-amount" className="text-xs font-semibold tracking-[0.12em] text-white/70 uppercase">
+    <div>
+      <label htmlFor="link-amount" className="text-vault-muted">
         You choose the amount
       </label>
-      <div className="flex items-baseline gap-1 border-b border-white/30 pb-1 text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em] focus-within:border-white">
-        <span aria-hidden className={cn(!value && "text-white/50")}>
+      <div className="flex items-baseline gap-1 mt-1 border-b-2 border-current/25 pb-1.5 text-[3.75rem] big-text:text-[13vw] leading-none font-figure focus-within:border-current @3xl:text-[5.25rem]">
+        <span aria-hidden className={cn(!value && "opacity-45")}>
           {link.minimum && symbolOf(link.minimum)}
         </span>
         <input
@@ -50,10 +50,10 @@ export function AmountField({
           aria-describedby="link-amount-hint"
           aria-invalid={Boolean(value && problem) || undefined}
           onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ""))}
-          className="tabular w-full min-w-0 bg-transparent outline-none placeholder:text-white/40"
+          className="tabular w-full min-w-0 bg-transparent outline-none placeholder:text-current placeholder:opacity-35"
         />
       </div>
-      <p id="link-amount-hint" role="status" className="min-h-5 text-sm text-white/75">
+      <p id="link-amount-hint" role="status" className="text-vault-muted mt-2 min-h-6">
         {problem ?? (link.minimum && `${formatMoney(link.minimum)} or more`)}
       </p>
     </div>

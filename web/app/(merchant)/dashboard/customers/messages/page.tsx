@@ -5,6 +5,7 @@ import { ArtIcon } from "@/components/art-icons";
 import { AutomaticMessages } from "@/components/customers/AutomaticMessages";
 import { ChevronLeft, Send } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Can } from "@/components/team/Can";
@@ -41,7 +42,7 @@ export default function MessagesPage() {
         }
       />
       <SwitchedOff feature="customer_messages" />
-      <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[34rem] rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[34rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Messages()}</WithMerchant>
       </Suspense>
     </>
@@ -56,20 +57,20 @@ async function Messages() {
       <Followed report={report} sent={sent} />
       <AutomaticMessages campaigns={report.campaigns} lapsedDays={report.lapsed_days} canManage={can(team, "account.manage")} />
       <section aria-labelledby="sent" className="rise-in space-y-4" style={{ "--i": 2 } as React.CSSProperties}>
-        <h2 id="sent" className="font-display text-xl">
+        <h2 id="sent" className="font-display text-2xl">
           Sent
         </h2>
         {sent.length > 0 ? (
-          <ul className="surface divide-y overflow-hidden">
+          <ul className="divide-y border-y">
             {sent.map((campaign) => (
               <Sent key={campaign.id} campaign={campaign} />
             ))}
           </ul>
         ) : (
-          <div className="surface flex flex-col items-center px-6 py-12 text-center">
-            <ArtIcon name="mail" className="mb-3 size-28" />
-            <p className="font-medium">Nothing sent yet</p>
-            <p className="text-muted-foreground mt-1 max-w-sm text-sm text-pretty">Each message shows up here with how many people came in after it, and what they spent.</p>
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <ArtIcon name="envelope" className="mb-4 size-32" />
+            <p className="font-display text-2xl">Nothing sent yet</p>
+            <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Each message shows up here with how many people came in after it, and what they spent.</p>
           </div>
         )}
       </section>
@@ -83,39 +84,32 @@ function Followed({ report, sent }: { report: CampaignReport; sent: Campaign[] }
   const currency = sent[0]?.sales.currency ?? "USD";
   const sales = { amount_minor: sent.reduce((sum, campaign) => sum + campaign.sales.amount_minor, 0), currency };
   return (
-    <section aria-label="What followed" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]" data-testid="messages-panel">
+    <Stage aria-label="What followed" data-testid="messages-panel">
       <div className="p-6 md:p-8">
-        <h2 className="text-vault-muted text-sm">Sales within {FOLLOW_DAYS} days of a message</h2>
-        <p className="tabular mt-2 big-text:text-[12vw] text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{shortMoney(sales)}</p>
-        <p className="text-vault-muted mt-3 max-w-xl text-sm text-pretty">
-          {sent.length === 0
-            ? "Send your first message and this shows what came after it."
-            : `Less refunds, from your latest ${plural(sent.length, "message")}. Some of these customers would have come in anyway.`}
-        </p>
+        <Headline
+          label={`Sales within ${FOLLOW_DAYS} days of a message`}
+          value={shortMoney(sales)}
+          note={
+            sent.length === 0
+              ? "Send your first message and this shows what came after it."
+              : `Less refunds, from your latest ${plural(sent.length, "message")}. Some of these customers would have come in anyway.`
+          }
+        />
       </div>
-      <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-3 sm:divide-x [&>*]:border-white/12">
+      <Figures>
         <Figure label="Delivered to" value={plural(total("sent"), "inbox", "inboxes")} />
         <Figure label="Came in after" value={plural(total("came_back"), "time")} />
         <Figure label="Can hear from you today" value={plural(sumGroups(report.groups, "reachable"), "customer")} />
-      </dl>
-    </section>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="px-6 py-5 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 md:px-8">
-      <dt className="text-vault-muted text-sm">{label}</dt>
-      <dd className="tabular text-xl font-semibold tracking-tight max-sm:text-right sm:mt-1">{value}</dd>
-    </div>
+      </Figures>
+    </Stage>
   );
 }
 
 function Sent({ campaign }: { campaign: Campaign }) {
   return (
-    <li className="px-5 py-4 md:flex md:items-center md:gap-6 md:px-6">
+    <li className="py-4 md:flex md:items-center md:gap-6">
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-words">{campaign.title}</p>
+        <p className="font-semibold break-words">{campaign.title}</p>
         <p className="text-muted-foreground mt-0.5 text-sm">
           {campaign.customer_id ? (
             <Link href={`/dashboard/customers/${campaign.customer_id}`} className="underline underline-offset-4">

@@ -58,11 +58,11 @@
     .ready iframe { opacity: 1; }
     button { position: absolute; z-index: 1; top: 1rem; right: 1rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
       border: 0; border-radius: 50%; background: none; cursor: pointer; }
-    button i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgb(60 60 60 / .75); color: #fff; }
-    button:hover i { background: rgb(40 40 40 / .95); }
-    button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; box-shadow: inset 0 0 0 2px #0a0a0a; }
+    button i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgb(22 26 23 / .7); color: #fff; }
+    button:hover i { background: rgb(22 26 23 / .95); }
+    button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; box-shadow: inset 0 0 0 2px #455d49; }
     .wait { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 2rem; text-align: center;
-      font: 500 1rem/1.5 system-ui, sans-serif; color: #0a0a0a; }
+      font: 500 1rem/1.5 system-ui, sans-serif; color: #161a17; }
     .ready .wait { display: none; }
     .wait::before { content: ""; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2.5px solid rgb(120 120 120 / .3); border-top-color: currentColor;
       animation: turn .8s linear infinite; }
@@ -74,7 +74,7 @@
     @media (max-width: 40rem) {
       dialog { width: 100vw; height: min(var(--content, 34rem), 100dvh - 1.5rem); margin: auto 0 0; border-radius: 1.75rem 1.75rem 0 0; }
     }
-    @media (prefers-color-scheme: dark) { dialog { background: #171717; } .wait { color: #fafafa; } }
+    @media (prefers-color-scheme: dark) { dialog { background: #171b18; } .wait { color: #ffffff; } }
     @media (prefers-reduced-motion: reduce) { dialog, dialog[open], dialog[open]::backdrop, iframe { animation: none; transition: none; } }
     @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
     @keyframes fade { from { opacity: 0; } }
@@ -188,9 +188,9 @@
   };
 
   const BUTTON_CSS = `
-    :host { display: inline-block; max-width: 100%; font-family: inherit; --bg: #0a0a0a; --ink: #fff; --edge: transparent; }
+    :host { display: inline-block; max-width: 100%; font-family: inherit; --bg: #455d49; --ink: #fff; --edge: transparent; }
     :host([hidden]) { display: none; }
-    :host([look="light"]) { --bg: #fff; --ink: #0a0a0a; --edge: rgb(10 10 10 / .16); }
+    :host([look="light"]) { --bg: #fff; --ink: #455d49; --edge: rgb(22 26 23 / .16); }
     :host([look="outline"]) { --bg: transparent; --ink: currentColor; --edge: currentColor; }
     :host([layout="card"]) { display: block; width: 100%; }
     button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: .6em; max-width: 100%; min-height: 3em; padding: .6em 1.5em;

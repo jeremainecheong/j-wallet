@@ -19,7 +19,7 @@ export function SampleTabs({ panes, label }: { panes: Pane[]; label: string }) {
             <Tabs.Trigger
               key={pane.id}
               value={pane.id}
-              className="rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white/60 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 data-[state=active]:bg-white/12 data-[state=active]:text-white"
+              className="rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white/70 transition-colors outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 data-[state=active]:bg-white/15 data-[state=active]:text-white"
             >
               {pane.name}
             </Tabs.Trigger>

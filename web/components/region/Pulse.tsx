@@ -9,7 +9,7 @@ export function Pulse({ answers, ms, until, still }: { answers: Answer[]; ms: nu
     <div className="relative">
       <svg viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden className="h-10 w-full lg:h-14">
         <path d="M0 59.5H1000" stroke="white" strokeOpacity="0.2" vectorEffect="non-scaling-stroke" />
-        <path d={lines.map(([, confirmed]) => `M${x(confirmed).toFixed(1)} 6V60`).join("")} stroke="white" strokeOpacity="0.55" strokeWidth="1" vectorEffect="non-scaling-stroke" fill="none" />
+        <path d={lines.map(([, confirmed]) => `M${x(confirmed).toFixed(1)} 6V60`).join("")} stroke="var(--gold)" strokeOpacity="0.85" strokeWidth="1" vectorEffect="non-scaling-stroke" fill="none" />
       </svg>
       <div className="text-vault-muted relative mt-1.5 h-5 text-xs lg:text-sm">
         {ms >= 0 && (

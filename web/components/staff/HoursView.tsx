@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, Download, RotateCcw } from "@/components/icons";
+import { FILTER } from "@/components/merchant/filter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,11 +61,11 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
     return () => gone.abort();
   }, [ready, query, asked]);
 
-  if (!ready) return <Skeleton className="h-[30rem] rounded-3xl" />;
+  if (!ready) return <Skeleton className="h-[30rem] rounded-[1.75rem]" />;
   const hours = found?.query === query ? found.hours : null;
   const again = () => setAsked(asked + 1);
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
           <Button variant="outline" size="icon" className="size-11" aria-label={`The ${span} before`} onClick={() => setAgo(ago + 1)}>
@@ -77,7 +78,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
             <ChevronRight />
           </Button>
         </div>
-        <div role="group" aria-label="How long" className="bg-muted inline-flex h-11 rounded-xl p-1">
+        <div role="group" aria-label="How long" className="inline-flex h-11 items-center gap-1">
           {SPANS.map(({ value, label }) => (
             <button
               key={value}
@@ -87,7 +88,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
                 setSpan(value);
                 setAgo(0);
               }}
-              className="aria-pressed:bg-background focus-visible:ring-ring/60 rounded-lg px-4 text-sm font-medium outline-none focus-visible:ring-[3px] aria-pressed:shadow-sm"
+              className={FILTER}
             >
               {label}
             </button>
@@ -134,7 +135,7 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
           {(rules.clock || hours.shifts.length > 0) && <Shifts shifts={hours.shifts} staff={staff} locations={locations} manage={manage} onChange={again} />}
         </>
       ) : (
-        !problem && <Skeleton className="h-[30rem] rounded-3xl" />
+        !problem && <Skeleton className="h-[30rem] rounded-[1.75rem]" />
       )}
     </div>
   );
@@ -143,25 +144,25 @@ export function HoursView({ staff, locations, rules, manage }: Props) {
 function People({ people, rules }: { people: PersonReport[]; rules: StaffRules }) {
   if (people.length === 0) {
     return (
-      <section className="surface px-6 py-12 text-center">
-        <h3 className="font-display text-xl">Nobody worked or sold in these days</h3>
-        <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-sm text-pretty">Hours appear when someone clocks in, and sales when one is paid at a till.</p>
+      <section className="border-t px-6 py-14 text-center">
+        <h3 className="font-display text-2xl">Nobody worked or sold in these days</h3>
+        <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-pretty">Hours appear when someone clocks in, and sales when one is paid at a till.</p>
       </section>
     );
   }
   const sum = (key: "tips_due" | "seconds") => people.reduce((total, person) => total + person[key], 0);
   const currency = people[0].currency;
   return (
-    <section className="surface overflow-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 p-6 pb-4">
-        <h3 className="font-display text-xl">People</h3>
+    <section>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 pb-4">
+        <h3 className="font-display text-2xl">People</h3>
         <p className="tabular text-muted-foreground text-sm">
           {duration(sum("seconds"))} worked, {restMoney(sum("tips_due"), currency)} in tips
         </p>
       </div>
-      <ul className="divide-y border-t">
+      <ul className="divide-y border-y">
         {people.map((person, i) => (
-          <li key={i} className="grid gap-x-6 gap-y-3 px-6 py-4 md:grid-cols-[minmax(0,1fr)_24rem] md:items-center">
+          <li key={i} className="grid gap-x-6 gap-y-3 py-4 md:grid-cols-[minmax(0,1fr)_24rem] md:items-center">
             <p className="flex min-w-0 flex-wrap items-center gap-2 font-medium break-words">
               {person.name ?? "Someone who left"}
               {person.working && <Badge variant="outline">At work</Badge>}
@@ -174,7 +175,7 @@ function People({ people, rules }: { people: PersonReport[]; rules: StaffRules }
           </li>
         ))}
       </ul>
-      {!rules.clock && <p className="text-muted-foreground border-t px-6 py-4 text-sm">Turn on clocking in on the Till staff page to keep hours too.</p>}
+      {!rules.clock && <p className="text-muted-foreground pt-4 text-sm">Turn on clocking in on the Till staff page to keep hours too.</p>}
     </section>
   );
 }
@@ -198,17 +199,17 @@ function Shifts({ shifts, staff, locations, manage, onChange }: ShiftsProps) {
   const [now] = useState(() => Date.now() / 1000);
   const place = (shift: Shift) => locations.find(({ id }) => id === shift.location)?.name;
   return (
-    <section className="surface overflow-hidden">
-      <div className="flex items-center justify-between gap-4 p-6 pb-4">
-        <h3 className="font-display text-xl">Shifts</h3>
+    <section>
+      <div className="flex items-center justify-between gap-4 pb-4">
+        <h3 className="font-display text-2xl">Shifts</h3>
         {manage && staff.length > 0 && <ShiftDialog staff={staff} locations={locations} onChange={onChange} />}
       </div>
       {shifts.length === 0 ? (
-        <p className="text-muted-foreground border-t px-6 py-5 text-sm">Nobody clocked in.</p>
+        <p className="text-muted-foreground border-t py-5">Nobody clocked in.</p>
       ) : (
-        <ul className="divide-y border-t">
+        <ul className="divide-y border-y">
           {shifts.map((shift) => (
-            <li key={shift.id} className="flex items-center gap-4 px-6 py-3">
+            <li key={shift.id} className="flex items-center gap-4 py-3.5">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="flex flex-wrap items-center gap-2 font-medium break-words">
                   {shift.name}

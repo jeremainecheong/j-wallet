@@ -26,8 +26,8 @@ export function ProtectionForm({ strictness, guestLimit, currency }: { strictnes
           <label
             key={value}
             className={cn(
-              "has-focus-visible:ring-ring/50 cursor-pointer rounded-2xl border p-4 has-focus-visible:ring-[3px]",
-              level === value ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+              "has-focus-visible:ring-ring/50 cursor-pointer rounded-[1.25rem] border p-5 transition-colors has-focus-visible:ring-[3px]",
+              level === value ? "border-primary bg-accent ring-primary ring-1 ring-inset" : "hover:bg-accent/40",
             )}
           >
             <input type="radio" name="strictness" value={value} checked={level === value} onChange={() => setLevel(value)} className="sr-only" />

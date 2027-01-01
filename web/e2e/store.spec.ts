@@ -45,11 +45,11 @@ test("a new shop opens its store, and someone without an account orders ahead an
     await buyer.getByRole("button", { name: "One Rye loaf more" }).click();
     await expectUsable(buyer);
     await buyer.getByRole("button", { name: /^Add/ }).click();
-    if (info.project.use.isMobile) await buyer.getByRole("button", { name: /2 items/ }).click();
+    await buyer.getByRole("button", { name: /2 items/ }).click();
     await buyer.getByRole("link", { name: "Choose a pickup time" }).filter({ visible: true }).click();
     await expect(buyer.getByRole("heading", { name: "When do you want it?" })).toBeVisible();
     await expectUsable(buyer);
-    await buyer.getByLabel("Name to call").fill("June");
+    await buyer.getByLabel("Name to call").filter({ visible: true }).fill("June");
     await buyer.getByRole("button", { name: /\$18\.00/ }).click();
     await payByCard(buyer, "$18.00");
     await buyer.getByRole("link", { name: "Follow your order" }).click();
@@ -89,7 +89,7 @@ test("the shop cannot make an order, so the customer gets their money back", asy
   await buyer.getByRole("button", { name: /^Rye loaf/ }).click();
   await buyer.getByRole("button", { name: /^Add/ }).click();
   await buyer.goto(`${address}/checkout`);
-  await buyer.getByLabel("Name to call").fill("Gus");
+  await buyer.getByLabel("Name to call").filter({ visible: true }).fill("Gus");
   await buyer.getByRole("button", { name: /\$9\.00/ }).click();
   await payByCard(buyer, "$9.00");
   await buyer.getByRole("link", { name: "Follow your order" }).click();
@@ -109,7 +109,7 @@ test("the shop cannot make an order, so the customer gets their money back", asy
     await page.getByRole("menuitem").first().click();
     await expect(page.getByRole("button", { name: "Take orders again" })).toBeVisible();
     await buyer.goto(address);
-    await expect(buyer.getByTestId("pickup-text")).toContainText("no new orders");
+    await expect(buyer.getByTestId("pickup-text").filter({ visible: true })).toContainText("no new orders");
     await expectUsable(buyer);
   });
   await buyer.context().close();

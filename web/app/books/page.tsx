@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
+import { Page } from "@/components/motion/Page";
+import { PAGE } from "@/components/site/page";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { ChevronDownIcon } from "@/components/icons";
@@ -22,50 +24,54 @@ export const metadata: Metadata = {
 
 export default function BooksPage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 pt-6 pb-20 md:pt-12 md:pb-28">
-        <Suspense fallback={<Waiting />}>
-          <Hero />
-        </Suspense>
-        <div className="mt-16 space-y-16 md:mt-24 md:space-y-24">
-          <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
-            <TryToCheat />
-          </Section>
-          <Section title="How it holds">
-            <dl className="grid gap-8 md:grid-cols-3">
-              {[
-                ["Written once", "Every movement of money becomes one entry at the end of the record. Entries are only ever added. A refund is a new entry, never a correction."],
-                ["Sealed together", "Each new entry changes one short seal that stands for all of them. Alter anything, however old, and the seal comes out different."],
-                ["Remembered by you", "Check a payment and your device keeps the seal. From then on we cannot show you another past, because you have the first one."],
-              ].map(([title, text]) => (
-                <div key={title}>
-                  <dt className="font-medium">{title}</dt>
-                  <dd className="text-muted-foreground mt-2 text-pretty">{text}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="text-muted-foreground max-w-prose text-pretty">
-              This does not make a change impossible. It means one cannot stay hidden from anybody who looked before. And it says nothing about what is written: a wrong entry is sealed as faithfully as a right one.
-            </p>
-          </Section>
-          <Section title="Your payment stays yours" lead="The proof you save shows your own side of the payment. Other lines of the same entry appear only as seals, and no name, email or shop is in it.">
-            <Button asChild size="lg">
-              <Link href="/wallet?view=activity">Check one of your payments</Link>
-            </Button>
-          </Section>
-          <Section folded title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
-            <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
-              <Commands />
+    <Page>
+      <div className="flex min-h-dvh flex-col">
+        <PublicHeader />
+        <main className="flex-1 pb-20 md:pb-28">
+          <div className={`${PAGE} pt-12 md:pt-20`}>
+            <Suspense fallback={<Waiting />}>
+              <Hero />
             </Suspense>
-          </Section>
-          <Suspense fallback={null}>
-            <Details />
-          </Suspense>
-        </div>
-      </main>
-      <PublicFooter />
-    </div>
+          </div>
+          <div className={`${PAGE} mt-14 space-y-16 md:mt-20 md:space-y-28`}>
+            <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
+              <TryToCheat />
+            </Section>
+            <Section title="How it holds">
+              <dl className="grid gap-8 md:grid-cols-3">
+                {[
+                  ["Written once", "Every movement of money becomes one entry at the end of the record. Entries are only ever added. A refund is a new entry, never a correction."],
+                  ["Sealed together", "Each new entry changes one short seal that stands for all of them. Alter anything, however old, and the seal comes out different."],
+                  ["Remembered by you", "Check a payment and your device keeps the seal. From then on we cannot show you another past, because you have the first one."],
+                ].map(([title, text]) => (
+                  <div key={title}>
+                    <dt className="font-medium">{title}</dt>
+                    <dd className="text-muted-foreground mt-2 text-pretty">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="text-muted-foreground max-w-prose text-pretty">
+                This does not make a change impossible. It means one cannot stay hidden from anybody who looked before. And it says nothing about what is written: a wrong entry is sealed as faithfully as a right one.
+              </p>
+            </Section>
+            <Section title="Your payment stays yours" lead="The proof you save shows your own side of the payment. Other lines of the same entry appear only as seals, and no name, email or shop is in it.">
+              <Button asChild size="lg">
+                <Link href="/wallet?view=activity">Check one of your payments</Link>
+              </Button>
+            </Section>
+            <Section folded title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
+              <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+                <Commands />
+              </Suspense>
+            </Section>
+            <Suspense fallback={null}>
+              <Details />
+            </Suspense>
+          </div>
+        </main>
+        <PublicFooter />
+      </div>
+    </Page>
   );
 }
 
@@ -75,23 +81,29 @@ async function Hero() {
   await connection();
   const books = await readBooks();
   return (
-    <section className="bg-vault ring-foil rise-in rounded-[2rem] px-6 py-10 md:px-12 md:py-16">
-      <h1 className="font-display text-[2.4rem] leading-[1.06] text-balance break-words md:text-[4rem]">
-        {books ? `${count(books.size)} entries. None can change behind your back.` : "Nothing can change behind your back."}
+    <div className="rise-in">
+      <h1 className="font-display text-[2.1rem] leading-[0.94] text-balance md:text-[2.9rem]">
+        {books ? (
+          <>
+            <span className="tabular block text-[3.9rem] leading-[0.95] big-text:text-[18vw] md:text-[6.5rem]">{count(books.size)}</span> entries. None can change behind your back.
+          </>
+        ) : (
+          "Nothing can change behind your back."
+        )}
       </h1>
-      <div className="mt-5 space-y-3">
+      <div className="mt-6 space-y-2">
         {books ? (
           <>
             <OnThisDevice checkpoint={books.checkpoint} publicKey={books.public_key} />
-            <p className="text-vault-muted text-sm">
+            <p className="text-muted-foreground text-sm">
               Last sealed <Time at={seconds(books.sealed_at)} />
             </p>
           </>
         ) : (
-          <p className="text-vault-muted max-w-lg text-pretty">The record does not answer just now. Payments are not affected.</p>
+          <p className="text-muted-foreground max-w-lg text-pretty">The record does not answer just now. Payments are not affected.</p>
         )}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -174,7 +186,7 @@ function Numbers({ books }: { books: BooksRecord }) {
 }
 
 function Section({ title, lead, folded = false, children }: { title: string; lead?: string; /** For the few who want it: only its title until it is opened. */ folded?: boolean; children: React.ReactNode }) {
-  const heading = <h2 className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">{title}</h2>;
+  const heading = <h2 className="font-display text-[2rem] leading-[0.94] md:text-[2.75rem]">{title}</h2>;
   const says = lead && <p className="text-muted-foreground max-w-prose text-pretty">{lead}</p>;
   if (folded)
     return (
@@ -202,9 +214,9 @@ function Section({ title, lead, folded = false, children }: { title: string; lea
 
 function Waiting() {
   return (
-    <div aria-busy="true" aria-label="Loading">
+    <div aria-busy="true" aria-label="Loading" className="max-w-4xl">
       <h1 className="sr-only">The sealed record</h1>
-      <Skeleton className="h-72 rounded-[2rem]" />
+      <Skeleton className="h-64 rounded-[1.75rem]" />
     </div>
   );
 }

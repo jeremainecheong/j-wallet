@@ -15,9 +15,9 @@ export function GroupBadge({ group }: { group: Group }) {
 // One customer a row; the whole row opens them.
 export function CustomerList({ customers, now }: { customers: Customer[]; now: number }) {
   return (
-    <ul className="surface divide-y overflow-hidden">
+    <ul className="divide-y border-y">
       {customers.map((customer) => (
-        <li key={customer.id} className="group relative flex items-center gap-4 px-5 py-3.5 md:px-6">
+        <li key={customer.id} className="group hover:bg-accent/40 relative flex items-center gap-4 px-0.5 py-3.5 transition-colors">
           <Coin name={customer.name ?? customer.email ?? customer.code} finish={customer.email ? undefined : "pearl"} />
           <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1fr)_8rem_8rem_7rem] md:items-center md:gap-4">
             <div className="min-w-0">

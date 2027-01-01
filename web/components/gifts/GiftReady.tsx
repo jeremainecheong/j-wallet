@@ -38,7 +38,7 @@ export function GiftReady({ orderId }: { orderId: string }) {
 
   if (!card?.code) {
     return (
-      <section className="surface flex items-center gap-3 p-5 text-left text-sm" role="status">
+      <section className="bg-vault flex items-center gap-3 rounded-[1.25rem] p-5 text-left" role="status">
         {gaveUp ? <Gift className="size-5 shrink-0" aria-hidden /> : <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden />}
         {gaveUp ? "The gift card is in the email with your receipt." : "Getting the gift card ready"}
       </section>
@@ -47,14 +47,14 @@ export function GiftReady({ orderId }: { orderId: string }) {
   const url = `${window.location.origin}/g/${card.code}`;
   const whom = card.toName || "whoever it is for";
   return (
-    <section aria-labelledby="gift-ready" className="surface rise-in space-y-4 p-5 text-left" data-testid="gift-ready">
+    <section aria-labelledby="gift-ready" className="bg-vault rise-in space-y-4 rounded-[1.25rem] p-5 text-left md:p-6" data-testid="gift-ready">
       <div className="flex items-start gap-3">
         <Gift className="mt-0.5 size-6 shrink-0" aria-hidden />
         <div className="min-w-0">
-          <h2 id="gift-ready" className="font-medium">
+          <h2 id="gift-ready" className="text-lg font-semibold tracking-tight">
             Your {formatMoney(card.value)} gift card is ready
           </h2>
-          <p className="text-muted-foreground mt-0.5 text-sm text-pretty break-words">
+          <p className="text-muted-foreground mt-0.5 text-pretty break-words">
             {card.toEmail ? `It is on its way to ${card.toEmail}. You can send it yourself as well.` : `Send it to ${whom}. Anyone who opens it can spend it, so share it with nobody else.`}
           </p>
         </div>

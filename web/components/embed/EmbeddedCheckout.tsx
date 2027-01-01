@@ -54,7 +54,7 @@ export function EmbedFrame({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={box}
-      className="*:data-[slot=card]:rounded-none *:data-[slot=card]:shadow-none *:data-[slot=card]:ring-0 [&_#checkout-title]:pr-12"
+      className="p-3 pb-5 [&_#checkout-title]:pr-12"
     >
       {children}
     </div>

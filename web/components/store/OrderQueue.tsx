@@ -67,7 +67,7 @@ export function OrderQueue({ shop, first, maySell, mayRefund }: Props) {
           <AlertDescription>No connection. New orders show once it is back.</AlertDescription>
         </Alert>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-x-8 gap-y-10 lg:grid-cols-3">
         {STAGES.map((stage) => (
           <Column key={stage} stage={stage} orders={inStage(orders, stage)} now={now} zone={store.time_zone} maySell={maySell} mayRefund={mayRefund} onMove={(order, to) => void move(order, to)} onCancel={setCancelling} />
         ))}
@@ -116,7 +116,7 @@ const NOTHING: Record<OpenStage, string> = { new: "No new orders", preparing: "N
 function Column({ stage, orders, ...rest }: ColumnProps) {
   return (
     <section aria-label={STAGE_TITLE[stage]} className="min-w-0">
-      <h2 className="mb-3 flex items-baseline gap-2 px-1 text-lg font-semibold">
+      <h2 className="mb-4 flex items-baseline gap-2 border-t pt-4 text-lg font-semibold tracking-tight">
         {STAGE_TITLE[stage]} <span className="text-muted-foreground tabular font-normal">{orders.length}</span>
       </h2>
       {orders.length ? (
@@ -126,7 +126,7 @@ function Column({ stage, orders, ...rest }: ColumnProps) {
           ))}
         </ul>
       ) : (
-        <p className="text-muted-foreground rounded-3xl border border-dashed px-4 py-8 text-center text-sm max-lg:py-5">{NOTHING[stage]}</p>
+        <p className="text-muted-foreground py-2">{NOTHING[stage]}</p>
       )}
     </section>
   );
@@ -137,7 +137,7 @@ function Ticket({ order, stage, now, zone, maySell, mayRefund, onMove, onCancel 
   const back = before(stage);
   const menu = maySell && (back !== null || mayRefund);
   return (
-    <li className={cn("surface p-5", stage === "new" && "row-in", late && "ring-destructive ring-2")} data-testid={`ticket-${order.number}`}>
+    <li className={cn("bg-accent rounded-[1.25rem] p-5", stage === "new" && "row-in", late && "ring-destructive ring-2")} data-testid={`ticket-${order.number}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-display tabular text-4xl leading-none">{order.number}</p>
@@ -169,7 +169,7 @@ function Ticket({ order, stage, now, zone, maySell, mayRefund, onMove, onCancel 
           </DropdownMenu>
         )}
       </div>
-      <ul className="mt-4 space-y-2 border-t pt-4">
+      <ul className="border-foreground/12 mt-4 space-y-2 border-t pt-4">
         {order.lines.map((line, i) => (
           <li key={i} className="flex gap-3 text-lg leading-snug">
             <span className="tabular w-7 shrink-0 font-semibold">{line.quantity}×</span>
@@ -180,7 +180,7 @@ function Ticket({ order, stage, now, zone, maySell, mayRefund, onMove, onCancel 
           </li>
         ))}
       </ul>
-      {order.note && <p className="bg-muted mt-4 rounded-xl p-3 font-medium text-pretty break-words">{order.note}</p>}
+      {order.note && <p className="mt-4 rounded-[0.875rem] bg-[#f7e8ae] p-3 font-medium text-pretty break-words text-[#161a17]">{order.note}</p>}
       {order.refunded > 0 && <p className="text-destructive mt-3 text-sm font-medium">{restMoney(order.refunded, order.currency)} was refunded</p>}
       <div className="mt-4 flex items-center justify-between gap-3">
         <span className="text-muted-foreground tabular text-sm">

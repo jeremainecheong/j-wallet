@@ -3,25 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f0f0f" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1210" />
     <title>You are offline · jwallet</title>
     <style>
+      /* Only the letters of the headline, put here by design/type/build.py: offline there is no other place to get them. */
+      @font-face { font-family: "Jwallet Display"; font-weight: 700; src: url(data:font/woff2;base64,d09GMgABAAAAAAPwAA0AAAAAB6QAAAOdAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4JoHCoGYD9TVEFUHAB8CoV4hHEBNgIkAzALGgAEIAVcByAbIAZRlC7KcJAfCZmbSu1NKKKUwTTPJDeQuzqvxA9aIojGaLN79yaKRJP0EbOs0UojJlKgktQidxhnTdplUmhh8AWdjQL494n7qT+XghtJFOIbVWCkdZ4XWJTgrDgStEpgYgOcTbdhVziHCCTcNN+D/zsCvdadlFdcvYOB8SyhOBcYKrT/AvE0pTAXhBAIVSJ0S19U/AuWXn0AQLvHhrQrsPmHND+T3fwLL/sc55qt3ULIsv8yO+654nV874PKE9qLbz77rV2TFt8o703ocNasFFIful+vLkUHqpC69eiMAdE1s0MqerIhhGGbtk+aK661T1TzCuWNDpWph/2Objl4Q71lL+rm/xPUzTCXtWeO5kEsSyF0C4zrvvkqLb0YAYmCceVyVY88x7CC9lt2R4JUGbLlKVTSwtMpTO5d2rubLtAmj9LG9gvAIOgHdOtVdSJu83SW6D1xqtZ5mOIrIlLy31N01v6pqfHhpeHFrjfoIsIE889fNYnjw/xhXXuhfg/u3Ica9kdRMD+BqcvXSdfVq0DBqOHaPtx5IYvwYTR+4QruvHYNUQnUX91Lui4rZaVFrkL9lSshxGwN180W0ok1GcRVIFCgibDksMXjarPncMgGoVBb27i0zJ+05cTSAt7yzhHHd0uhuS159eVM5BVBHm3m4FlUfR1Fdl6Rps9e22fq6nU32HLlTA9QMSIrDkQI4M6laQACdIwiSUQUCT/T/Wetu1w53GRzujku95X/r09+px2dyC/WnZdu7qWmaehnq5vlpNf912DW752sxnWYYkfHJ4CntF2mhp+ndrKl5QwPqJEdU2ybp+Oiqeahp6fQWh19NZAb9awOaRSbc/3UvKxm5KSmWMXUtvXJ1nPzybeyTra17dZ+7SJpZJukaeHO6OoY+iczunpAWpFrsKV+4DsENqg425Wr+dpmaPh6aiVbWkqqj2e6ho1NGkNorsJkbAjreqhmEyjKG5TWdzP+xfzVTwCnvby7Od3m7yMVNhRvcKe5wsf1G7o3hCaGqsfn5MRZ5VvJ7syUUM9PhOnhf/8PbR0Oe3RbvWMAwfkfgBA82r/eH8c881eIWp8D8P6B+3zbrbv9zenSjSJB8IPZ83Wc+DEsUFt/yrgz3uIf+xgdwry6mWXWW09XkM8cUI5isI+HwKozR6DfMQlD0rxiVxG1R1gEiVO3xV8+6LfpSJkE2bKlKCbvigxF8mVLUMFRnmzJwqTIkCZdMSoD) format("woff2"); }
       :root { color-scheme: light dark; }
-      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: light-dark(#fafafa, #0f0f0f); color: light-dark(#111, #fafafa);
+      body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: light-dark(#fff, #0f1210); color: light-dark(#161a17, #f3f5f2);
         font: 400 1rem/1.5 "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif; text-align: center; }
       main { max-width: 22rem; padding: 2rem 1.5rem; }
-      h1 { margin: 0; font-size: 2.1rem; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; }
-      p { margin: 1rem 0 0; color: light-dark(#595959, #b5b5b5); }
-      button, a { display: block; box-sizing: border-box; width: 100%; min-height: 3rem; margin-top: 0.75rem; padding: 0.75rem; border-radius: 99px;
+      svg { width: 4.5rem; height: 4.5rem; margin-bottom: 1.5rem; }
+      h1 { margin: 0; font: 700 2.9rem/1.04 "Jwallet Display", "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif; }
+      p { margin: 1rem 0 0; color: light-dark(#59605a, #b4bbb3); }
+      button, a { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 3.5rem; margin-top: 0.75rem; padding: 0.75rem; border-radius: 99px;
         font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
-      button { margin-top: 2.25rem; border: 0; background: light-dark(#111, #ededed); color: light-dark(#fff, #111); }
+      button { margin-top: 2.25rem; border: 0; background: light-dark(#455d49, #b9c8b1); color: light-dark(#fff, #161a17); }
       a { border: 1px solid light-dark(#00000033, #ffffff33); color: inherit; }
-      :focus-visible { outline: 3px solid light-dark(#00000080, #ffffff80); outline-offset: 3px; }
+      :focus-visible { outline: 3px solid light-dark(#455d49, #b9c8b1); outline-offset: 3px; }
     </style>
   </head>
   <body>
     <main>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14.5" fill="#455d49" /><path d="M36 33C40.89 33 45.59 32.22 50 30.78L50 39.51C50 45.26 46.76 48.5 41.01 48.5L22.99 48.5C17.24 48.5 14 45.26 14 39.51L14 27.27C20.5 30.92 28.01 33 36 33ZM22.99 15.5L41.01 15.5C46.76 15.5 50 18.74 50 24.49L50 26.55C45.63 28.13 40.92 29 36 29C27.95 29 20.45 26.68 14.12 22.68C14.74 18.06 17.87 15.5 22.99 15.5Z" fill="#fff" /></svg>
       <h1>You are offline</h1>
       <p>This page needs a connection, and nothing can be paid without one. If you were in the middle of a payment, come back here once you are online to see whether it went through.</p>
       <button type="button" id="again">Try again</button>

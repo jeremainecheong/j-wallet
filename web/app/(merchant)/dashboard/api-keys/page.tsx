@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { KeyActions, NewKeyDialog } from "@/components/team/keys";
@@ -37,7 +38,7 @@ async function Keys() {
   const [testKeys, liveKeys] = await Promise.all([list(organisation, organisation.test_merchant), list(organisation, live)]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       {organisation.test_merchant && (
         <KeyCard title="Test keys" description="For building and trying things out." keys={testKeys} merchantId={organisation.test_merchant} />
       )}
@@ -67,7 +68,7 @@ async function list(organisation: Organisation, merchantId: string | null): Prom
 function KeyCard({ title, description, keys, merchantId }: { title: string; description: string; keys: ApiKey[]; merchantId: string }) {
   const now = nowUnix();
   return (
-    <Card className="gap-2 pb-2">
+    <Card className="gap-3">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
@@ -77,15 +78,16 @@ function KeyCard({ title, description, keys, merchantId }: { title: string; desc
         </CardAction>
       </CardHeader>
       {keys.length === 0 ? (
-        <CardContent className="text-muted-foreground py-10 text-center text-sm">
-          No keys yet. Create one to connect your website or app.
+        <CardContent className="flex flex-col items-center py-8 text-center">
+          <ArtIcon name="key" className="mb-4 size-32" />
+          <p className="text-muted-foreground">No keys yet. Create one to connect your website or app.</p>
         </CardContent>
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y border-t">
           {keys.map((key) => (
-            <li key={key.id} className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:gap-4">
+            <li key={key.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 font-medium">
+                <p className="flex flex-wrap items-center gap-2 font-semibold">
                   <span className="truncate">{key.name}</span>
                   {key.expires_at && <Badge variant="warning">Stops {until(key.expires_at, now)}</Badge>}
                 </p>

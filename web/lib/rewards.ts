@@ -84,6 +84,17 @@ export function outcomeText(program: RewardProgram | null, outcome: RewardOutcom
   return null;
 }
 
+// The same in a few large words.
+export function outcomeWords(program: RewardProgram | null, outcome: RewardOutcome): string | null {
+  if (outcome.stampsEarned > 0 && !isZero(outcome.earned)) return "Your next visit is on us.";
+  if (outcome.stampsEarned > 0 && program) {
+    const left = stampsNeeded(program) - outcome.stamps;
+    return left === 1 ? "One more visit, then it is on us." : `${left} more visits, then it is on us.`;
+  }
+  if (!isZero(outcome.earned)) return `${formatMoney(outcome.earned)} back for next time.`;
+  return isZero(outcome.used) ? null : "That one was on us.";
+}
+
 // For someone who paid without an account: what is waiting for them, and what it is worth once it is theirs.
 export function claimText(program: RewardProgram, earned: RewardOutcome): { title: string; body: string } {
   if (program.kind === "CASHBACK") return { title: `${formatMoney(earned.earned)} of that is yours to spend here`, body: "Keep it for your next visit." };

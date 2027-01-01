@@ -1,24 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { cache, Suspense } from "react";
+import { DataError, Empty, Loading, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { Refresh } from "@/components/status/Refresh";
 import { Time } from "@/components/Time";
-import { topicLabel } from "@/lib/help/topics";
+import { type HelpState, topicLabel } from "@/lib/help/topics";
 import { opsRest } from "@/lib/ops/client";
-import { isUuid } from "@/lib/ops/format";
+import { formatAge, isUuid, secondsBetween } from "@/lib/ops/format";
 import { type Inbox, VIEWS, viewOf } from "@/lib/ops/help";
 
 export const metadata: Metadata = { title: "Questions" };
 
 type Props = { searchParams: Promise<{ view?: string; after?: string }> };
 
+// Asked once, for the number beside the title and for the list under it.
+const load = cache((state: HelpState, after?: string) => opsRest<Inbox>(`/ops/help?state=${state}${after && isUuid(after) ? `&cursor=${after}` : ""}`));
+
 export default function HelpDeskPage({ searchParams }: Props) {
   return (
     <>
-      <h1 className={styles.pageTitle}>Questions</h1>
-      <p className={styles.lead}>What people ask in the help centre. Whoever has waited longest comes first, and your answer reaches them by email.</p>
+      <OpsHead title="Questions" waiting={<HowMany searchParams={searchParams} />}>
+        What people ask in the help centre. Whoever has waited longest comes first, and your answer reaches them by email.
+      </OpsHead>
       <Suspense fallback={<Loading />}>
         <Questions searchParams={searchParams} />
       </Suspense>
@@ -26,43 +30,49 @@ export default function HelpDeskPage({ searchParams }: Props) {
   );
 }
 
+const waited = (since: string) => formatAge(secondsBetween(since, new Date()));
+
+async function HowMany({ searchParams }: Props) {
+  const { view, after } = await searchParams;
+  const { state } = viewOf(view);
+  const inbox = await load(state, after).catch(() => null);
+  // The list below says what went wrong.
+  if (!inbox) return null;
+  const longest = state === "OPEN" && !after ? inbox.requests[0] : undefined;
+  return <Waiting note={longest && `The longest wait is ${waited(longest.since)}.`}>{inbox.open_count || "None"} waiting</Waiting>;
+}
+
 async function Questions({ searchParams }: Props) {
   const { view: asked, after } = await searchParams;
   const view = viewOf(asked);
   let inbox: Inbox;
   try {
-    inbox = await opsRest<Inbox>(`/ops/help?state=${view.state}${after && isUuid(after) ? `&cursor=${after}` : ""}`);
+    inbox = await load(view.state, after);
   } catch (error) {
     return <DataError error={error} />;
   }
   return (
-    <>
+    <div className="space-y-4">
       <Refresh seconds={60} />
-      <nav className={`${styles.tabs} max-w-full overflow-x-auto`} aria-label="Which questions">
-        {VIEWS.map((one) => (
-          <Link key={one.state} href={`/help-desk?view=${one.state}`} aria-current={one.state === view.state ? "page" : undefined} className={`${one.state === view.state ? styles.tabActive : styles.tab} whitespace-nowrap`}>
-            {one.label}
-            {one.state === "OPEN" && inbox.open_count > 0 && <span className="tabular ml-2 opacity-70">{inbox.open_count}</span>}
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Which questions"
+        items={VIEWS.map((one) => ({ label: one.label, href: `/help-desk?view=${one.state}`, on: one.state === view.state, count: one.state === "OPEN" ? inbox.open_count : undefined }))}
+      />
       {inbox.requests.length === 0 ? (
         <Empty>{view.empty}</Empty>
       ) : (
-        <ul className={`${styles.section} space-y-0! divide-y py-2!`}>
+        <ul className="divide-y border-y text-sm">
           {inbox.requests.map((one) => (
             <li key={one.id}>
-              <Link href={`/help-desk/${one.id}`} className="group flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4">
-                <span className="min-w-0">
-                  <span className="block font-medium break-words underline-offset-4 group-hover:underline">{one.name || one.email}</span>
-                  <span className="text-muted-foreground block text-sm">
-                    {topicLabel(one.topic)}, {one.reference}
-                  </span>
+              <Link
+                href={`/help-desk/${one.id}`}
+                className="group hover:bg-accent/40 focus-visible:ring-ring/60 grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 px-0.5 py-3 transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_12rem]"
+              >
+                <span className="truncate font-medium underline-offset-4 group-hover:underline">{one.name || one.email}</span>
+                <span className="text-muted-foreground truncate max-md:order-last max-md:col-span-2">
+                  {topicLabel(one.topic)}, {one.reference}
                 </span>
-                <span className="text-muted-foreground text-sm">
-                  {view.state === "OPEN" ? "Waiting since " : ""}
-                  <Time at={Date.parse(one.since) / 1000} />
-                </span>
+                <span className="text-muted-foreground tabular text-right">{view.state === "OPEN" ? `Waiting ${waited(one.since)}` : <Time at={Date.parse(one.since) / 1000} />}</span>
               </Link>
             </li>
           ))}
@@ -73,6 +83,6 @@ async function Questions({ searchParams }: Props) {
           Next page
         </Link>
       )}
-    </>
+    </div>
   );
 }

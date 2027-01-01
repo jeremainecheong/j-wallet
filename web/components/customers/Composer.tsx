@@ -8,6 +8,7 @@ import { sendMessage, setAutomatic } from "@/app/(merchant)/dashboard/customers/
 import { Form } from "@/components/Form";
 import { Loader2 } from "@/components/icons";
 import { FormError, useRequestKey } from "@/components/merchant/formState";
+import { post } from "@/components/motion/post";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -46,6 +47,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
     setAsking(null);
     if (result?.ok) {
       toast.success(automatic ? "Saved. It goes out by itself from now on." : `Sent to ${people}`);
+      if (!automatic) post({ slip: title, shop });
       router.push(done);
     }
     return result;
@@ -54,7 +56,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
   const formId = useRef<HTMLFormElement>(null);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_23rem]">
       <Form
         ref={formId}
         className="grid min-w-0 gap-7"
@@ -159,8 +161,8 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
         </div>
         <p className="text-muted-foreground -mt-3 text-sm text-pretty">{footnote(draft, reach, lapsedDays)}</p>
       </Form>
-      <div className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-8">
-        <h2 className="text-sm font-medium">What they get</h2>
+      <div className="grid min-w-0 grid-cols-1 gap-3 xl:sticky xl:top-8">
+        <h2 className="mb-1 text-[1.15rem] font-semibold tracking-tight">What they get</h2>
         <NotificationPreview shop={shop} title={title} />
         <MessagePreview shop={shop} name={draft.kind === "one" ? draft.name : "Ana"} title={title} body={body} reward={rewards && reward} button={link !== NO_LINK} />
       </div>
@@ -210,7 +212,7 @@ function Audience({ groups, value, onChange }: { groups: Groups; value: Group | 
           return (
             <label
               key={group}
-              className="has-checked:border-foreground has-checked:ring-foreground has-focus-visible:ring-ring/50 bg-card flex cursor-pointer items-baseline justify-between gap-3 rounded-2xl border px-4 py-3 has-checked:ring-1 has-focus-visible:ring-[3px] first:sm:col-span-2"
+              className="has-checked:border-primary has-checked:ring-primary has-focus-visible:ring-ring/50 bg-card flex cursor-pointer items-baseline justify-between gap-3 rounded-2xl border px-4 py-3 has-checked:ring-1 has-focus-visible:ring-[3px] first:sm:col-span-2"
             >
               <input type="radio" name="group" className="sr-only" checked={value === group} onChange={() => onChange(group)} />
               <span className="font-medium">{group === "all" ? "Everyone who agreed" : GROUP_TAB[group]}</span>

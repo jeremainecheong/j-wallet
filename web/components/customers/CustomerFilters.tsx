@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Search } from "@/components/icons";
+import { FILTER } from "@/components/merchant/filter";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { customersUrl, GROUP_TAB, GROUPS, sumGroups, type Groups, type View } from "@/lib/merchant/customers";
@@ -25,10 +26,10 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
             href={customersUrl({ ...view, q: words, group })}
             scroll={false}
             aria-current={view.group === group ? "true" : undefined}
-            className="pressable bg-foreground/6 hover:bg-foreground/10 aria-[current]:bg-foreground aria-[current]:text-background focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
+            className={FILTER}
           >
             {group ? GROUP_TAB[group] : "Everyone"}
-            <span className="tabular opacity-60">{sumGroups(groups, "count", group ?? "all").toLocaleString("en-US")}</span>
+            <span className="tabular font-normal">{sumGroups(groups, "count", group ?? "all").toLocaleString("en-US")}</span>
           </Link>
         ))}
       </nav>

@@ -11,7 +11,7 @@ export function Said({ who, at, mine, note = false, children }: { who: string; a
       <p
         className={cn(
           "max-w-[85%] rounded-3xl px-5 py-3.5 text-[0.95rem] leading-6 wrap-anywhere whitespace-pre-wrap",
-          note ? "border-foreground/40 border border-dashed" : mine ? "bg-primary text-primary-foreground" : "surface",
+          note ? "border-foreground/40 border border-dashed" : mine ? "bg-primary text-primary-foreground" : "bg-vault",
         )}
       >
         {children}

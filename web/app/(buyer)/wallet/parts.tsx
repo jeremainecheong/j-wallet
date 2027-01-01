@@ -1,7 +1,8 @@
 "use client";
 
 // Small pieces shared by the wallet's views.
-import { AlertCircle, Check, ChevronRight, Copy, ShieldAlert, ShieldCheck } from "@/components/icons";
+import { ArtIcon, type ArtIconName } from "@/components/art-icons";
+import { AlertCircle, Check, ChevronRight, Copy, RefreshCw, ShieldAlert, ShieldCheck } from "@/components/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,23 +13,57 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-export function ViewHeader({ title, note, action }: { title: string; note?: string; action?: React.ReactNode }) {
+/** A tab of the wallet: what it is about, which stays in sight on a wide screen, and beside it the rows. */
+export function Tab({ side, children }: { side: React.ReactNode; children: React.ReactNode }) {
   return (
-    <header className="space-y-1 px-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="font-display text-[2.15rem] leading-[1.1]">{title}</h1>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-x-18">
+      <div className="lg:sticky lg:top-24 lg:self-start">{side}</div>
+      <div className="mt-10 min-w-0 space-y-11 lg:mt-1.5">{children}</div>
+    </div>
+  );
+}
+
+/** quiet: a figure of its own follows the title, so the title stays small. */
+export function ViewHeader({ title, note, action, quiet = false }: { title: string; note?: React.ReactNode; action?: React.ReactNode; quiet?: boolean }) {
+  return (
+    <header>
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className={quiet ? "text-[1.15rem] font-semibold tracking-tight" : "font-display text-[2.75rem] leading-[0.94] md:text-[3.25rem]"}>{title}</h1>
         {action}
       </div>
-      {note && <p className="text-muted-foreground text-sm">{note}</p>}
+      {note && <p className="text-muted-foreground mt-3 max-w-sm text-pretty">{note}</p>}
     </header>
+  );
+}
+
+/** Nothing to show yet: a leather object, what would be here, and the way to begin. */
+export function Nothing({ art, title, children, action }: { art: ArtIconName; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-6 text-center">
+      <ArtIcon name={art} className="mb-3" />
+      <p className="text-xl font-semibold tracking-tight">{title}</p>
+      {children && <p className="text-muted-foreground mt-1.5 max-w-xs text-pretty">{children}</p>}
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+export function DidNotLoad({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-4 py-10" role="alert">
+      <p className="font-display text-2xl">{what} did not load.</p>
+      <Button variant="outline" size="lg" onClick={onRetry}>
+        <RefreshCw /> Try again
+      </Button>
+    </div>
   );
 }
 
 export function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="space-y-2.5">
-      <div className="flex min-h-8 items-center justify-between pl-4">
-        <h2 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">{title}</h2>
+    <section className="space-y-3">
+      <div className="section-head flex min-h-8 items-center justify-between">
+        <h2 className="text-[1.05rem] font-semibold tracking-tight">{title}</h2>
         {action}
       </div>
       {children}
@@ -38,7 +73,7 @@ export function Section({ title, action, children }: { title: string; action?: R
 
 export function TextButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <Button variant="ghost" size="sm" className="text-primary hover:text-primary h-8" onClick={onClick}>
+    <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground h-8 hover:bg-transparent" onClick={onClick}>
       {children}
     </Button>
   );
@@ -108,8 +143,8 @@ export function CopyField({ value, what = "Buyer id", testId = "buyer-id" }: { v
 // The amount is the point of the sheet, so it is set like one.
 export function AmountField({ id, value, onChange, currency }: { id: string; value: string; onChange: (v: string) => void; currency: string }) {
   return (
-    <div className="bg-foreground/4 focus-within:ring-ring/50 rounded-3xl px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
-      <Label htmlFor={id} className="text-muted-foreground justify-center font-normal">
+    <div className="bg-vault focus-within:ring-ring/50 rounded-[1.25rem] px-5 pt-4 pb-3 transition-shadow focus-within:ring-[3px]">
+      <Label htmlFor={id} className="justify-center font-normal">
         Amount ({currency})
       </Label>
       <input
@@ -119,7 +154,7 @@ export function AmountField({ id, value, onChange, currency }: { id: string; val
         onChange={(event) => onChange(event.target.value)}
         placeholder="0.00"
         autoComplete="off"
-        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[2.9rem] big-text:text-[13vw] leading-tight font-semibold tracking-tight outline-none"
+        className="placeholder:text-foreground/25 w-full bg-transparent text-center text-[3.25rem] big-text:text-[13vw] leading-tight font-figure outline-none"
       />
     </div>
   );

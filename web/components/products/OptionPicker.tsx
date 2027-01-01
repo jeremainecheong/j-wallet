@@ -11,7 +11,7 @@ export function OptionPicker({ options, chosen, onChange, money }: { options: Op
     <div className="space-y-5">
       {options.map((option) => (
         <fieldset key={option.id} className="min-w-0">
-          <legend className="mb-2 text-sm font-medium">{option.name}</legend>
+          <legend className="mb-2.5 font-semibold">{option.name}</legend>
           <div className="flex flex-wrap gap-2">
             {option.choices.map((choice) => {
               const on = chosen.includes(choice.id);
@@ -19,8 +19,8 @@ export function OptionPicker({ options, chosen, onChange, money }: { options: Op
                 <label
                   key={choice.id}
                   className={cn(
-                    "has-focus-visible:ring-ring/60 flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors select-none has-focus-visible:ring-[3px]",
-                    on ? "bg-primary text-primary-foreground border-primary" : "hover:bg-accent",
+                    "has-focus-visible:ring-ring/60 flex min-h-11 cursor-pointer touch-manipulation items-center gap-2 rounded-[0.875rem] border px-4 py-2 font-medium transition-colors select-none has-focus-visible:ring-[3px]",
+                    on ? "border-primary bg-vault shadow-[inset_0_0_0_1px_var(--primary)]" : "border-input hover:bg-muted",
                     choice.sold_out && "text-muted-foreground cursor-not-allowed line-through",
                   )}
                 >
@@ -34,7 +34,7 @@ export function OptionPicker({ options, chosen, onChange, money }: { options: Op
                   />
                   {option.kind === "any" && on && <Check className="size-4" aria-hidden />}
                   {choice.name}
-                  {choice.price > 0 && <span className={cn("tabular font-normal", on ? "opacity-80" : "text-muted-foreground")}>+{money(choice.price)}</span>}
+                  {choice.price > 0 && <span className={"tabular text-muted-foreground font-normal"}>+{money(choice.price)}</span>}
                   {choice.sold_out && <span className="sr-only">, sold out</span>}
                 </label>
               );

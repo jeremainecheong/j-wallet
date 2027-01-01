@@ -15,7 +15,7 @@ async function Stop({ params }: { params: Params }) {
 export default function Page({ params }: { params: Params }) {
   return (
     <BuyerShell>
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-xl">
         <Suspense fallback={null}>
           <Stop params={params} />
         </Suspense>

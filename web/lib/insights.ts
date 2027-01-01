@@ -46,6 +46,16 @@ export function recentPeople(entries: ActivityEntry[], limit = 8): string[] {
   return [...people].slice(0, limit);
 }
 
+// The name on someone's own card, as near as their address gives it: ines.calder@… is Ines Calder.
+export const holderName = (email: string) =>
+  email
+    .split("@")[0]
+    .split("+")[0]
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join(" ");
+
 // The short name under a person's coin. Two people with the same one get their whole address.
 export function personLabel(email: string, everyone: string[]): string {
   const name = email.split("@")[0];

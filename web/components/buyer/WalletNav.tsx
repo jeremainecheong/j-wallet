@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests", "pots", "planned", "spending", "statements"] as const;
 export type WalletView = (typeof WALLET_VIEWS)[number];
 
-// Paying with the camera sits in the middle of the bar, under the thumb.
+// Paying with the camera sits in the middle of the bar, under the thumb. At home the wallet has its own large button for it,
+// so this one steps back.
 const ITEMS = [
   { view: "home", label: "Home", icon: Home },
   { view: "activity", label: "Activity", icon: Activity },
@@ -61,39 +62,41 @@ export function useOpenPot(): [string | null, (id: string | null) => void] {
 const FROM_HOME: readonly WalletView[] = ["requests", "pots", "planned", "spending"];
 const tabOf = (view: WalletView) => (FROM_HOME.includes(view) ? "home" : view === "statements" ? "activity" : view);
 
-// Bottom tab bar on phones, a segmented control under the header on wider screens.
+// A tab bar at the bottom of a phone, with the scanner in its middle; a line of plain tabs under the header on wider screens.
 export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChange: (view: WalletView) => void; onScan: () => void }) {
   return (
     <nav
       aria-label="Wallet"
-      className={cn(
-        "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40",
-        "md:static md:mb-8",
-      )}
+      className="bg-background/90 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:static md:mb-5 md:border-t-0 md:border-b md:bg-transparent md:pb-0"
     >
-      <ul className="bg-vault relative mx-auto grid max-w-lg grid-cols-5 rounded-full p-1.5 shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/10">
-        {/* One pill slides to the active tab instead of each tab lighting up on its own. */}
-        <span
-          aria-hidden
-          className="bg-gold absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform duration-500 ease-out-expo motion-reduce:transition-none"
-          style={{ transform: `translateX(${ITEMS.findIndex((item) => item.view === tabOf(view)) * 100}%)` }}
-        />
+      <ul className="mx-auto grid max-w-lg grid-cols-5 px-2 md:mx-0 md:flex md:max-w-none md:gap-8 md:px-0">
         {ITEMS.map(({ view: item, label, icon: Icon }) => {
           const active = tabOf(view) === item;
+          const scan = item === "scan";
           return (
-            <li key={item}>
+            <li key={item} className={scan ? cn("md:order-last md:ml-auto", view === "home" && "md:hidden") : undefined}>
               <button
                 type="button"
                 aria-current={active ? "page" : undefined}
-                onClick={() => (item === "scan" ? onScan() : onChange(item))}
+                onClick={() => (scan ? onScan() : onChange(item))}
                 className={cn(
-                  "focus-visible:ring-gold/60 relative z-10 flex h-13 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.7rem] big-text:text-[0.55rem] font-medium outline-none focus-visible:ring-[3px]",
-                  "md:h-10 md:flex-row md:gap-2 md:text-sm",
-                  "transition-colors duration-300", active ? "text-gold-foreground" : item === "scan" ? "text-vault-foreground" : "text-vault-muted hover:text-vault-foreground",
+                  "focus-visible:ring-ring/50 relative flex h-16 w-full flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium outline-none focus-visible:ring-[3px] big-text:text-[0.55rem]",
+                  "transition-colors duration-150 md:h-14 md:flex-row md:text-[0.95rem]",
+                  scan
+                    ? "md:bg-primary md:text-primary-foreground md:hover:bg-primary/92 md:my-2 md:h-10 md:gap-2 md:rounded-full md:px-5"
+                    : active
+                      ? "text-foreground md:after:bg-primary md:after:absolute md:after:inset-x-0 md:after:-bottom-px md:after:h-0.5"
+                      : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className={item === "scan" ? "size-6 md:size-4" : "size-5 md:size-4"} aria-hidden />
-                {label}
+                {scan ? (
+                  <span className="bg-primary text-primary-foreground grid size-12 place-items-center rounded-full md:size-auto md:bg-transparent">
+                    <Icon className="size-6 md:size-4.5" aria-hidden />
+                  </span>
+                ) : (
+                  <Icon className="size-5.5 md:hidden" aria-hidden />
+                )}
+                <span className={scan ? "sr-only md:not-sr-only" : undefined}>{label}</span>
               </button>
             </li>
           );

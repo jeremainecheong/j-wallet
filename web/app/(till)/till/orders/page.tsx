@@ -18,7 +18,7 @@ export default function OrdersPage() {
     <Suspense
       fallback={
         <TillPage title="Online orders" className="max-w-7xl">
-          <Skeleton className="h-96 rounded-[2rem]" />
+          <Skeleton className="h-96 rounded-[1.75rem]" />
         </TillPage>
       }
     >
@@ -36,9 +36,9 @@ async function Orders({ team }: { team: Team }) {
 function NoStore({ mayOpen }: { mayOpen: boolean }) {
   return (
     <TillPage title="Online orders">
-      <div className="surface flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="pocket" className="mb-4 size-32" />
-        <h2 className="font-display text-2xl">Let customers order ahead</h2>
+      <div className="flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="bag" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">Let customers order ahead</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           {mayOpen
             ? "Your items are already here. Say when you are open, share the address, and paid orders land on this screen."

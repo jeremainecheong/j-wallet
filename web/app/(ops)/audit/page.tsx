@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DataError, Empty, JsonDetails, Loading } from "@/components/ops/parts";
+import { DataError, Empty, JsonDetails, Loading, OpsHead } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { opsQuery } from "@/lib/ops/client";
 import { pathOfTarget } from "@/lib/ops/customers";
@@ -15,11 +15,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function AuditPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className={styles.pageTitle}>Audit log</h1>
-      <p className={styles.lead}>
+      <OpsHead title="Audit log">
         Who signed in, who was refused, which customers each member of staff opened, and what they stopped or allowed. Entries can be added but never changed or
         removed. Only administrators can read this page.
-      </p>
+      </OpsHead>
       <Suspense fallback={<Loading />}>
         <AuditContent searchParams={searchParams} />
       </Suspense>
@@ -40,8 +39,8 @@ async function AuditContent({ searchParams }: { searchParams: SearchParams }) {
   }
 
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
+    <div className="space-y-4">
+      <div className="-mx-4 flex flex-wrap gap-2">
         {(filters.action || filters.actorId) && (
           <Link href="/audit" className={styles.buttonGhost}>
             Show everyone and everything
@@ -54,7 +53,7 @@ async function AuditContent({ searchParams }: { searchParams: SearchParams }) {
         )}
       </div>
       {events.length === 0 ? <Empty>Nothing recorded yet.</Empty> : <AuditTable events={events} />}
-    </>
+    </div>
   );
 }
 
@@ -77,16 +76,16 @@ function who(event: AuditEvent): string {
 // One entry a row: what happened and to what, then who, when and from where.
 function AuditTable({ events }: { events: AuditEvent[] }) {
   return (
-    <ul className="bg-card border-border/70 divide-y rounded-3xl border">
+    <ul className="divide-y border-y text-sm">
       {events.map((event) => (
-        <li key={event.id} className="grid gap-x-6 gap-y-1 px-5 py-4 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:px-6">
+        <li key={event.id} className="grid items-baseline gap-x-6 gap-y-1 px-0.5 py-3 md:grid-cols-[minmax(0,1fr)_auto_4.5rem]">
           <p className="min-w-0 break-words">
             <Link href={`/audit?action=${encodeURIComponent(event.action)}`} className="font-medium underline-offset-4 hover:underline">
               {humanize(event.action.replaceAll(".", " "))}
             </Link>
             {event.target && <Target target={event.target} />}
           </p>
-          <p className="text-muted-foreground text-xs md:text-right">
+          <p className="text-muted-foreground tabular md:text-right">
             {event.actorId ? (
               <Link href={`/audit?actor=${encodeURIComponent(event.actorId)}`} className="text-foreground underline underline-offset-4">
                 {who(event)}
@@ -97,7 +96,7 @@ function AuditTable({ events }: { events: AuditEvent[] }) {
             , {formatTime(event.occurredAt)}
             {event.ip && `, from ${event.ip}`}
           </p>
-          {event.details && Object.keys(event.details).length > 0 && <JsonDetails value={event.details} />}
+          {event.details && Object.keys(event.details).length > 0 && <JsonDetails value={event.details} className="whitespace-nowrap open:md:col-span-3" />}
         </li>
       ))}
     </ul>

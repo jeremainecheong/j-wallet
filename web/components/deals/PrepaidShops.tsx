@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Section, TextButton } from "@/app/(buyer)/wallet/parts";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import type { BuyerShop } from "@/graphql/deals";
 import { formatMoney } from "@/lib/money";
 import { isZero } from "@/lib/rewards";
@@ -35,7 +35,7 @@ function Shop({ shop: { merchantName, held, frozen, deals } }: { shop: BuyerShop
   return (
     <li className="surface space-y-4 p-4">
       <div className="flex items-center gap-3">
-        <Coin name={merchantName} />
+        <ShopMark name={merchantName} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{name}</p>
           <p className="text-muted-foreground text-sm text-pretty">{!isZero(frozen) ? `${formatMoney(frozen)} is being checked` : has ? "Used first when you pay here" : "Pay ahead and get a little more"}</p>

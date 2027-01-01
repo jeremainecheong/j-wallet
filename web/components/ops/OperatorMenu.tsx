@@ -19,7 +19,7 @@ export async function OperatorIdentity() {
   return (
     <div className="min-w-0 text-sm" title={operator.email}>
       <p className="truncate font-medium">{operator.name}</p>
-      <p className="text-sidebar-foreground/60 truncate text-xs">{humanize(operator.role)}</p>
+      <p className="text-muted-foreground truncate text-xs">{humanize(operator.role)}</p>
     </div>
   );
 }

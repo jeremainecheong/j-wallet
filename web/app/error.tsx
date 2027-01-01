@@ -12,10 +12,10 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       title="That did not go to plan."
       actions={
         <>
-          <Button size="lg" variant="gold" onClick={reset}>
+          <Button size="xl" onClick={reset}>
             Try again
           </Button>
-          <Button asChild size="lg" variant="vault">
+          <Button asChild size="xl" variant="outline">
             <Link href="/">Go to the home page</Link>
           </Button>
         </>

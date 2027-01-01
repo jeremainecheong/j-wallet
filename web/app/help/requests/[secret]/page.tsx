@@ -5,6 +5,9 @@ import { ReplyForm } from "@/components/help/ReplyForm";
 import { Said } from "@/components/help/Said";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PAGE } from "@/components/site/page";
+import { PublicPage } from "@/components/site/PublicPage";
+import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/edge";
 import { helpApi } from "@/lib/help/server";
 import { type Conversation, topicLabel } from "@/lib/help/topics";
@@ -22,11 +25,15 @@ const STATES = {
 
 export default function ConversationPage({ params }: Props) {
   return (
-    <div className="mx-auto max-w-2xl">
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>
-        <Opened params={params} />
-      </Suspense>
-    </div>
+    <PublicPage>
+      <div className={cn(PAGE, "pt-10 md:pt-16")}>
+        <div className="mx-auto max-w-[42.5rem]">
+          <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+            <Opened params={params} />
+          </Suspense>
+        </div>
+      </div>
+    </PublicPage>
   );
 }
 
@@ -40,11 +47,11 @@ async function Opened({ params }: Props) {
     const gone = error.status === 404;
     return (
       <>
-        <h1 className="font-display text-[2.2rem] leading-[1.08] text-balance">{gone ? "This link does not open anything" : "We could not open your question"}</h1>
-        <p className="text-muted-foreground mt-4 mb-8 text-pretty">
+        <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance md:text-[3.25rem]">{gone ? "This link does not open anything" : "We could not open your question"}</h1>
+        <p className="text-muted-foreground mt-4 mb-8 max-w-prose text-lg text-pretty">
           {gone ? "It may be cut off, or the conversation is old and has been deleted. Try the button in the email itself." : error.message}
         </p>
-        <Button asChild variant="outline">
+        <Button asChild size="lg">
           <Link href="/help/contact">Ask a new question</Link>
         </Button>
       </>
@@ -52,9 +59,9 @@ async function Opened({ params }: Props) {
   }
   return (
     <>
-      <p className="text-muted-foreground tabular text-sm">{found.reference}</p>
-      <h1 className="font-display mt-1 text-[2.2rem] leading-[1.08] text-balance md:text-[2.75rem]">{topicLabel(found.topic)}</h1>
-      <p className="text-muted-foreground mt-3 text-pretty">{STATES[found.state]}</p>
+      <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance md:text-[3.25rem]">{topicLabel(found.topic)}</h1>
+      <p className="text-muted-foreground mt-4 text-lg text-pretty">{STATES[found.state]}</p>
+      <p className="text-muted-foreground tabular mt-1 text-sm">Your reference: {found.reference}</p>
       <ol className="mt-10 space-y-4" aria-label="Messages">
         {found.messages.map((message) => (
           <Said key={message.id} who={message.author === "STAFF" ? "jwallet support" : "You"} at={message.at} mine={message.author === "CUSTOMER"}>

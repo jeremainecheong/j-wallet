@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
-import { Check } from "@/components/icons";
+import { Check, ChevronDownIcon } from "@/components/icons";
 import { PlanTable } from "@/components/home/PlanTable";
+import { BillOnPaper, YourMonth } from "@/components/home/YourMonth";
+import { Page } from "@/components/motion/Page";
+import { PAGE } from "@/components/site/page";
+import { PictureTop } from "@/components/site/PictureTop";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { cents, INSTANT_PAYOUT } from "@/lib/pricing";
@@ -71,48 +75,64 @@ const QUESTIONS = [
 
 export default function PricingPage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
-      <main className="flex-1">
-        <div className="mx-auto max-w-6xl px-5 pt-12 pb-12 md:pt-20 md:pb-16">
-          <h1 className="font-display rise-in max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">Free to start. Loyalty included.</h1>
-          <p className="text-muted-foreground rise-in mt-5 max-w-xl text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
-            Stamps and cash back come with every plan. You pay for the sales you make, and about half as much when a regular pays from their balance.
-          </p>
-        </div>
-        <div className="rise-in mx-auto max-w-6xl px-5" style={{ "--i": 2 } as React.CSSProperties}>
-          <PlanTable />
-        </div>
+    <Page>
+      <div className="flex min-h-dvh flex-col">
+        <PublicHeader over="band" />
+        <main className="flex-1">
+          <YourMonth>
+            <PictureTop
+              src="/art/photos/pricing.webp"
+              alt="A thick stack of receipts under a clip, beside a brass counter bell."
+              near="max-md:[--ox:100%] max-md:[--oy:54%] max-md:[--x:100%] max-md:[--z:1.75]"
+              on={<BillOnPaper />}
+              className="md:pb-44"
+            >
+              <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[3.4rem] lg:text-[4.2rem] xl:text-[4.75rem]">
+                <span className="block">Free to start.</span> Loyalty included.
+              </h1>
+              <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:max-lg:max-w-[24rem] lg:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+                You pay for the sales you make, and about half as much when a regular pays from their balance.
+              </p>
+            </PictureTop>
+            <div className={`${PAGE} relative -mt-5 max-md:px-3 md:-mt-18`}>
+              <PlanTable />
+            </div>
+          </YourMonth>
 
-        <section aria-labelledby="every-plan" className="mx-auto grid max-w-6xl gap-8 px-5 pt-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:pt-28">
-          <h2 id="every-plan" className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
-            In every plan, free one included.
-          </h2>
-          <ul className="grid gap-x-10 sm:grid-cols-2">
-            {EVERY_PLAN.map((item) => (
-              <li key={item} className="flex gap-3 border-t py-3.5">
-                <Check className="mt-0.5 size-5 shrink-0" aria-hidden />
-                <span className="text-pretty">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <section aria-labelledby="every-plan" className={`${PAGE} grid gap-8 pt-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:pt-32`}>
+            <h2 id="every-plan" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
+              In every plan, free one included.
+            </h2>
+            <ul className="grid gap-x-10 sm:grid-cols-2">
+              {EVERY_PLAN.map((item) => (
+                <li key={item} className="flex gap-3 border-t py-3.5">
+                  <Check className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
+                  <span className="text-pretty">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-        <section aria-labelledby="questions" className="mx-auto grid max-w-6xl gap-8 px-5 py-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:py-28">
-          <h2 id="questions" className="font-display text-[2.15rem] leading-[1.1] text-balance md:text-[2.7rem]">
-            Fair questions.
-          </h2>
-          <dl>
-            {QUESTIONS.map(([question, answer]) => (
-              <div key={question} className="border-t py-5">
-                <dt className="font-semibold">{question}</dt>
-                <dd className="text-muted-foreground mt-2 max-w-xl text-pretty">{answer}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </main>
-      <PublicFooter />
-    </div>
+          <section aria-labelledby="questions" className={`${PAGE} grid gap-8 py-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:py-32`}>
+            <h2 id="questions" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
+              Fair questions.
+            </h2>
+            {/* The first five are open. */}
+            <div className="border-b">
+              {QUESTIONS.map(([question, answer], i) => (
+                <details key={question} open={i < 5} className="group border-t">
+                  <summary className="focus-visible:ring-ring/60 flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <ChevronDownIcon className="text-muted-foreground size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+                  </summary>
+                  <p className="text-muted-foreground -mt-1 max-w-xl pb-6 text-pretty">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </section>
+        </main>
+        <PublicFooter />
+      </div>
+    </Page>
   );
 }

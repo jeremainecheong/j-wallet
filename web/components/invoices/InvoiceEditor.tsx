@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { discardDraft, saveDraft, sendInvoice } from "@/app/(merchant)/dashboard/invoices/actions";
 import { Loader2, Plus, Send, Trash } from "@/components/icons";
 import { FormError } from "@/components/merchant/formState";
+import { post } from "@/components/motion/post";
 import { useToastAction } from "@/components/team/useToastAction";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -60,9 +61,9 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
   const paper = previewOf(draft, shop, saved);
 
   return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
+    <div className="grid items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
       <form
-        className="min-w-0 space-y-6"
+        className="min-w-0 space-y-10"
         onSubmit={(event) => {
           event.preventDefault();
           void review();
@@ -170,12 +171,13 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
         </div>
       </form>
 
-      <section aria-label="Preview" className="min-w-0 xl:sticky xl:top-6">
+      <section aria-label="Preview" className="bg-accent min-w-0 rounded-[1.75rem] p-3 sm:p-6 xl:sticky xl:top-6">
         <InvoicePaper invoice={paper} heading={false} />
       </section>
 
       {ready && (
         <SendDialog
+          shop={shop.name}
           invoice={ready}
           onClose={() => setReady(null)}
           onSent={(sent) => {
@@ -256,8 +258,8 @@ function useSavedDraft(draft: Draft, invoice: Invoice | null) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="surface space-y-4 p-5 md:p-6">
-      <h2 className="font-semibold">{title}</h2>
+    <section className="space-y-5 border-t pt-7">
+      <h2 className="text-[1.15rem] font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
   );
@@ -274,7 +276,7 @@ function Field({ id, label, children, className }: { id: string; label: string; 
 
 function Choice({ id, label, hint, checked, onChange, children }: { id: string; label: string; hint: string; checked: boolean; onChange: (on: boolean) => void; children?: React.ReactNode }) {
   return (
-    <div className="space-y-3 border-t pt-4">
+    <div className="space-y-3 border-t pt-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <Label htmlFor={id}>{label}</Label>
@@ -310,7 +312,7 @@ function Line({
   const amount = lineAmount(parseMoney(line.price, CURRENCY)?.amountMinor ?? "0", line.quantity) ?? "0";
   const label = "text-muted-foreground text-xs font-normal";
   return (
-    <li className="bg-muted/50 grid grid-cols-2 gap-3 rounded-2xl p-3 sm:grid-cols-[6rem_9rem_minmax(0,1fr)]" aria-label={`Line ${index + 1}`}>
+    <li className="bg-accent grid grid-cols-2 gap-3 rounded-[1.25rem] p-4 sm:grid-cols-[6rem_9rem_minmax(0,1fr)]" aria-label={`Line ${index + 1}`}>
       <div className="col-span-2 grid gap-1.5 sm:col-span-3">
         <Label htmlFor={id("name")} className={label}>
           Description
@@ -329,8 +331,11 @@ function Line({
         </Label>
         <Input id={id("price")} value={line.price} onChange={(event) => onChange({ price: event.target.value })} inputMode="decimal" autoComplete="off" placeholder="0.00" className="tabular" {...wrong(id("price"))} />
       </div>
-      <p className="tabular self-end pb-2.5 text-sm font-semibold sm:text-right">{formatMoney({ amountMinor: amount, currency: CURRENCY })}</p>
-      <div className="col-span-1 flex items-center justify-end gap-3 empty:hidden sm:col-span-3 sm:justify-between">
+      <p className="tabular col-span-2 flex items-baseline justify-between gap-4 self-end font-semibold sm:col-span-1 sm:justify-end sm:pb-2.5 sm:text-sm">
+        <span className="text-muted-foreground text-sm font-normal sm:sr-only">Amount</span>
+        {formatMoney({ amountMinor: amount, currency: CURRENCY })}
+      </p>
+      <div className="col-span-2 flex items-center justify-between gap-3 empty:hidden sm:col-span-3">
         {taxes.length > 0 && (
           <label className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
             Tax
@@ -348,7 +353,7 @@ function Line({
           </label>
         )}
         {onRemove && (
-          <Button type="button" variant="ghost" size="sm" className="sm:ml-auto" onClick={onRemove} aria-label={`Remove line ${index + 1}`}>
+          <Button type="button" variant="ghost" size="sm" className="-mr-2 ml-auto" onClick={onRemove} aria-label={`Remove line ${index + 1}`}>
             <Trash /> Remove
           </Button>
         )}
@@ -379,7 +384,7 @@ function Discard({ id, kind }: { id: string; kind: Draft["kind"] }) {
   );
 }
 
-function SendDialog({ invoice, onClose, onSent }: { invoice: Invoice; onClose: () => void; onSent: (sent: Invoice) => void }) {
+function SendDialog({ invoice, shop, onClose, onSent }: { invoice: Invoice; shop: string; onClose: () => void; onSent: (sent: Invoice) => void }) {
   const [state, setState] = useState<ActionResult<{ invoice: Invoice }>>(null);
   const [sending, setSending] = useState<"email" | "link" | null>(null);
   const total = formatMoney({ amountMinor: String(invoice.total), currency: CURRENCY });
@@ -393,6 +398,7 @@ function SendDialog({ invoice, onClose, onSent }: { invoice: Invoice; onClose: (
     setState(answer);
     if (!answer?.ok) return;
     toast.success(how === "email" ? `${answer.invoice.number} is on its way to ${invoice.customer_email}` : `${answer.invoice.number} is ready to share`);
+    if (how === "email") post({ slip: total, shop });
     onClose();
     onSent(answer.invoice);
   };

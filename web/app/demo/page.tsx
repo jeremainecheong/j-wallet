@@ -1,58 +1,73 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ViewTransition } from "react";
 import { Begin, Clear } from "@/components/demo/Begin";
 import { DemoHeader } from "@/components/demo/DemoHeader";
-import { Across, Drawing, Rosette, Seals, Trip } from "@/components/demo/drawings";
+import { GROUND } from "@/components/demo/ground";
 import { More } from "@/components/demo/More";
+import { Thing } from "@/components/demo/Thing";
+import { Headline } from "@/components/home/Headline";
+import { Page } from "@/components/motion/Page";
 import { demoEnabled } from "@/lib/demo/config";
-import { ACTS, startOf, type Act } from "@/lib/demo/path";
+import { ACTS, startOf } from "@/lib/demo/path";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Demo", robots: { index: false } };
 
-const DRAWINGS: Record<Act, React.ReactNode> = { pay: <Trip />, rush: <Rosette />, cheat: <Seals />, move: <Across /> };
+const WIDE = "mx-auto w-full max-w-7xl px-5";
 
 export default function DemoPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="text-vault-foreground min-h-dvh bg-[var(--vault)]" style={{ backgroundImage: "radial-gradient(56rem 30rem at 50% 0, oklch(1 0 0 / 0.08), transparent 70%)" }}>
-      <DemoHeader way={false} />
-      <main className="mx-auto max-w-6xl px-5 pt-8 pb-20 md:pt-16 md:pb-28">
-        <div className="text-center">
-          <h1 className="font-display rise-in mx-auto max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">
-            <span className="block">Press Pay.</span> <em className="text-foil">See what happens.</em>
-          </h1>
-          <p className="text-vault-muted rise-in mx-auto mt-5 max-w-lg text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
-            jwallet is a wallet for customers and a till for shops. Try the part you never see: what keeps the money right.
-          </p>
-        </div>
-        <div className="rise-in mt-8" style={{ "--i": 2 } as React.CSSProperties}>
-          <Begin />
-        </div>
-        <ol className="rise-in mt-8 grid grid-cols-2 gap-x-5 border-t border-white/12 md:mt-14 lg:grid-cols-4 lg:gap-x-10" style={{ "--i": 3 } as React.CSSProperties}>
-          {ACTS.map(({ slug, name, says }, i) => (
-            <li key={slug}>
-              <Link href={startOf(slug)} className="group focus-visible:ring-gold/60 block h-full rounded-lg pt-5 pb-7 outline-none focus-visible:ring-[3px]">
-                <span className="flex items-start justify-between">
-                  <Drawing className="size-14 text-white/75 transition-colors group-hover:text-white md:size-18">{DRAWINGS[slug]}</Drawing>
-                  <span className="text-vault-muted tabular text-sm">{i + 1}</span>
-                </span>
-                <span className="mt-4 block leading-snug font-medium text-balance md:text-lg">{name}</span>
-                <span className="text-vault-muted mt-1 block text-[0.95rem] leading-snug text-pretty">{says}</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-14 md:mt-24">
-          <More title="Or look around by yourself" />
-        </div>
-      </main>
-      <footer className="border-t border-white/12">
-        <div className="text-vault-muted mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm">
-          <p>Everyone and everything here is invented. No real money moves.</p>
-          <Clear />
-        </div>
-      </footer>
-    </div>
+    <Page>
+      <div className="flex min-h-dvh flex-col">
+        <DemoHeader way={false} wide />
+        <main className="flex-1">
+          <div className={cn(WIDE, "flex flex-col gap-x-10 gap-y-6 pt-6 pb-7 md:pt-12 md:pb-10 lg:flex-row lg:items-end lg:justify-between")}>
+            <div className="text-[clamp(2.75rem,12.6vw,3.4rem)] md:text-[5.75rem]">
+              <Headline lines={["Press Pay.", "See what happens."]} />
+            </div>
+            <div className="rise-in lg:w-[22.5rem] lg:shrink-0 lg:pb-2" style={{ "--i": 1 } as React.CSSProperties}>
+              <p className="mb-6 max-w-md text-lg text-pretty">Pay for real with pretend money, then try to break it.</p>
+              <Begin />
+            </div>
+          </div>
+          <ol className="mx-auto grid w-full max-w-7xl grid-cols-2 big-text:grid-cols-1 gap-2.5 px-3 md:gap-3.5 md:px-5 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+            {ACTS.map(({ slug, name, says }, i) => (
+              <li key={slug} className="rise-in grid" style={{ "--i": i + 2 } as React.CSSProperties}>
+                <ViewTransition name={`stage-${slug}`} share="grow" default="none">
+                  <Link
+                    href={startOf(slug)}
+                    className={cn(
+                      "focus-visible:ring-ring/70 relative flex flex-col justify-between gap-3 overflow-x-clip rounded-[1.75rem] p-4 big-text:gap-4 outline-none focus-visible:ring-[3px] focus-visible:ring-offset-2 md:min-h-[28rem] md:p-6.5",
+                      GROUND[slug],
+                    )}
+                  >
+                    <span className="tabular absolute text-lg font-semibold big-text:static">{i + 1}</span>
+                    <ViewTransition name={`thing-${slug}`} share="morph" default="none">
+                      <Thing act={slug} className={cn("big-text:hidden -mx-1 md:-mt-2", i ? "md:-mx-4" : "md:mx-auto md:w-[20rem]")} />
+                    </ViewTransition>
+                    <span>
+                      <span className="font-display block text-[1.35rem] leading-[0.94] text-balance md:text-[2.15rem]">{name}</span>
+                      <span className="mt-1.5 block text-[0.95rem] leading-snug text-pretty md:mt-2.5 md:text-base">{says}</span>
+                    </span>
+                  </Link>
+                </ViewTransition>
+              </li>
+            ))}
+          </ol>
+          <div className={cn(WIDE, "pt-16 pb-20 md:pt-24 md:pb-32")}>
+            <More title="Or be somebody in the app" />
+          </div>
+        </main>
+        <footer className="border-t">
+          <div className={cn(WIDE, "text-muted-foreground flex flex-wrap items-center justify-between gap-4 py-8 text-sm")}>
+            <p>Everyone and everything here is invented, the people in the photographs too. No real money moves.</p>
+            <Clear />
+          </div>
+        </footer>
+      </div>
+    </Page>
   );
 }

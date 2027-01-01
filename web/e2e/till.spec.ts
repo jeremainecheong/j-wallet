@@ -48,12 +48,12 @@ test("a new shop fills its till and sells to someone without an account, who tip
 
   await expect(buyer.getByRole("heading", { name: "Paid $15.00" })).toBeVisible();
   await expect(page.getByText("Includes a $2.50 tip.")).toBeVisible();
-  const number = (await buyer.getByTestId("confirmation").textContent())!;
+  const number = (await buyer.getByTestId("confirmation").filter({ visible: true }).textContent())!;
   await expect(page.getByText(number)).toBeVisible();
   await expectUsable(page);
   await expectUsable(buyer);
   await buyer.reload();
-  await expect(buyer.getByTestId("confirmation")).toHaveText(number);
+  await expect(buyer.getByTestId("confirmation").filter({ visible: true })).toHaveText(number);
   await buyer.context().close();
 
   await test.step("a reload keeps the answer, and the next sale starts empty", async () => {
@@ -92,7 +92,7 @@ test("without a connection the till says so, and only the number on the customer
   const buyer = await anotherPhone(browser, info);
   await buyer.goto(address);
   await payByCard(buyer, "$7.00");
-  const number = (await buyer.getByTestId("confirmation").textContent())!;
+  const number = (await buyer.getByTestId("confirmation").filter({ visible: true }).textContent())!;
   await buyer.context().close();
 
   const asked = page.getByLabel(/Type the four numbers/);

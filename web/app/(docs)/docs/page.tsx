@@ -29,7 +29,7 @@ export default function DocsHome() {
       </div>
 
       <H2 id="how-it-fits-together">How a payment goes</H2>
-      <ol className="my-6 grid gap-x-8 gap-y-6 border-t pt-6 md:grid-cols-4">
+      <ol className="my-6 grid gap-x-8 gap-y-6 border-t pt-6 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Your server", "Creates an order for the amount and gets a checkout_url back."],
           ["Your buyer", "Pays there with their balance, a card, or both."],

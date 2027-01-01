@@ -149,7 +149,7 @@ export function StopDealDialog({ deal }: { deal: Deal }) {
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`Stop ${dealName(deal)}`}>
+        <Button size="sm" variant="ghost" className="bg-[#fff]/55 text-[#161a17] hover:bg-[#fff] hover:text-[#161a17] dark:hover:bg-[#fff]" aria-label={`Stop ${dealName(deal)}`}>
           Stop
         </Button>
       </DialogTrigger>

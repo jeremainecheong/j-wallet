@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 // A shop's own store: anyone with the address can order ahead and pick up.
 export default function StorePage({ params }: { params: Params }) {
   return (
-    <BuyerShell>
+    <BuyerShell wide>
       <Suspense fallback={<StoreSkeleton />}>
         <Store params={params} />
       </Suspense>
@@ -32,7 +32,7 @@ async function Store({ params }: { params: Params }) {
   if (!store) {
     return (
       <div className="mx-auto max-w-md">
-        <StatusCard art="lost" title="No store here">
+        <StatusCard art="bag" title="No store here">
           Check the address, or ask the shop for its link.
         </StatusCard>
       </div>
@@ -44,10 +44,10 @@ async function Store({ params }: { params: Params }) {
 function StoreSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading the store" className="space-y-6">
-      <Skeleton className="h-64 rounded-[2rem]" />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <Skeleton className="h-95 rounded-[1.75rem]" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-3xl" />
+          <Skeleton key={i} className="aspect-square rounded-[1.25rem]" />
         ))}
       </div>
     </div>

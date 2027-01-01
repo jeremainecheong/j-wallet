@@ -58,7 +58,7 @@ test("a shop makes a code, a stranger uses it on a payment link, and the shop se
     await expect(buyer.getByTestId("amount-due")).toHaveText("$32.00");
   });
   await payByCard(buyer, "$32.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await expect(buyer.getByText("−$8.00")).toBeVisible();
   await expectUsable(buyer);
 
@@ -68,13 +68,13 @@ test("a shop makes a code, a stranger uses it on a payment link, and the shop se
 
   await test.step("someone with an account uses the other code once", async () => {
     await buyer.goto(address);
-    await buyer.getByRole("button", { name: "Sign in instead" }).click();
+    await buyer.getByRole("button", { name: /^jwallet balance/ }).click();
     await signInAsBuyer(buyer, newEmail("code"));
     await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
     await type(buyer, "ONCE5");
     await expect(buyer.getByTestId("amount-due")).toHaveText("$35.00");
     await payByCard(buyer, "$35.00");
-    await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+    await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
     await buyer.goto(address);
     await buyer.getByRole("button", { name: "Add a code or gift card" }).click();
     await type(buyer, "ONCE5");

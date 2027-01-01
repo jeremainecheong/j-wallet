@@ -5,7 +5,7 @@ test("a first-time visitor presses Start and goes through all of it", async ({ p
   test.slow(); // five hundred real payments, and perhaps somebody else's first
   await page.goto("/demo");
   await expectUsable(page);
-  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await page.getByRole("link", { name: "Start the two-minute tour" }).click();
   const heading = page.getByRole("heading", { level: 1 });
 
   await expect(heading).toHaveText("Buy a packet of seeds.");

@@ -25,10 +25,10 @@ test("what a regular paid ahead is spent first, on payment links and at the till
 
   const buyer = await anotherPhone(browser, info);
   await buyer.goto(small);
-  await buyer.getByRole("button", { name: "Sign in instead" }).click();
+  await buyer.getByRole("button", { name: /^jwallet balance/ }).click();
   await signInAsBuyer(buyer, newEmail("ahead"));
   await payByCard(buyer, "$20.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await buyDeal(buyer);
 
   await buyer.goto(small);
@@ -41,7 +41,7 @@ test("what a regular paid ahead is spent first, on payment links and at the till
   await expect(due).toHaveText("$20.00");
   await buyer.getByRole("switch").click();
   await buyer.getByRole("button", { name: "Pay with what you paid ahead" }).click();
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await expect(buyer.getByTestId("prepaid-here")).toContainText("$35.00");
   await expectUsable(buyer);
   await buyer.reload();
@@ -52,7 +52,7 @@ test("what a regular paid ahead is spent first, on payment links and at the till
   await expect(buyer.getByText("$60.00 less $35.00 you paid ahead")).toBeVisible();
   await expect(buyer.getByText("•••• 4242")).toBeVisible();
   await buyer.getByRole("button", { name: "Pay $25.00" }).click();
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await expect(buyer.getByText("−$35.00")).toBeVisible();
   await buyer.goto(small);
   await expect(due).toHaveText("$20.00");

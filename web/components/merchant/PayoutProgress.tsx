@@ -9,16 +9,16 @@ const WAITING: Record<string, string> = { sent: "Getting ready now", paid: "Not 
 export function PayoutProgress({ payout }: { payout: Parameters<typeof payoutSteps>[0] }) {
   const steps = payoutSteps(payout);
   return (
-    <ol aria-label="Progress" className="text-sm">
+    <ol aria-label="Progress">
       {steps.map((step, i) => (
         <li key={step.key} className="flex gap-3" aria-current={step.state === "now" ? "step" : undefined}>
           <span className="flex flex-col items-center">
             <Mark state={step.state} />
-            {i < steps.length - 1 && <span className={cn("w-px flex-1", steps[i + 1].state === "next" ? "bg-border" : "bg-foreground/40")} aria-hidden />}
+            {i < steps.length - 1 && <span className={cn("w-px flex-1", steps[i + 1].state === "next" ? "bg-border" : "bg-primary/40")} aria-hidden />}
           </span>
           <span className={cn("grid gap-0.5 pb-5", i === steps.length - 1 && "pb-0")}>
             <span className={cn("font-medium", step.state === "next" && "text-muted-foreground")}>{step.label}</span>
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground text-sm">
               {step.at ? (
                 <>
                   {step.expected && "Expected by "}

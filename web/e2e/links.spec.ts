@@ -29,7 +29,7 @@ test("a shop sells its last seat from a payment link, to someone without an acco
   await expect(buyer.getByTestId("amount-due")).toHaveText("$40.00");
   await expectUsable(buyer);
   await payByCard(buyer, "$40.00");
-  await expect(buyer.getByText("Paid. That was it.")).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
   await expectUsable(buyer);
 
   await test.step("the next person finds it sold out", async () => {

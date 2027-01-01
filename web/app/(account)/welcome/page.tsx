@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "../actions";
 import { ArrowLeft } from "@/components/icons";
+import { AccountPage, Asking } from "@/components/team/AccountPage";
 import { JoinRow, SetUpForm } from "@/components/team/SetUpForms";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentProfile } from "@/lib/team/api";
 
@@ -14,9 +14,11 @@ export const metadata: Metadata = { title: "Set up your business" };
 
 export default function WelcomePage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 rounded-xl bg-white/10" />}>
-      <Welcome />
-    </Suspense>
+    <AccountPage picture="open-up">
+      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+        <Welcome />
+      </Suspense>
+    </AccountPage>
   );
 }
 
@@ -32,39 +34,28 @@ async function Welcome() {
   return (
     <>
       {!nameOnly && invites.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>{invites.length === 1 ? "You have an invite" : "You have invites"}</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5">
+        <section aria-labelledby="invites" className="bg-vault mb-10 rounded-[1.75rem] p-5">
+          <h2 id="invites" className="mb-4 text-lg font-semibold tracking-tight">
+            {invites.length === 1 ? "You have an invite" : "You have invites"}
+          </h2>
+          <div className="space-y-5">
             {invites.map((invite) => (
               <JoinRow key={invite.id} invite={invite} />
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display text-2xl">
-            <h1>{nameOnly ? "What should we call you?" : member ? "Add a business" : "Name your shop"}</h1>
-          </CardTitle>
-          <CardDescription className="text-pretty">
-            {nameOnly
-              ? "Your team sees this name next to what you do."
-              : member
-                ? "It gets its own orders, balance, keys and team. You will be its owner."
-                : "It goes on your stamp card and your receipts. You start in test mode, so nothing here is real money."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SetUpForm askName={!user.name} askBusiness={!nameOnly} />
-        </CardContent>
-      </Card>
-      <div className="text-vault-muted flex flex-wrap items-center justify-center gap-x-1 text-sm">
+      <Asking title={nameOnly ? "What should we call you?" : member ? "Add a business" : "Name your shop"}>
+        {nameOnly
+          ? "Your team sees this name next to what you do."
+          : member
+            ? "It gets its own orders, balance, keys and team. You will be its owner."
+            : "It goes on your stamp card and your receipts. You start in test mode, so nothing here is real money."}
+      </Asking>
+      <SetUpForm askName={!user.name} askBusiness={!nameOnly} />
+      <div className="text-muted-foreground mt-7 flex flex-wrap items-center justify-center gap-x-1 text-sm">
         {member ? (
-          <Button asChild variant="link" className="text-vault-foreground">
+          <Button asChild variant="link" className="text-foreground">
             <Link href="/dashboard">
               <ArrowLeft /> Back to the dashboard
             </Link>
@@ -72,7 +63,7 @@ async function Welcome() {
         ) : (
           <form action={signOut} className="flex flex-wrap items-center justify-center">
             <span className="break-all">Signed in as {user.email}.</span>
-            <Button type="submit" variant="link" className="text-vault-foreground px-1.5">
+            <Button type="submit" variant="link" className="text-foreground px-1.5">
               Use another email
             </Button>
           </form>

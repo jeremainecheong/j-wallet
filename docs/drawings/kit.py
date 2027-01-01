@@ -34,7 +34,7 @@ WORD_H, WORD = re.search(r'height: (\d+), d: "([^"]+)"', LOGO).groups()
 # The one place for the typefaces. Titles and big figures are set with weight=HEAD; jwallet's own typeface, which comes from web/design/type.
 # The logo is not here: it comes from web/components/shell/logo-paths.ts above.
 TEXT_FONT = WEB / "public/fonts/hanken-grotesk.woff2"
-HEAD_FONT, HEAD_WEIGHT = WEB / "app/fonts/jwallet-display.woff2", 700
+HEAD_FONT, HEAD_WEIGHT = WEB / "public/fonts/jwallet-display.woff2", 700
 HEAD = "head"
 
 

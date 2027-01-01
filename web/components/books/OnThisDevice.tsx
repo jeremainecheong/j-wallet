@@ -22,7 +22,7 @@ export function OnThisDevice({ checkpoint, publicKey }: { checkpoint: string; pu
   }, [checkpoint, publicKey]);
   return (
     <div aria-live="polite">
-      <p className="text-vault-muted max-w-lg text-pretty">{state.text}</p>
+      <p className="text-muted-foreground max-w-lg text-pretty">{state.text}</p>
       {state.failure === "history" && (
         <Button variant="secondary" className="mt-4" onClick={() => saveFile("jwallet-seen.json", lastSeen())}>
           Save what this device remembers

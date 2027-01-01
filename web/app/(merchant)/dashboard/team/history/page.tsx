@@ -55,7 +55,7 @@ async function Events({ searchParams }: { searchParams: SearchParams }) {
       <Card className="py-2">
         <ul className="divide-y">
           {page.data.map((event) => (
-            <li key={event.id} className="flex items-start gap-4 px-6 py-4">
+            <li key={event.id} className="flex items-start gap-4 py-4">
               <Coin name={event.actor} className="size-8 text-sm" />
               <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-6">
                 <p className="min-w-0 flex-1 text-sm break-words">

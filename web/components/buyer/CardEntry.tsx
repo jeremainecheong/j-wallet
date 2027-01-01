@@ -129,15 +129,44 @@ function TestCardForm({ ref, disabled, onReady }: Fields) {
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor={`${id}-number`}>Card number</Label>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <Label htmlFor={`${id}-number`}>Card number</Label>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={disabled}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-1.5 -my-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-sm underline underline-offset-4 outline-none focus-visible:ring-[3px]"
+            >
+              Fill in a test card <ChevronDownIcon className="size-4" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              {TEST_CARDS.filter((c) => c.label).map((c) => (
+                <DropdownMenuItem
+                  key={c.number}
+                  onSelect={() => {
+                    setCard({ number: formatCardNumber(c.number), expiry: "12 / 34", cvc: "123" });
+                    setInvalid(null);
+                  }}
+                >
+                  <CardBrand brand={c.brand} />
+                  <span className="flex flex-col">
+                    <span>{c.label}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {brandName(c.brand)} ending {c.number.slice(-4)}
+                    </span>
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <div className="relative">
           <Input
             {...field("number")}
             onChange={(e) => change("number", formatCardNumber(e.target.value))}
             placeholder="1234 1234 1234 1234"
-            className="tabular h-11 pr-16"
+            className="tabular h-12 pr-16"
           />
           <span className="pointer-events-none absolute inset-y-0 right-2.5 grid place-items-center">
             {brand ? <CardBrand brand={brand} /> : <CreditCard className="text-muted-foreground size-5" aria-hidden />}
@@ -151,7 +180,7 @@ function TestCardForm({ ref, disabled, onReady }: Fields) {
             {...field("expiry")}
             onChange={(e) => change("expiry", formatExpiry(e.target.value))}
             placeholder="MM / YY"
-            className="tabular h-11"
+            className="tabular h-12"
           />
         </div>
         <div className="space-y-2">
@@ -160,43 +189,16 @@ function TestCardForm({ ref, disabled, onReady }: Fields) {
             {...field("cvc")}
             onChange={(e) => change("cvc", e.target.value.replace(/\D/g, "").slice(0, brand === "amex" ? 4 : 3))}
             placeholder={brand === "amex" ? "1234" : "123"}
-            className="tabular h-11"
+            className="tabular h-12"
           />
         </div>
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          disabled={disabled}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-md text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
-        >
-          Fill in a test card <ChevronDownIcon className="size-4" aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-72">
-          {TEST_CARDS.filter((c) => c.label).map((c) => (
-            <DropdownMenuItem
-              key={c.number}
-              onSelect={() => {
-                setCard({ number: formatCardNumber(c.number), expiry: "12 / 34", cvc: "123" });
-                setInvalid(null);
-              }}
-            >
-              <CardBrand brand={c.brand} />
-              <span className="flex flex-col">
-                <span>{c.label}</span>
-                <span className="text-muted-foreground text-xs">
-                  {brandName(c.brand)} ending {c.number.slice(-4)}
-                </span>
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }
 
 // Stripe's iframe cannot read our CSS variables, so pass the text colour in.
 function textColor(): string {
-  if (typeof document === "undefined") return "#0a0a0a";
-  return document.documentElement.classList.contains("dark") ? "#fafafa" : "#0a0a0a";
+  if (typeof document === "undefined") return "#161a17";
+  return document.documentElement.classList.contains("dark") ? "#ffffff" : "#161a17";
 }

@@ -1,0 +1,918 @@
+/* Movement that belongs to no single page. One curve to arrive (ease-out-expo) and a faster one to leave. Everything here is
+   off or a plain fade for somebody who asked for less motion, and what follows the pointer exists only where there is one
+   (components/motion/Pointer). */
+@theme {
+  --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A card to show, never one to work on: it leans at most 3.5 degrees towards the pointer, and a sheen crosses it. */
+  [data-tilt] {
+    transform: perspective(64rem) rotateX(calc(var(--py, 0) * -3.5deg)) rotateY(calc(var(--px, 0) * 3.5deg));
+    transition: transform 0.6s var(--ease-out-expo);
+    &[data-near] {
+      transition-duration: 0.14s;
+    }
+    &::after {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: inherit;
+      background: radial-gradient(38rem circle at calc(50% + var(--px, 0) * 50%) calc(50% + var(--py, 0) * 50%), #ffffff38, #ffffff00 42%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s;
+      content: "";
+    }
+    &[data-near]::after {
+      opacity: 1;
+    }
+  }
+  [data-magnet] {
+    translate: calc(var(--px, 0) * 4px) calc(var(--py, 0) * 3px);
+    transition: translate 0.45s var(--ease-out-expo), scale 0.15s, background-color 0.15s, background-position 0.8s var(--ease-out-expo);
+    &[data-near] {
+      transition-duration: 0.12s, 0.15s, 0.15s, 0.8s;
+    }
+  }
+  /* A leather object drops in, settles, and then keeps an eye on the pointer. */
+  .watches {
+    transform: perspective(50rem) rotateX(calc(var(--py, 0) * -9deg)) rotateY(calc(var(--px, 0) * 12deg)) translate(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 4px));
+    transition: transform 0.5s var(--ease-out-expo);
+    animation: settle 0.9s var(--ease-out-expo) backwards;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 -2.25rem;
+    rotate: -9deg;
+  }
+  55% {
+    opacity: 1;
+    rotate: 2.5deg;
+  }
+}
+
+/* A light crosses the main button once when the pointer comes to it. */
+@utility sheen {
+  background-image: linear-gradient(105deg, #ffffff00 38%, #ffffff38 50%, #ffffff00 62%);
+  background-position: 130% 0;
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  &:hover {
+    background-position: -40% 0;
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale, translate, background-position;
+    transition-duration: 0.15s, 0.15s, 0.15s, 0.15s, 0.15s, 0.15s, 0.12s, 0.8s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    background-image: none;
+  }
+}
+
+/* A photograph is uncovered as it comes up the page: its frame opens while the picture settles to its size. */
+@utility uncover {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: uncover linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+      & > img {
+        animation: uncover-picture linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 60%;
+      }
+    }
+  }
+}
+@keyframes uncover {
+  from {
+    clip-path: inset(12% 7% 0 7% round 2.5rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 1.75rem);
+  }
+}
+@keyframes uncover-picture {
+  from {
+    scale: 1.14;
+  }
+}
+
+/* A picture that fills the top of a page stays back while the page moves on. */
+@utility stays-back {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      animation: stays-back linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100svh;
+    }
+  }
+}
+@keyframes stays-back {
+  to {
+    transform: translateY(9%) scale(1.06);
+  }
+}
+
+/* One highlight for a list of links: it slides to the one under the pointer, and back to the one that is open. */
+@supports (anchor-name: --a) {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .glides {
+      position: relative;
+      isolation: isolate;
+      anchor-scope: --here;
+      &::before {
+        position: absolute;
+        inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+        z-index: -1;
+        border-radius: 10px;
+        background: var(--glide, var(--sidebar-accent));
+        opacity: 0;
+        transition: inset 0.28s var(--ease-out-expo), opacity 0.15s;
+        position-anchor: --here;
+        content: "";
+      }
+      &:has(> a:hover, > a[aria-current])::before {
+        opacity: 1;
+      }
+      & > a:hover,
+      &:not(:has(> a:hover)) > a[aria-current] {
+        anchor-name: --here;
+      }
+      & > a,
+      & > a:hover {
+        background: none;
+      }
+    }
+  }
+}
+
+/* The small icons answer once when the pointer comes to their button or link, each in its own way. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button, summary):hover :is(svg, span > svg)[data-icon] {
+    animation: 0.5s var(--ease-out-expo);
+  }
+  :is(a, button):hover svg:is([data-icon="navigation/forward"], [data-icon="action/open-external"], [data-icon="action/sign-out"], [data-icon="action/send"], [data-icon="navigation/chevron-right"]) {
+    animation-name: nudge-on;
+  }
+  :is(a, button):hover svg:is([data-icon="navigation/back"], [data-icon="navigation/chevron-left"], [data-icon="action/undo"]) {
+    animation-name: nudge-back;
+  }
+  :is(a, button):hover svg:is([data-icon="action/download"], [data-icon="action/save"]) {
+    animation-name: nudge-down;
+  }
+  :is(a, button):hover svg:is([data-icon="action/refresh"], [data-icon="action/retry"], [data-icon="action/repeat"], [data-icon="navigation/settings"], [data-icon="action/add"], [data-icon="action/close"]) {
+    animation-name: turn-once;
+  }
+  :is(a, button):hover svg:is([data-icon="objects/email"], [data-icon="status/alerts"], [data-icon="money/gift"], [data-icon="objects/key"], [data-icon="action/delete"], [data-icon="money/code"], [data-icon="money/reward"]) {
+    animation-name: wiggle;
+  }
+  :is(a, button):hover svg:is([data-icon="action/copy"], [data-icon="action/scan"], [data-icon="action/search"], [data-icon="money/wallet"], [data-icon="money/card"], [data-icon="money/cart"], [data-icon="money/shop"], [data-icon="objects/phone"], [data-icon="money/receive-code"], [data-icon="media/play"]) {
+    animation-name: swell;
+  }
+}
+@keyframes nudge-on {
+  40% {
+    translate: 3px 0;
+  }
+}
+@keyframes nudge-back {
+  40% {
+    translate: -3px 0;
+  }
+}
+@keyframes nudge-down {
+  40% {
+    translate: 0 3px;
+  }
+}
+@keyframes turn-once {
+  to {
+    rotate: 90deg;
+  }
+}
+@keyframes wiggle {
+  25% {
+    rotate: -13deg;
+  }
+  55% {
+    rotate: 9deg;
+  }
+  80% {
+    rotate: -4deg;
+  }
+}
+@keyframes swell {
+  40% {
+    scale: 1.16;
+  }
+}
+
+/* A tick is drawn, a knob stretches on its way, a dot lands. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="checkbox-indicator"][data-state="checked"] svg {
+    animation: tick 0.32s var(--ease-out-expo);
+  }
+  [data-slot="radio-group-indicator"][data-state="checked"] svg {
+    animation: dot 0.28s var(--ease-out-expo);
+  }
+  [data-slot="switch"]:active [data-slot="switch-thumb"] {
+    width: 1.75rem;
+  }
+  [data-slot="switch"][data-state="checked"]:active [data-slot="switch-thumb"] {
+    translate: -0.25rem 0;
+  }
+}
+@keyframes tick {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes dot {
+  from {
+    scale: 0;
+  }
+}
+
+/* While something is on its way, one light passes over its place. */
+@utility waiting {
+  background-image: linear-gradient(100deg, #ffffff00 30%, color-mix(in srgb, var(--background) 65%, transparent) 50%, #ffffff00 70%);
+  background-size: 240% 100%;
+  background-repeat: no-repeat;
+  animation: waiting 1.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    background-image: none;
+    animation: none;
+  }
+}
+@keyframes waiting {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* From one page to the next: the old one leaves quickly, the new one comes up into place, and the header does not move. What is
+   on both pages travels from one place to the other ("morph"). */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: 0.13s var(--ease-exit) both page-out;
+}
+::view-transition-new(.page) {
+  animation: 0.38s 0.08s var(--ease-out-expo) both page-in;
+}
+::view-transition-group(.morph) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-group(.morph) {
+  z-index: 2;
+}
+/* A tile that becomes the stage of the page it leads to. */
+::view-transition-group(.grow) {
+  z-index: 1;
+  border-radius: 1.75rem;
+  overflow: clip;
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out-expo);
+}
+::view-transition-old(.grow),
+::view-transition-new(.grow) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+::view-transition-old(.grow) {
+  animation: 0.22s var(--ease-exit) both page-out;
+}
+::view-transition-new(.grow) {
+  animation: 0.3s 0.06s ease-out both page-fade;
+}
+::view-transition-group(site-header) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.1rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* The leather at the foot of a public page comes up out of the edge of the window. */
+.foot {
+  margin-top: clamp(-5rem, -4vw, -1rem);
+}
+.foot-leather {
+  filter: drop-shadow(0 -6px 14px #161a1733);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .foot {
+      view-timeline: --foot;
+    }
+    .foot-leather {
+      animation: foot-up linear both;
+      animation-timeline: --foot;
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes foot-up {
+  from {
+    transform: translateY(46%);
+  }
+}
+
+/* A shop's card behind the lower edge of its photograph (components/home/ShopRow). */
+.shop-photo-card {
+  translate: 0 calc(100% - 1.9rem);
+  rotate: -2.5deg;
+  transition: translate 0.55s var(--ease-out-expo), rotate 0.55s var(--ease-out-expo);
+  .shop-photo:hover & {
+    translate: none;
+    rotate: 0deg;
+  }
+}
+@media (hover: none) {
+  @supports (animation-timeline: view(inline)) {
+    .shop-photo-card {
+      animation: card-out linear both;
+      animation-timeline: view(inline);
+      animation-range: cover 30% cover 50%;
+    }
+  }
+  @supports not (animation-timeline: view(inline)) {
+    .shop-photo-card {
+      translate: none;
+      rotate: 0deg;
+    }
+  }
+}
+/* Where the photographs do not scroll sideways there is no middle to come to: the card is simply out. */
+@media (hover: none) {
+  .shop-photo-card.on-hover {
+    translate: none;
+    rotate: 0deg;
+    animation: none;
+  }
+}
+@keyframes card-out {
+  to {
+    translate: none;
+    rotate: 0deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-photo-card {
+    translate: none;
+    rotate: 0deg;
+    transition: none;
+    animation: none;
+  }
+}
+
+/* The rubber stamp that stands beside the phone on the homepage (components/home/StampPhone). On a phone there is no room
+   beside it, so there it only comes to do its work. */
+.stamp-tool {
+  position: absolute;
+  z-index: 6;
+  bottom: 2.5rem;
+  left: -15.5rem;
+  width: 11.5rem;
+  height: auto;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 18px 14px #161a1740);
+  @media (max-width: 63.99rem) {
+    right: -1rem;
+    bottom: 30%;
+    left: auto;
+    width: 7rem;
+    opacity: 0;
+  }
+}
+
+/* Paper out of a till's printer: in short steps, as the motor feeds it. */
+@keyframes feed {
+  from {
+    transform: translateY(-101%);
+  }
+}
+@utility feed {
+  animation: feed 1.1s steps(16, end) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+
+/* The next line on a receipt that is still in the printer: the paper moves on by as much as the line is high. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    .printed-line {
+      overflow: clip;
+      interpolate-size: allow-keywords;
+      animation: printed-line 0.26s steps(7, end) backwards;
+    }
+  }
+}
+@keyframes printed-line {
+  from {
+    height: 0;
+    padding-block: 0;
+  }
+}
+
+/* A row that came in while somebody was looking: lit for a moment. */
+.arrives {
+  animation: arrives 2.6s ease-out backwards;
+}
+@keyframes arrives {
+  0%,
+  25% {
+    background: color-mix(in srgb, #f7e8ae var(--lit, 78%), transparent);
+  }
+}
+.dark .arrives {
+  --lit: 26%;
+}
+
+/* One of the four things to do in the demo (components/demo/Thing): its moving part is nearer than the rest, so it follows the
+   pointer further. */
+.watches.thing {
+  transform: none;
+  & > img {
+    position: absolute;
+    user-select: none;
+  }
+  & > [data-part="over"] {
+    opacity: 0;
+  }
+  & > [data-part="part"] {
+    translate: calc(var(--px, 0) * 5%) calc(var(--py, 0) * 5%);
+    transition: translate 0.5s var(--ease-out-expo);
+    filter: drop-shadow(0 14px 10px #161a1738);
+    transform-origin: 50% 80%;
+  }
+  & > [data-part="base"] {
+    translate: calc(var(--px, 0) * -0.8%) calc(var(--py, 0) * -0.8%);
+    transition: translate 0.5s var(--ease-out-expo);
+    transform-origin: 50% 92%;
+  }
+}
+
+/* Paid (components/motion/PaidTick). */
+.paid-tick path {
+  stroke-dasharray: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paid-tick {
+    animation: land 0.5s var(--ease-out-expo) both;
+    &::after {
+      position: absolute;
+      inset: 0;
+      border: 2px solid var(--success);
+      border-radius: inherit;
+      animation: ring-out 0.9s 0.3s var(--ease-out-expo) both;
+      content: "";
+    }
+    & path {
+      animation: draw 0.36s 0.26s cubic-bezier(0.65, 0, 0.35, 1) both;
+    }
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+@keyframes ring-out {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A shop's card waits for the stamp that is on its way (components/rewards/Stamping). */
+.stamping:not([data-going]) .stamp-in {
+  animation-play-state: paused;
+}
+
+/* The notebook in the photograph on the help page (components/help/Notebook): its rules, the marker that goes over the best
+   answer, and the answer as it is written down. */
+.ruled::before {
+  position: absolute;
+  inset: calc(-1 * var(--line)) calc(-12 * var(--dot)) 0 calc(-30 * var(--dot));
+  z-index: -1;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), #2c403326 0 var(--line));
+  content: "";
+}
+.marker {
+  margin-inline: -0.2em;
+  padding-inline: 0.2em;
+  background: linear-gradient(#fff3ae, #fff3ae) 0 60% / 0 92% no-repeat;
+  transition: background-size 0.24s;
+  &[data-on] {
+    background-size: 100% 92%;
+    transition: background-size 0.6s var(--ease-out-expo);
+  }
+}
+@utility penned {
+  mask: linear-gradient(105deg, #000 45%, #0000 55%) 0 0 / 250% 100%;
+  animation: penned 0.9s 0.15s linear both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
+  }
+}
+@keyframes penned {
+  from {
+    mask-position: 100% 0;
+  }
+}
+
+/* The bag of an order (components/store/OrderBag). */
+.order-bag-tag {
+  position: absolute;
+  top: 26%;
+  right: -12%;
+  max-width: 88%;
+  overflow: hidden;
+  padding: 0.6em 0.75em 0.55em 1.5em;
+  border-radius: 0.35em 0.6em 0.6em 0.35em;
+  background: radial-gradient(circle at 0.75em 50%, #161a17 0.17em, #0000 0.19em), #ffffff;
+  box-shadow: 0 10px 14px -8px #161a1773;
+  color: #161a17;
+  font-size: 1.15rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  rotate: 7deg;
+  transform-origin: 0.75em 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .order-bag {
+    animation: bag-stands 0.7s 0.15s var(--ease-out-expo) both;
+  }
+  .order-bag-self {
+    transform-origin: 50% 96%;
+    [data-state="PREPARING"] > & {
+      animation: bag-fills 4.6s 1.2s infinite;
+    }
+    [data-state="READY"] > & {
+      animation: bag-hops 0.9s 0.2s;
+    }
+  }
+  .order-bag-tag {
+    animation: tag-swings 2.6s 0.5s var(--ease-out-expo) both;
+  }
+}
+@keyframes bag-stands {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+  }
+}
+@keyframes bag-fills {
+  0%,
+  82%,
+  100% {
+    transform: none;
+  }
+  86% {
+    transform: scale(1.04, 0.94);
+  }
+  91% {
+    transform: scale(0.985, 1.025);
+  }
+}
+@keyframes bag-hops {
+  20% {
+    transform: scale(1.07, 0.9);
+  }
+  48% {
+    transform: translateY(-15%) scale(0.96, 1.05);
+  }
+  72% {
+    transform: scale(1.05, 0.94);
+  }
+}
+@keyframes tag-swings {
+  0% {
+    rotate: 46deg;
+  }
+  30% {
+    rotate: -9deg;
+  }
+  62% {
+    rotate: 15deg;
+  }
+}
+
+/* A page that is not there (components/shell/EmptyPocket): the moth that lived in the empty wallet. Its wings beat in the air and
+   open and close slowly when it sits. */
+.moth {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3.4rem;
+  margin: -1.4rem 0 0 -1.7rem;
+  pointer-events: none;
+  translate: 50cqw 56cqw;
+  z-index: 0;
+  filter: drop-shadow(0 7px 5px #161a1759);
+  @media (min-width: 48rem) {
+    width: 4.2rem;
+    margin: -1.7rem 0 0 -2.1rem;
+  }
+  &[data-out] {
+    z-index: 3;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    translate: 73cqw 54cqw;
+    rotate: 18deg;
+    z-index: 3;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moth-wing {
+    transform-origin: 50px 0;
+    animation: wing 2.8s ease-in-out infinite alternate;
+    .moth[data-flying] & {
+      animation: wing 0.075s linear infinite alternate;
+    }
+  }
+}
+@keyframes wing {
+  to {
+    transform: scaleX(0.42);
+  }
+}
+
+/* A gift card comes in an envelope (components/gifts/GiftFace): the flap opens, the card is drawn out of it and the envelope falls
+   away. With less motion there is no envelope. */
+.envelope {
+  position: absolute;
+  top: -2.5%;
+  left: -2.5%;
+  width: 105%;
+  height: 105%;
+  pointer-events: none;
+}
+.envelope-paper {
+  filter: drop-shadow(0 1.1rem 1.1rem oklch(0 0 0 / 0.13));
+}
+@media (prefers-reduced-motion: reduce) {
+  .envelope {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening {
+    isolation: isolate;
+    & > section {
+      z-index: 1;
+      animation:
+        gift-out 1.15s 0.95s both,
+        unseen 0.01s 0.45s backwards;
+    }
+    & > .envelope {
+      z-index: 2;
+      animation:
+        rise 0.45s var(--ease-out-expo) backwards,
+        envelope-off 0.8s 1.45s cubic-bezier(0.55, 0, 0.9, 0.6) both;
+    }
+    & > .envelope:first-child {
+      z-index: 0;
+    }
+    & > .envelope-top {
+      perspective: 50rem;
+      animation:
+        rise 0.45s var(--ease-out-expo) backwards,
+        envelope-off 0.8s 1.45s cubic-bezier(0.55, 0, 0.9, 0.6) both,
+        flap-behind 0.01s 0.78s forwards;
+    }
+  }
+  .envelope-flap {
+    animation: flap-open 0.5s 0.5s cubic-bezier(0.5, 0, 0.3, 1) both;
+  }
+  .envelope-words {
+    animation: rise 0.6s 2.1s var(--ease-out-expo) backwards;
+  }
+}
+@keyframes flap-open {
+  to {
+    transform: rotateX(180deg);
+  }
+}
+@keyframes unseen {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes flap-behind {
+  to {
+    z-index: 0;
+  }
+}
+@keyframes envelope-off {
+  from {
+    translate: 0 50%;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 135%;
+  }
+}
+@keyframes gift-out {
+  from {
+    translate: 0 50%;
+    scale: 0.97;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  70% {
+    translate: 0 -5%;
+    scale: 1.015;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1);
+  }
+}
+
+/* Something sent: a slip goes into an envelope, the envelope is sealed and flies off (components/motion/Posted). */
+.posted {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  pointer-events: none;
+}
+.posted-envelope {
+  position: relative;
+  isolation: isolate;
+  width: min(19rem, 72vw);
+  aspect-ratio: 300 / 190;
+  animation:
+    posted-in 0.3s var(--ease-out-expo) backwards,
+    posted-off 0.72s 0.98s forwards;
+  & > svg:first-child {
+    z-index: 0;
+  }
+}
+.posted-slip {
+  position: absolute;
+  inset: 5% 6% 4%;
+  z-index: 1;
+  animation: posted-slip 0.42s 0.2s cubic-bezier(0.5, 0, 0.25, 1) both;
+}
+.posted-front {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.posted-top {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  perspective: 50rem;
+  animation: flap-behind 0.01s 0.7s reverse both;
+}
+.posted-flap {
+  animation: flap-open 0.38s 0.52s cubic-bezier(0.5, 0, 0.3, 1) reverse both;
+}
+@keyframes posted-in {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+    scale: 0.92;
+  }
+}
+@keyframes posted-slip {
+  from {
+    translate: 0 -62%;
+  }
+}
+@keyframes posted-off {
+  22% {
+    transform: translate(-1rem, 0.9rem) rotate(-5deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(62vw, -72vh) rotate(18deg) scale(0.55);
+  }
+}
+
+/* Papers on the desk of the wallet's pages: a calendar whose top leaf tears off, and statements that fan out. */
+@media (prefers-reduced-motion: no-preference) {
+  .leaf-torn {
+    transform-origin: 10% 0;
+    animation: leaf-torn 0.62s forwards;
+  }
+  .desk-calendar:hover > .leaf:not(.leaf-torn) {
+    transform: perspective(40rem) rotateX(7deg);
+  }
+  .leaf {
+    transform-origin: 50% 0;
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+}
+@keyframes leaf-torn {
+  28% {
+    transform: perspective(40rem) rotateX(24deg) rotate(3deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: perspective(40rem) translate(34%, 74%) rotateX(38deg) rotate(21deg);
+  }
+}
+.sheet {
+  box-shadow: 0 1px 2px #161a1726;
+  transform: rotate(var(--turn));
+  transition: transform 0.5s var(--ease-out-expo);
+}
+.sheets:hover .sheet {
+  transform: translateX(var(--out)) rotate(calc(var(--turn) * 1.9));
+}
+
+/* The dot on the j of the logo is the symbol, a little wallet: under the pointer it hops and opens once. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  a:hover .logo-dot {
+    animation: dot-hops 0.62s var(--ease-out-expo);
+    & > path {
+      transform-box: fill-box;
+      transform-origin: 100% 100%;
+    }
+    & > path:last-child {
+      animation: dot-opens 0.62s ease-out;
+    }
+  }
+}
+@keyframes dot-hops {
+  22% {
+    transform: translateY(18px);
+  }
+  55% {
+    transform: translateY(-110px);
+  }
+}
+@keyframes dot-opens {
+  22% {
+    transform: none;
+  }
+  58% {
+    transform: rotate(34deg) translateY(-8%);
+  }
+}

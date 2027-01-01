@@ -12,7 +12,8 @@ test("staff take a feature from one shop, the shop is told, and get it back", as
   await page.goto("/customers");
   await page.getByLabel("Email, name, shop or order").fill("Fern & Field");
   await page.keyboard.press("Enter");
-  await page.getByRole("link", { name: "Fern & Field" }).first().click();
+  // The one its dashboard opens here. Its live twin has the same name, and either may come first.
+  await page.getByRole("listitem").filter({ hasText: "Shop, test" }).getByRole("link", { name: "Fern & Field" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Features" })).toBeVisible();
   await expectUsable(page);
 

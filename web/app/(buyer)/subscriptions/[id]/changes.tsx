@@ -21,6 +21,7 @@ import {
 import { graphql } from "@/lib/graphql";
 import { dayText, planPrice } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
+import { TILE, TILE_ON } from "../../checkout/[orderId]/parts";
 import { MoveError } from "../../wallet/parts";
 
 type Changed = { sub: Subscription; onChange: (subscription: Subscription) => void };
@@ -78,7 +79,7 @@ export function CancelDialog({ sub, onChange }: Changed) {
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="lg" className="text-destructive hover:text-destructive">
+        <Button variant="outline" size="xl" className="text-destructive hover:text-destructive">
           End subscription
         </Button>
       </DialogTrigger>
@@ -122,7 +123,7 @@ export function PauseDialog({ sub, disabled, onChange }: Changed & { disabled: b
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg" disabled={disabled}>
+        <Button variant="outline" size="xl" disabled={disabled}>
           Pause
         </Button>
       </DialogTrigger>
@@ -139,8 +140,9 @@ export function PauseDialog({ sub, disabled, onChange }: Changed & { disabled: b
             <label
               key={choice.months}
               className={cn(
-                "has-focus-visible:ring-ring/50 flex min-h-12 cursor-pointer items-center rounded-2xl border px-4 text-sm font-medium has-focus-visible:ring-[3px]",
-                months === choice.months ? "border-primary bg-primary/5" : "hover:bg-muted/60",
+                TILE,
+                "has-focus-visible:ring-ring/50 min-h-13 cursor-pointer font-medium has-focus-visible:ring-[3px]",
+                months === choice.months ? TILE_ON : "hover:bg-muted",
               )}
             >
               <input type="radio" name="months" className="sr-only" checked={months === choice.months} onChange={() => setMonths(choice.months)} />
@@ -202,15 +204,15 @@ export function ChangePayment({ sub, viewer, disabled, onChange }: Changed & { v
   }
 
   return (
-    <div className="surface flex min-h-16 items-center gap-3 py-3 pr-3 pl-4">
-      <Icon className="size-5 shrink-0" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm" data-testid="pays-with">
-        <span className="block font-medium">{wallet ? "jwallet balance" : cards === null ? "Card" : `Your ${cardName}`.replace("Your a ", "A ")}</span>
+    <div className="flex min-h-20 items-center gap-4 border-y py-4">
+      <Icon className="size-6 shrink-0" aria-hidden />
+      <p className="min-w-0 flex-1" data-testid="pays-with">
+        <span className="block font-semibold">{wallet ? "jwallet balance" : cards === null ? "Card" : `Your ${cardName}`.replace("Your a ", "A ")}</span>
         <span className="text-muted-foreground">{wallet && sub.cardId ? `Then ${cardName}, if it is too low` : "Pays each time"}</span>
       </p>
       <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
         <DialogTrigger asChild>
-          <Button variant="outline" size="sm" disabled={disabled} aria-label="Change how you pay">
+          <Button variant="outline" disabled={disabled} aria-label="Change how you pay">
             Change
           </Button>
         </DialogTrigger>

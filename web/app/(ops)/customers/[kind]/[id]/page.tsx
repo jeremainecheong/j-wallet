@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { DataError, Empty, Loading, Tabs } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsQuery } from "@/lib/ops/client";
@@ -38,19 +38,11 @@ async function Timeline({ params, searchParams }: Props) {
   }
 
   return (
-    <section aria-labelledby="timeline" className="space-y-5">
+    <section aria-labelledby="timeline" className="space-y-5 border-t pt-7">
       <h2 id="timeline" className={styles.sectionTitle}>
         What happened
       </h2>
-      <nav aria-label="Show" className="-mx-1 overflow-x-auto px-1">
-        <div className={styles.tabs}>
-          {tabs.map((tab) => (
-            <Link key={tab.label} href={href(tab.group)} scroll={false} aria-current={tab.group === group ? "true" : undefined} className={tab.group === group ? styles.tabActive : styles.tab}>
-              {tab.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <Tabs label="Show" items={tabs.map((tab) => ({ label: tab.label, href: href(tab.group), on: tab.group === group, stay: true }))} />
       {timeline.events.length === 0 ? <Empty>{group ? "Nothing like that has happened." : "Nothing has happened yet."}</Empty> : <Events events={timeline.events} kind={kind} />}
       {(cursor || timeline.nextCursor) && (
         <p className="flex flex-wrap justify-between gap-2">
@@ -77,7 +69,7 @@ function Events({ events, kind }: { events: TimelineEvent[]; kind: CustomerKind 
   return [...months].map(([month, inMonth]) => (
     <div key={month} className="space-y-2">
       <h3 className="text-muted-foreground text-sm font-medium">{month}</h3>
-      <ol className="bg-card border-border/70 divide-y rounded-3xl border">
+      <ol className="divide-y border-y">
         {inMonth.map((event) => (
           <Event key={event.type + event.id} event={event} kind={kind} />
         ))}
@@ -93,16 +85,16 @@ function Event({ event, kind }: { event: TimelineEvent; kind: CustomerKind }) {
   const shop = kind === "buyer" && event.merchantId && { href: customerPath("merchant", event.merchantId), label: "Open the shop" };
   const links = [follow, person, shop].filter((link) => !!link);
   return (
-    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-5 py-3 text-sm md:px-6">
+    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-0.5 py-3 text-sm">
       <div className="min-w-0 flex-1 basis-56 space-y-0.5">
         <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="font-medium break-words">{words.title}</span>
           {words.status && <StatusBadge status={words.status.code} label={words.status.label} />}
         </p>
-        {words.detail && <p className="text-muted-foreground break-words">{words.detail}</p>}
         {event.note && <p className="break-words whitespace-pre-line">{event.note}</p>}
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          <span>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-4 text-xs">
+          {words.detail && <span className="text-sm break-words">{words.detail}</span>}
+          <span className="tabular">
             {formatTime(event.at)}
             {event.actorName && `, by ${event.actorName}`}
           </span>

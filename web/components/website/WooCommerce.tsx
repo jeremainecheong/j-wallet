@@ -11,9 +11,9 @@ const STEPS = [
 // For a shop whose website already has a cart. It needs no payment links.
 export function WooCommerce({ api }: { api: string }) {
   return (
-    <section className="surface grid gap-8 p-6 md:grid-cols-2 md:p-8" aria-labelledby="woocommerce">
+    <section className="grid grid-cols-1 gap-x-14 gap-y-8 border-t pt-10 md:grid-cols-2" aria-labelledby="woocommerce">
       <div>
-        <h2 id="woocommerce" className="font-display text-2xl">
+        <h2 id="woocommerce" className="font-display text-[2.1rem] leading-[0.95] text-balance">
           Running a WooCommerce shop?
         </h2>
         <p className="text-muted-foreground mt-3 max-w-md text-pretty">
@@ -33,7 +33,7 @@ export function WooCommerce({ api }: { api: string }) {
           </Button>
         </div>
       </div>
-      <div className="grid content-center gap-4 text-sm">
+      <div className="grid content-center gap-4">
         <ol className="list-decimal space-y-2 pl-5">
           {STEPS.map((step) => (
             <li key={step} className="text-pretty">
@@ -41,7 +41,7 @@ export function WooCommerce({ api }: { api: string }) {
             </li>
           ))}
         </ol>
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground text-sm">
           jwallet address for the settings: <span className="text-foreground font-mono break-all">{api}</span>
         </p>
       </div>

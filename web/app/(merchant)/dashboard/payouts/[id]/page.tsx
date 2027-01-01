@@ -5,6 +5,7 @@ import { PayoutLines } from "@/components/merchant/PayoutLines";
 import { Time } from "@/components/Time";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { PayoutProgress } from "@/components/merchant/PayoutProgress";
+import { Headline, Stage } from "@/components/merchant/Stage";
 import { WithMerchant } from "@/components/merchant/guard";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +31,7 @@ export default function PayoutPage({ params, searchParams }: Props) {
           <ChevronLeft /> Balance & payouts
         </Link>
       </Button>
-      <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params, searchParams })}</WithMerchant>
       </Suspense>
     </>
@@ -63,69 +64,71 @@ async function Detail({ params, searchParams }: Props) {
   return (
     <>
       {worthWatching(payout) && <KeepFresh />}
-      <section aria-label="Payout" className="bg-vault ring-foil rise-in rounded-[2rem] p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-5">
-          <div className="min-w-0">
-            <h1 className="text-vault-muted text-sm">
-              Payout from <Time at={payout.created} day />
-            </h1>
-            <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]" data-testid="payout-amount">
-              {restMoney(payout.amount, payout.currency)}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-              <StatusBadge status={payout.status} label={payoutStatus(payout.status)} onVault />
-              {payout.paid_at && (
-                <span className="text-vault-muted">
-                  Arrived <Time at={payout.paid_at} />
-                </span>
-              )}
-              {!payout.reconciled && <Badge variant="gold">Still being checked</Badge>}
-            </div>
+      <Stage aria-label="Payout" className="grid items-start gap-x-14 gap-y-9 p-6 md:grid-cols-2 md:p-8">
+        <div>
+          <Headline
+            as="h1"
+            label={
+              <>
+                Payout from <Time at={payout.created} day />
+              </>
+            }
+            value={restMoney(payout.amount, payout.currency)}
+            testId="payout-amount"
+          />
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <StatusBadge status={payout.status} label={payoutStatus(payout.status)} onVault />
+            {payout.paid_at && (
+              <span className="text-vault-muted">
+                Arrived <Time at={payout.paid_at} />
+              </span>
+            )}
+            {!payout.reconciled && <Badge variant="gold">Still being checked</Badge>}
           </div>
-          <Button asChild variant="gold">
+          {payout.failure_code && (
+            <p className="mt-5 max-w-md text-sm text-pretty">Your bank turned this payout away ({statusLabel(payout.failure_code)}). The money goes back to your balance and out with your next payout.</p>
+          )}
+          <Button asChild variant="gold" size="lg" className="mt-7">
             {/* A file, not a page: the browser saves it and stays here. */}
             <a href={`/dashboard/payouts/${payout.id}/csv`}>
               <Download /> Download spreadsheet
             </a>
           </Button>
         </div>
-        {payout.failure_code && (
-          <p className="mt-5 max-w-xl text-sm">Your bank turned this payout away ({statusLabel(payout.failure_code)}). The money goes back to your balance and out with your next payout.</p>
-        )}
-        <dl className="mt-7 border-t border-white/12 pt-5 text-sm">
+        <dl className="max-md:border-t max-md:border-white/12 max-md:pt-5">
           {summaryLines(payout.summary).map((line) => (
-            <div key={line.key} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5" data-testid={`sum-${line.key}`}>
+            <div key={line.key} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2" data-testid={`sum-${line.key}`}>
               <dt>
                 {line.label}
-                {line.note && <span className="text-vault-muted ml-2 text-xs">{line.note}</span>}
+                {line.note && <span className="text-vault-muted ml-2 text-sm">{line.note}</span>}
               </dt>
               <dd className="tabular font-medium">{restMoney(line.amount, payout.currency)}</dd>
             </div>
           ))}
-          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-white/12 pt-4 text-base font-semibold">
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 border-t border-white/25 pt-4 text-lg font-semibold tracking-tight">
             <dt>{payout.status === "paid" ? "Reached your bank" : payout.status === "failed" || payout.status === "released" ? "Did not reach your bank" : "Goes to your bank"}</dt>
             <dd className="tabular">{restMoney(payout.amount, payout.currency)}</dd>
           </div>
         </dl>
-      </section>
+      </Stage>
 
-      <section aria-label="Where it is" className="surface rise-in grid gap-x-10 gap-y-6 p-6 text-sm sm:grid-cols-2">
+      <section aria-label="Where it is" className="rise-in grid gap-x-14 gap-y-8 border-y py-8 sm:grid-cols-2" style={{ "--i": 1 } as React.CSSProperties}>
         <PayoutProgress payout={payout} />
         <div className="space-y-5">
-          <dl className="space-y-4">
+          <dl className="space-y-5">
             <div>
-              <dt className="text-muted-foreground text-xs">To</dt>
-              <dd className="mt-1">{bankWords({ name: payout.bank_name, last4: payout.bank_last4 })}</dd>
+              <dt className="text-muted-foreground text-sm">To</dt>
+              <dd className="mt-0.5 text-lg font-semibold tracking-tight">{bankWords({ name: payout.bank_name, last4: payout.bank_last4 })}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground text-xs">Speed</dt>
-              <dd className="mt-1">
+              <dt className="text-muted-foreground text-sm">Speed</dt>
+              <dd className="mt-0.5 text-lg font-semibold tracking-tight">
                 {payout.method === "instant" ? "Instant" : "Standard"}, {payout.fee > 0 ? `${restMoney(payout.fee, payout.currency)} fee` : "free"}
               </dd>
             </div>
           </dl>
           {slowed && (
-            <p className="bg-muted rounded-2xl px-4 py-3 text-pretty">
+            <p className="bg-accent rounded-[0.875rem] px-4 py-3 text-pretty">
               Your bank could not take it instantly, so it {payout.paid_at ? "went" : "is going"} the usual way. No fee
               {payout.waived_fee > 0 && `: ${restMoney(payout.waived_fee, payout.currency)} is back in your balance`}.
             </p>
@@ -135,12 +138,12 @@ async function Detail({ params, searchParams }: Props) {
 
       <section aria-labelledby="payout-lines" className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
         <div className="space-y-1">
-          <h2 id="payout-lines" className="font-display text-xl">
+          <h2 id="payout-lines" className="font-display text-2xl">
             Everything in it
           </h2>
-          <p className="text-muted-foreground text-sm">Oldest first. The last column adds up to the payout.</p>
+          <p className="text-muted-foreground">Oldest first. The last column adds up to the payout.</p>
         </div>
-        <div className="surface overflow-hidden">
+        <div>
           <PayoutLines lines={lines.data} />
           {lines.has_more && (
             <div className="border-t p-3 text-center">

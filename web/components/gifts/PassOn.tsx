@@ -28,7 +28,7 @@ export function PassOn({ text, url, label = "Copy the link", share = true }: { t
           <Send /> Send it
         </Button>
       )}
-      <Button type="button" size="lg" variant={canShare ? "outline" : "default"} className="flex-1" onClick={() => void copy()}>
+      <Button type="button" size="lg" variant={canShare || !share ? "outline" : "default"} className="flex-1" onClick={() => void copy()}>
         {copied ? <Check /> : <Copy />} <span aria-live="polite">{copied ? "Copied" : label}</span>
       </Button>
     </div>

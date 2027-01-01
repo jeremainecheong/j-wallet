@@ -85,9 +85,9 @@ const PLANTED: [what: string, showed: string][] = [
 export function Planted() {
   return (
     <Picture says="Six of the 22 mistakes we put in on purpose, one at a time, and the first thing that differed. The trial noticed every one.">
-      <table className="w-full text-[0.95rem]">
+      <table className="w-full text-[0.95rem] big-text:text-[4.2vw]">
         <thead>
-          <tr className="border-foreground border-b align-bottom text-sm">
+          <tr className="border-foreground border-b align-bottom text-sm big-text:text-[3.6vw]">
             <th scope="col" className="w-1/2 pr-4 pb-2 text-left font-medium">What we broke in the new version</th>
             <th scope="col" className="pb-2 text-left font-medium">What gave it away</th>
           </tr>
@@ -127,9 +127,9 @@ export function Tampering() {
   );
   return (
     <Picture says="Filled: it noticed. The customer had looked at the payment once before. The one invented payment was not theirs, so only the nightly check could see it.">
-      <table className="w-full text-[0.95rem]">
+      <table className="w-full text-[0.95rem] big-text:text-[4.2vw]">
         <thead>
-          <tr className="border-foreground border-b align-bottom text-sm">
+          <tr className="border-foreground border-b align-bottom text-sm big-text:text-[3.6vw]">
             <th scope="col" className="pb-2 text-left font-medium">What we did to the books</th>
             <th scope="col" className="w-[19%] px-1 pb-2 font-medium">Adding up</th>
             <th scope="col" className="w-[19%] px-1 pb-2 font-medium">Nightly check</th>

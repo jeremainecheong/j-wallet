@@ -28,7 +28,7 @@ test("a gift card is sold, spent in parts by a stranger, saved to a wallet and f
   await giver.getByLabel("From", { exact: true }).fill("Theo");
   await giver.getByLabel("Message (optional)").fill("Happy birthday!");
   await expect(giver.getByTestId("gift-face")).toContainText("Happy birthday!");
-  await expect(giver.getByTestId("gift-amount")).toHaveText("$30.00");
+  await expect(giver.getByTestId("gift-amount").filter({ visible: true })).toHaveText("$30.00");
   await expectUsable(giver);
   await giver.getByRole("button", { name: "Continue with $30.00" }).click();
   await giver.waitForURL("**/checkout/*");
@@ -71,8 +71,8 @@ test("a gift card is sold, spent in parts by a stranger, saved to a wallet and f
 
   await test.step("saved to a wallet it is used without its code, and by nobody else", async () => {
     await friend.goto(card);
-    await expect(friend.getByTestId("gift-amount")).toHaveText("$10.00");
-    await friend.getByRole("button", { name: "Save to your wallet" }).click();
+    await expect(friend.getByTestId("gift-amount").filter({ visible: true })).toHaveText("$10.00");
+    await friend.getByRole("button", { name: "Save it to your wallet" }).click();
     await signInAsBuyer(friend, newEmail("gift"));
     await expect(friend.getByRole("heading", { name: "It is in your wallet" })).toBeVisible();
     await expectUsable(friend);
@@ -90,7 +90,7 @@ test("a gift card is sold, spent in parts by a stranger, saved to a wallet and f
     await friend.goto(address);
     await expect(friend.getByTestId("amount-due")).toHaveText("$10.00");
     await payByCard(friend, "$10.00");
-    await expect(friend.getByText("Paid. That was it.")).toBeVisible();
+    await expect(friend.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
     await friend.goto(card);
     await expect(friend.getByText("All of it has been spent.")).toBeVisible();
     await expectUsable(friend);
@@ -105,6 +105,6 @@ test("a gift card is sold, spent in parts by a stranger, saved to a wallet and f
   await expect(page.getByRole("heading", { name: "Not on sale" })).toBeVisible();
   const late = await anotherPhone(browser, info);
   await late.goto(shopPage);
-  await expect(late.getByText("No gift cards here")).toBeVisible();
+  await expect(late.getByText("No gift cards here").filter({ visible: true })).toBeVisible();
   await late.context().close();
 });

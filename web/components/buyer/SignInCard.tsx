@@ -35,6 +35,7 @@ import {
   markSignedIn,
 } from "@/lib/buyerSession";
 import { graphql } from "@/lib/graphql";
+import { cn } from "@/lib/utils";
 import { passkeysWork, signInWithPasskey } from "@/lib/passkeys";
 
 const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
@@ -57,9 +58,12 @@ type Step =
 export function SignInCard({
   title,
   guest: offerGuest = true,
+  plain = false,
   onSignedIn,
 }: {
   title: string;
+  // Beside something else on a white page: no card around it.
+  plain?: boolean;
   // Off where only an account with an email will do.
   guest?: boolean;
   onSignedIn: () => void;
@@ -178,7 +182,7 @@ export function SignInCard({
 
   if (step.kind === "code") {
     return (
-      <Card className="rounded-2xl border-0">
+      <Card className={cn("rounded-[1.75rem] border-0", plain && "bg-transparent py-0 shadow-none *:px-0")}>
         <CardHeader>
           <Button
             variant="ghost"
@@ -191,7 +195,8 @@ export function SignInCard({
           >
             <ArrowLeft /> Use another email
           </Button>
-          <ArtIcon name="mail" className="mx-auto mb-1 size-28" />
+          {/* A page that gives the form its own room has a picture already. */}
+          {!plain && <ArtIcon name="envelope" className="mx-auto mb-1" />}
           <CardTitle className="font-display text-2xl">
             <h2>Check your email</h2>
           </CardTitle>
@@ -203,7 +208,7 @@ export function SignInCard({
         </CardHeader>
         <CardContent className="space-y-4">
           {step.devCode && (
-            <div className="bg-warning/10 text-warning-foreground dark:text-warning flex items-center gap-3 rounded-lg border border-dashed p-3 text-sm">
+            <div className="bg-accent flex items-center gap-3 rounded-[1.25rem] p-3 pl-4 text-sm">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="flex-1">
                 Demo code{" "}
@@ -272,7 +277,7 @@ export function SignInCard({
   }
 
   return (
-    <Card className="rounded-2xl border-0">
+    <Card className={cn("rounded-[1.75rem] border-0", plain && "bg-transparent py-0 shadow-none *:px-0")}>
       <CardHeader>
         <CardTitle className="font-display text-2xl">
           <h2>{title}</h2>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { DataError, Empty, Loading, OpsHead } from "@/components/ops/parts";
 import { AddEntryDialog, NewRuleDialog, RemoveButton } from "@/components/ops/RiskForms";
 import { RiskTabs } from "@/components/ops/RiskTabs";
 import { ui as styles } from "@/components/ops/ui";
@@ -15,11 +15,10 @@ export const metadata: Metadata = { title: "Fraud rules and lists" };
 export default function RiskRulesPage() {
   return (
     <>
-      <h1 className={styles.pageTitle}>Fraud</h1>
-      <p className={styles.lead}>
+      <OpsHead title="Fraud">
         The lists come first, then your own rules, then the score. A rule is tried on the last 30 days before it is switched on, so you see how
         many honest customers it would have stopped.
-      </p>
+      </OpsHead>
       <RiskTabs active="rules" />
       <Suspense fallback={<Loading />}>
         <RulesContent />
@@ -64,7 +63,7 @@ function Rules({ rules, mayChange }: { rules: RiskRule[]; mayChange: boolean }) 
           {rules.map((rule) => (
             <li key={rule.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
               <div className="min-w-0 flex-1 basis-64">
-                <p className="text-base font-medium">{rule.name}</p>
+                <p className="font-medium">{rule.name}</p>
                 <p className="mt-1 text-pretty">{describeRule(rule)}</p>
                 <p className={`${styles.muted} mt-1`}>
                   {rule.createdBy}, {formatTime(rule.createdAt)}

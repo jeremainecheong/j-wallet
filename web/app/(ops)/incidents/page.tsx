@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { DataError, Empty, Loading, OpsHead } from "@/components/ops/parts";
 import { AnnounceButton, UpdateForm } from "@/components/ops/IncidentDesk";
 import { ui as styles } from "@/components/ops/ui";
 import { OpenIncident, PastIncidents, seconds } from "@/components/status/Incidents";
@@ -18,14 +18,13 @@ export const metadata: Metadata = { title: "Status page" };
 export default function IncidentsPage() {
   return (
     <>
-      <h1 className={styles.pageTitle}>Status page</h1>
-      <p className={styles.lead}>
+      <OpsHead title="Status page">
         What everyone sees at{" "}
         <Link href="/status" className="text-foreground underline underline-offset-4">
           /status
         </Link>
         . The checks open and close incidents by themselves. Once you write in one, only people can change it, so remember to close it.
-      </p>
+      </OpsHead>
       <Suspense fallback={<Loading />}>
         <Desk />
       </Suspense>
@@ -44,12 +43,12 @@ async function Desk() {
   return (
     <>
       <Refresh seconds={60} />
-      <section aria-label="What the page says" className="bg-vault ring-foil flex flex-wrap items-end justify-between gap-6 rounded-[2rem] p-6 md:p-8">
+      <section aria-label="What the page says" className="flex flex-wrap items-end justify-between gap-6 border-t pt-7">
         <div>
-          <p className="text-vault-muted text-sm">The page says</p>
-          <p className="font-display mt-1 text-[2rem] leading-tight text-balance md:text-[2.6rem]">{headline(status, now)}</p>
+          <p className="text-muted-foreground text-sm">The page says</p>
+          <p className="font-display mt-2 text-[2.2rem] leading-[0.94] text-balance big-text:text-[11vw] md:text-[3.5rem]">{headline(status, now)}</p>
           {status?.checked_at && (
-            <p className="text-vault-muted mt-2 text-sm">
+            <p className="text-muted-foreground mt-3 text-sm">
               Last checked <Time at={seconds(status.checked_at)} />
             </p>
           )}

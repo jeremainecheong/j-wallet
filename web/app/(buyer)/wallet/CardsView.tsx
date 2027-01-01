@@ -1,14 +1,12 @@
 "use client";
 
 // The buyer's saved cards in their pocket: pull one out, choose which pays first, remove one, add one.
-import { ArtIcon } from "@/components/art-icons";
 import { Loader2, Plus } from "@/components/icons";
 import { useRef, useState } from "react";
 import { useOnce } from "@/components/buyer/useOnce";
 import { toast } from "sonner";
 import { brandName } from "@/components/buyer/CardBrand";
 import { CardEntry, type CardEntryHandle } from "@/components/buyer/CardEntry";
-import { PocketStack } from "@/components/buyer/Pocket";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,10 +19,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SavedCards as SavedCardStack } from "@/components/wallet/SavedCards";
 import { SAVE_CARD_MUTATION, type SaveCardData, type SaveCardVariables, type SavedCard } from "@/graphql/cards";
 import { graphql } from "@/lib/graphql";
 import { BankSection } from "./BankSection";
-import { ViewHeader } from "./parts";
+import { Nothing, ViewHeader } from "./parts";
 import type { Bank } from "./useBank";
 import type { SavedCards } from "./useSavedCards";
 
@@ -44,54 +43,61 @@ export function CardsView({
   const card = cards?.find((c) => c.id === picked) ?? cards?.find((c) => c.isDefault) ?? cards?.[0];
 
   return (
-    <div className="space-y-6">
-      <ViewHeader title="Cards and banks" note="Tap a card to pull it out. The one that pays first is already picked at checkout." />
-      {!hasAccount ? (
-        <Empty>Sign in with your email to save cards and pay in one tap.</Empty>
-      ) : failed ? (
-        <Empty>Could not load your cards. Refresh to try again.</Empty>
-      ) : cards === null ? (
-        <Skeleton className="h-96 rounded-[2rem]" />
-      ) : (
-        <>
-          {card ? (
-            <PocketStack cards={cards} selected={card.id} onSelect={setPicked}>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                {brandName(card.brand)} •••• {card.last4}
-              </span>
-              {!card.isDefault && (
-                <Button variant="gold" size="sm" disabled={pending !== null} onClick={() => void change(card, "default")}>
-                  Pay first
-                </Button>
-              )}
-              <RemoveCard card={card} busy={pending !== null} onRemove={() => change(card, "remove")} />
-            </PocketStack>
-          ) : (
-            <Empty>No saved cards yet. Save one to pay in one tap.</Empty>
-          )}
-          <AddCardDialog
-            onSaved={(next) => {
-              add(next);
-              setPicked(next.id);
-            }}
-          >
-            <Button variant="outline" size="lg" className="w-full">
-              <Plus /> Add a card
-            </Button>
-          </AddCardDialog>
-        </>
+    <div className="lg:grid lg:grid-cols-[28.75rem_minmax(0,1fr)] lg:gap-x-18">
+      <div className="space-y-6">
+        <ViewHeader title="Cards and banks" note={card && "Tap a card to pull it out. The one that pays first is already picked at checkout."} />
+        {!hasAccount ? (
+          <Nothing art="card" title="Sign in to save a card">
+            Use your email, and pay in one tap from then on.
+          </Nothing>
+        ) : failed ? (
+          <Nothing art="card" title="Your cards did not load">
+            Refresh to try again.
+          </Nothing>
+        ) : cards === null ? (
+          <Skeleton className="h-96 rounded-[1.75rem]" />
+        ) : (
+          <>
+            {card ? (
+              <div className="-mx-1.5 lg:mx-0">
+                <SavedCardStack cards={cards} selected={card.id} onSelect={setPicked}>
+                  <span className="min-w-0 flex-1 truncate text-lg font-semibold">
+                    {brandName(card.brand)} •••• {card.last4}
+                  </span>
+                  {!card.isDefault && (
+                    <Button size="sm" disabled={pending !== null} onClick={() => void change(card, "default")}>
+                      Pay first
+                    </Button>
+                  )}
+                  <RemoveCard card={card} busy={pending !== null} onRemove={() => change(card, "remove")} />
+                </SavedCardStack>
+              </div>
+            ) : (
+              <Nothing art="card" title="No saved cards yet">
+                Save one to pay in one tap.
+              </Nothing>
+            )}
+            <AddCardDialog
+              onSaved={(next) => {
+                add(next);
+                setPicked(next.id);
+              }}
+            >
+              <Button variant={card ? "outline" : "default"} size="xl" className="w-full">
+                <Plus /> Add a card
+              </Button>
+            </AddCardDialog>
+          </>
+        )}
+      </div>
+      {hasAccount && (
+        <div className="mt-11 space-y-11 lg:mt-3">
+          <BankSection bank={bank} cards={cards ?? []} onChanged={onBankChanged} />
+        </div>
       )}
-      {hasAccount && <BankSection bank={bank} cards={cards ?? []} onChanged={onBankChanged} />}
     </div>
   );
 }
-
-const Empty = ({ children }: { children: React.ReactNode }) => (
-  <div className="surface flex flex-col items-center px-10 py-9 text-center">
-    <ArtIcon name="cards" className="mb-3 size-28" />
-    <p className="text-muted-foreground text-sm text-balance">{children}</p>
-  </div>
-);
 
 function RemoveCard({ card, busy, onRemove }: { card: SavedCard; busy: boolean; onRemove: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
@@ -99,14 +105,14 @@ function RemoveCard({ card, busy, onRemove }: { card: SavedCard; busy: boolean; 
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogTrigger asChild>
-        <Button variant="vault" size="sm" disabled={busy} aria-label={`Remove ${name}`}>
+        <Button variant="ghost" size="sm" className="text-inherit ring-1 ring-current/25 ring-inset hover:bg-black/8 hover:text-inherit" disabled={busy} aria-label={`Remove ${name}`}>
           Remove
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Remove this card?</DialogTitle>
-          <DialogDescription>{name} leaves your pocket. You can add it again any time.</DialogDescription>
+          <DialogDescription>{name} leaves your wallet. You can add it again any time.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" size="lg" onClick={() => setOpen(false)} disabled={busy}>

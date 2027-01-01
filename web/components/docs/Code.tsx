@@ -4,22 +4,22 @@ import type { Samples as SampleSet } from "@/lib/docs/samples";
 import { CopyButton } from "./CopyButton";
 import { SampleTabs } from "./SampleTabs";
 
-// Code on the vault: always dark, in either theme, and in shades of white only.
+// Code on navy, in either theme: white, with pale sage for the language's words and pale yellow for what is quoted.
 const SHADE: Record<TokenKind, string | undefined> = {
-  comment: "text-white/50",
-  string: "text-white",
-  keyword: "font-semibold text-white",
-  number: "text-white",
+  comment: "text-white/60",
+  string: "text-[#f7e8ae]",
+  keyword: "text-[#b9c8b1]",
+  number: "text-[#f7e8ae]",
   plain: undefined,
 };
 
-export const PANEL = "bg-sidebar overflow-hidden rounded-2xl text-white ring-1 ring-white/10";
+export const PANEL = "dark bg-navy overflow-hidden rounded-[1.25rem]";
 
 function Lines({ code, language }: { code: string; language: string }) {
   return (
     <pre
       tabIndex={0}
-      className="overflow-x-auto px-5 pt-1 pb-5 font-mono text-[0.8125rem] leading-relaxed text-white/75 outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset"
+      className="overflow-x-auto px-5 pt-1 pb-5 font-mono text-[0.8125rem] leading-relaxed text-white/90 outline-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:ring-inset"
     >
       <code>
         {highlight(code, language).map((token, i) =>
@@ -42,7 +42,7 @@ export function Code({ children, language = "bash", title }: { children: string;
   return (
     <figure className={PANEL}>
       <div className="flex h-12 items-center justify-between pr-2 pl-5">
-        <figcaption className="truncate text-xs font-medium text-white/60">{title}</figcaption>
+        <figcaption className="truncate text-xs font-medium text-white/70">{title}</figcaption>
         <CopyButton text={code} />
       </div>
       <Lines code={code} language={language} />
