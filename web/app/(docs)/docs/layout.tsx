@@ -18,7 +18,7 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
     <div className="min-h-dvh">
       <div className="bg-background/85 sticky top-0 z-40 backdrop-blur-xl">
         <header className="mx-auto flex h-16 max-w-[90rem] items-center gap-3 px-4 md:px-8">
-          <Logo suffix="Docs" className="text-(--logo)" />
+          <Logo suffix="Docs" className="[&>span:first-child]:text-(--logo)" />
           <div className="ml-auto flex items-center gap-1.5">
             <DocsSearch entries={searchIndex} />
             <Button asChild variant="ghost" className="max-sm:hidden">

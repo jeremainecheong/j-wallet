@@ -32,7 +32,7 @@ export function ConsoleShell({
 }) {
   return (
     <div className={cn("flex min-h-dvh flex-col", band && "[--band:1.5rem]")}>
-      {band && <p className="bg-[#8f9d86] px-5 text-xs leading-6 font-semibold text-[#161a17] print:hidden">{band}</p>}
+      {band && <header className="bg-[#8f9d86] px-5 text-xs leading-6 font-semibold text-[#161a17] print:hidden">{band}</header>}
       <div className="flex flex-1 flex-col md:flex-row">
       <aside className="print:hidden bg-sidebar text-sidebar-foreground border-sidebar-border relative isolate shrink-0 md:w-64 md:border-r">
        <div className="flex flex-col md:sticky md:top-0 md:h-[calc(100dvh-var(--dock)-var(--band,0rem))]">

@@ -52,7 +52,7 @@ export function StampCard({
               i === paid && (full ? "border-solid border-current bg-current" : "border-solid border-current/60"),
             )}
           >
-            {i === paid ? <Award className={cn(strip ? "size-4" : "size-5", full && "text-(--ground,var(--primary-foreground))")} aria-hidden /> : !strip && <span className="opacity-60">{i + 1}</span>}
+            {i === paid ? <Award className={cn(strip ? "size-4" : "size-5", full && "text-(--ground,var(--primary-foreground))")} aria-hidden /> : !strip && <span className="opacity-75">{i + 1}</span>}
           </span>
         ),
       )}

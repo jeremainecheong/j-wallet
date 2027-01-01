@@ -108,7 +108,7 @@ export function SignInFlow({
         </Asking>
         <div className="space-y-5">
           {step.devCode && (
-            <div className="bg-muted flex items-center gap-3 rounded-xl p-3 text-sm">
+            <div className="bg-accent flex items-center gap-3 rounded-[1.25rem] p-3 pl-4 text-sm">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="flex-1">
                 Sandbox: your code is{" "}

@@ -39,7 +39,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
               className={FILTER}
             >
               {label}
-              <span className="tabular opacity-80">{found.filter((order) => inTab(order, id)).length}</span>
+              <span className="tabular font-normal">{found.filter((order) => inTab(order, id)).length}</span>
             </button>
           ))}
         </div>

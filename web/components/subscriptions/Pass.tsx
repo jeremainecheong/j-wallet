@@ -37,7 +37,7 @@ export function Pass({
       <div className="p-6 @lg:p-9">
         <div className="flex items-center gap-3.5">
           <ShopMark name={shop} className="size-12 text-xl" />
-          <p className="min-w-0 flex-1 truncate text-[1.05rem] font-semibold">{shop}</p>
+          <p className="line-clamp-2 min-w-0 flex-1 text-[1.05rem] leading-snug font-semibold text-balance break-words">{shop}</p>
           {badge && (
             <span className="rounded-full border border-current/35 px-3 py-1 text-sm font-semibold whitespace-nowrap" data-testid="subscription-status">
               {badge.label}
@@ -55,7 +55,7 @@ export function Pass({
                 <ShopMark key={i} name={shop} className="size-11 text-lg" />
               ) : (
                 <span key={i} className="grid size-11 place-items-center rounded-[28%] border-[1.5px] border-dashed border-current/35 text-sm font-medium">
-                  <span className="opacity-60">{i + 1}</span>
+                  <span className="opacity-75">{i + 1}</span>
                 </span>
               ),
             )}

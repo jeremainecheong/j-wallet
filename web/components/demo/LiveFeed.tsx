@@ -23,7 +23,7 @@ export function LiveFeed({ events, role, limit = 6 }: { events: DemoEvent[]; rol
             className={cn(
               "tabular text-sm font-medium",
               event.kind === "declined" && "text-vault-muted line-through",
-              role && role !== "operator" && !concerns(event, role) && "opacity-60",
+              role && role !== "operator" && !concerns(event, role) && "text-vault-muted",
             )}
           >
             {usd(event.amount)}

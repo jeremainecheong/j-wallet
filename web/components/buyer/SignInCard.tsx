@@ -195,7 +195,8 @@ export function SignInCard({
           >
             <ArrowLeft /> Use another email
           </Button>
-          <ArtIcon name="envelope" className="mx-auto mb-1" />
+          {/* A page that gives the form its own room has a picture already. */}
+          {!plain && <ArtIcon name="envelope" className="mx-auto mb-1" />}
           <CardTitle className="font-display text-2xl">
             <h2>Check your email</h2>
           </CardTitle>
@@ -207,7 +208,7 @@ export function SignInCard({
         </CardHeader>
         <CardContent className="space-y-4">
           {step.devCode && (
-            <div className="bg-warning/10 text-warning-foreground dark:text-warning flex items-center gap-3 rounded-lg border border-dashed p-3 text-sm">
+            <div className="bg-accent flex items-center gap-3 rounded-[1.25rem] p-3 pl-4 text-sm">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="flex-1">
                 Demo code{" "}

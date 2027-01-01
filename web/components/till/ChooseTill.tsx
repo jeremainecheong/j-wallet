@@ -15,8 +15,8 @@ export function ChooseTill({ shop, registers }: { shop: string; registers: Regis
   };
   return (
     <div className="view-in mx-auto w-full max-w-3xl px-4 py-10 md:py-16">
-      <h1 className="font-display text-center text-[2.1rem] leading-[1.06] md:text-[2.75rem]">Which till is this?</h1>
-      <p className="text-muted-foreground mx-auto mt-2 max-w-md text-center text-pretty">You choose once. What this device sells then counts for that till.</p>
+      <h1 className="font-display text-[2.1rem] leading-[1.06] md:text-[2.75rem]">Which till is this?</h1>
+      <p className="text-muted-foreground mt-2 max-w-md text-pretty">You choose once. What this device sells then counts for that till.</p>
       {problem && (
         <Alert variant="destructive" className="mt-6">
           <AlertCircle />

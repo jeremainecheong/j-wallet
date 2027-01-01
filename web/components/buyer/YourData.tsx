@@ -273,7 +273,7 @@ function Confirm(props: {
       {mailed && (
         <div className="space-y-4">
           {mailed.devCode && (
-            <p className="bg-muted rounded-xl px-3 py-2 text-sm">
+            <p className="bg-accent rounded-[1.25rem] px-4 py-3 text-sm">
               Demo code{" "}
               <span className="tabular font-semibold" data-testid="dev-code">
                 {mailed.devCode}

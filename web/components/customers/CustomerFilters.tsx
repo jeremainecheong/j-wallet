@@ -29,7 +29,7 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
             className={FILTER}
           >
             {group ? GROUP_TAB[group] : "Everyone"}
-            <span className="tabular opacity-80">{sumGroups(groups, "count", group ?? "all").toLocaleString("en-US")}</span>
+            <span className="tabular font-normal">{sumGroups(groups, "count", group ?? "all").toLocaleString("en-US")}</span>
           </Link>
         ))}
       </nav>

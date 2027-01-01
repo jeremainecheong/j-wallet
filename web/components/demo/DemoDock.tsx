@@ -113,7 +113,7 @@ export function DemoDock() {
           <span className="opacity-65 max-lg:hidden">{title}</span>
         </span>
         {latest && (
-          <span key={latest.id} className={cn("view-in flex min-w-0 items-center gap-2.5 md:ml-auto", !news && "max-md:hidden")}>
+          <span key={latest.id} className={cn("view-in flex min-w-0 items-center gap-2.5 motion-reduce:animate-none md:ml-auto", !news && "max-md:hidden")}>
             <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[#b9c8b1]" />
             <span className="truncate">{headline(latest, role)}</span>
             <span className="tabular font-medium">{usd(latest.amount)}</span>

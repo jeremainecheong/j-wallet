@@ -45,7 +45,7 @@ async function Overview() {
               <tr>
                 <th>What</th>
                 <th>Kept for</th>
-                <th>Last clean-up</th>
+                <th>Cleaned</th>
                 <th className="tabular">Removed then</th>
                 <th className="tabular">In all</th>
               </tr>

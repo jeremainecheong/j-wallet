@@ -207,7 +207,8 @@ export function ScheduleButton({ schedule }: { schedule: Schedule }) {
   const saved = dialog.shown?.ok ? dialog.shown.schedule : null;
   useEffect(() => {
     if (!saved) return;
-    toast.success(saved.frequency === "manual" ? "Payouts now wait until you ask." : `Payouts now go out: ${scheduleWords(saved).toLowerCase()}.`);
+    const when = scheduleWords(saved);
+    toast.success(saved.frequency === "manual" ? "Payouts now wait until you ask." : `Payouts now go out: ${when.charAt(0).toLowerCase()}${when.slice(1)}.`);
     close();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer
   }, [saved]);

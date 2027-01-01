@@ -167,18 +167,16 @@ function Owed({ summary: { unpaid, overdue, collected } }: { summary: InvoiceSum
       />
       <dl className="grid gap-5">
         {overdue.count > 0 && (
-          <div>
-            <div className="flex items-baseline justify-between gap-4">
-              <dt>
-                <Link href={address({ status: "overdue" })} className="focus-visible:ring-ring/60 text-destructive rounded font-semibold underline underline-offset-4 outline-none focus-visible:ring-[3px]">
-                  Overdue, on {many(overdue.count)}
-                </Link>
-              </dt>
-              <dd className="tabular font-semibold">{restMoney(overdue.amount, overdue.currency)}</dd>
-            </div>
-            <div className="bg-foreground/10 mt-3 h-1.5 overflow-hidden rounded-full" aria-hidden>
+          <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4">
+            <dt>
+              <Link href={address({ status: "overdue" })} className="focus-visible:ring-ring/60 text-destructive rounded font-semibold underline underline-offset-4 outline-none focus-visible:ring-[3px]">
+                Overdue, on {many(overdue.count)}
+              </Link>
+            </dt>
+            <dd className="tabular font-semibold">{restMoney(overdue.amount, overdue.currency)}</dd>
+            <dd className="bg-foreground/10 col-span-2 mt-3 h-1.5 overflow-hidden rounded-full" aria-hidden>
               <div className="bg-destructive bar-grow h-full rounded-full" style={{ width: `${late}%` }} />
-            </div>
+            </dd>
           </div>
         )}
         <div className={cn("flex items-baseline justify-between gap-4", overdue.count > 0 && "border-t pt-5")}>

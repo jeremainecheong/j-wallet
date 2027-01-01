@@ -1,6 +1,6 @@
 # jwallet design notes
 
-Direction for the web app, since the burgundy redesign (2027-01-01). The brand guide
+Direction for the web app, since the sage redesign (2027-01-01). The brand guide
 holds the colours, type and logo; this file says how the app uses them.
 Read it before changing a screen.
 
@@ -11,29 +11,33 @@ Read it before changing a screen.
 3. **Baseline and deviation.** Consumer pay apps (a wallet with a tab bar, cards beside the balance, one-tap checkout), but the wallet
    is a wallet: leather, stitching, and cards that look like cards. What was turned down on the way: green and gold, plain
    black and white ("too simplistic and too monochrome"), silver coins ("too crypto"), white and empty pages, a felt pocket
-   ("not wallet-y, payments-y enough").
-4. **Direction.** Burgundy and pink, in two looks. **Burgundy pages** are the homepage, the wallet and everything a customer pays on:
-   `BuyerShell` and the homepage hold `AlwaysBurgundy`, so they ignore the reader's theme. **Light pages** are where people work or
-   read: dashboard, till, back office, docs, help. They are white with burgundy ink, and have a dark theme. Public light pages open
-   with a strip of leather (`components/site/Band`) and end on the burgundy footer.
-   Surfaces: `bg-brand` is the leather itself (`public/art/wallet/hide.webp`) and is for who is paid, how much, and the thing one
-   holds (a pass, a gift card, the plan in force); `stitched` runs its thread inside the edge, `seam` along the bottom. `bg-vault` is plain
-   deep burgundy for the sidebar and for the one leading panel of a console page. `pink-paper` is the loudest thing we have: once on a page at
-   most. The token `--gold` is the pink; its name is history. One pink button on a burgundy screen, one burgundy button on a light one.
+   ("not wallet-y, payments-y enough"), and a site all in burgundy ("no balance", "really hard to use").
+4. **Direction.** White pages with one large thing on each, and three colours that each have a job. **Sage** is the brand: the logo, the one filled
+   button, pale panels (`bg-vault`). **Navy** is for what a page is about: at most one block of it (`bg-navy` with `dark` beside it). Inside the
+   dashboard and the till `bg-vault` is that block (`navy-panels`), so use `bg-accent` there for a pale panel. **Pale yellow** (`#f7e8ae`, "butter") is the
+   spark: a reward, a note, the bar that counts. It is always flat, with ink or navy on it and never sage words. Sage and yellow alone look like the green
+   and gold that was turned down; navy or white has to be there too. Nothing else brings in a hue except the shops' own cards and marks.
+   Before a page is done: is there one large thing, is there at most one navy block, is most of it white?
+   Ground: pages where the picture is in daylight (`/`, and every page with a `PictureTop`) hold `AlwaysLight`; everything else has a dark theme too.
+   The wallet lies on `wallet-ground`, white with a breath of sage. Corners are 28 px for panels, 20 px for photographs, 14 px for fields, and buttons are
+   pills. A shadow means that something floats: a menu, a sheet, a card in the wallet.
+   Leather (`components/wallet`, `bg-brand`) is the wallet's and only the wallet's: Home, Cards, and the last known balance. It is a middle sage, so the
+   words on it are ink and its button is `#2c4033`. The token `--gold` is what stands out on a panel; its name is history.
 5. **Type, colour, key visual.** Hanken Grotesk for everything, semibold and tight (`font-display`) for
    titles; Geist Mono only for ids. Amounts use its tabular figures. Sentence case everywhere, no small capitals, and nothing under
    14 px (`text-xs` is 14 px here). `--success` / `--warning` / `--destructive` are for money states only. Shops' own cards keep their own colours
-   (`lib/shopLook.ts`), and are the only other hues. The pictures are one 3D scene of the wallet at a counter
-   (`design/paying`), decoration, `alt=""` unless it shows something. No stock photographs, no gradients but the burgundy ones.
-   Logo: "Flap", a wallet reduced to one shape and one curve. Burgundy on light, white on burgundy and on pictures, never black or pink
+   (`lib/shopLook.ts`). Pictures are of three kinds: one 3D scene of the wallet at the moment of paying (`design/paying`), shops and counters in
+   daylight (`public/art/photos`), and single leather objects without a ground (`public/art/objects`). They are generated, so the people in them are
+   nobody: never beside a name or a quote, never called a customer, staff or a real shop. `alt=""` unless the picture shows something the words do not.
+   The same picture never opens two pages. The only gradients are the folds on our own card.
+   Logo: "Flap", a wallet reduced to one shape and one curve. Sage on light, white on sage, navy, dark pages and dark pictures, never black or yellow
    (`--logo`), flat, never with a gradient. `Lockup` sets the bare symbol beside the drawn wordmark and is the default; `LogoMark` is the
-   white symbol on its burgundy tile, for when it stands alone. Icons: our own set.
+   white symbol on its sage tile, for when it stands alone. Icons: our own set.
    Small set, `components/icons.tsx`: 24 grid, filled outlines and never plain strokes. Bodies are lit from the top left, so a line is
    about 1.3 on the light side and 2.2 in shadow; open strokes follow a slanted nib with flat ends; one solid detail
-   anchors most drawings. Use them at 16, 20 or 24 px. Large set, `ArtIcon` in `components/art-icons.tsx`: shaded only with
-   engraved lines, for empty states, results and sign-in, one per view, 80 px and up, in the text colour and never inside a
-   tinted disc. The drawings live in `design/icons` (`glyphs.py`, `vignettes.py`); `build.py` there writes the outlines. Always with a
-   text label on navigation. No stock icon packs and no emoji anywhere in the UI. The logo, favicon, app icons
+   anchors most drawings. Use them at 16, 20 or 24 px, always with a text label on navigation. The drawings live in `design/icons` (`glyphs.py`); `build.py` there
+   writes the outlines. Large set, `ArtIcon` in `components/art-icons.tsx`: the leather objects, for empty states, results and sign-in, one per view
+   and never beside a row of text. No stock icon packs and no emoji anywhere in the UI. The logo, favicon, app icons
    (`app/`, `public/brand/`) and sharing image come from `design/icons/appicon.py` through the same `build.py`.
 6. **Voice.** The public pages (`/`, `/pricing`) talk to one reader: the owner of a shop, whatever it sells. No trade is singled out: examples come
    from different kinds of shops, never all from one. One idea comes first and
@@ -48,16 +52,16 @@ Read it before changing a screen.
 7. **Motion and states.** Pressable surfaces and buttons scale to 0.98 on press, sections rise in one after another (`rise-in`, `--i`),
    the balance counts up to a new value, the shop's card drops into the wallet when something is paid (`PutAway`), and all of it stops under reduced motion. Tab changes are instant. Every buyer view has loading, empty, error and signed-out states.
 8. **Marks.** A shop is its `ShopMark`: its own drawing or first letter on a tile in its own colours, the same on every screen, and its card
-   in the wallet wears the same colours. A person is a `Coin` (the name is history): their first letter on a burgundy or pink tile, always the
+   in the wallet wears the same colours. A person is a `Coin` (the name is history): their first letter on a sage, navy or pale yellow tile, always the
    same one for the same name. No other avatars.
-9. **Touch.** Amounts that change roll (`RollingMoney`), hero cards lean toward the pointer (`Tilt`), trends can be scrubbed
+9. **Touch.** Amounts that change roll (`RollingMoney`), trends can be scrubbed
    by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
     Money still on its way from a bank is always shown with its amount and its day, next to what is usable now; bank before card is a
     default, never a pop-up.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
-11. **Email.** The same leather on top, in `ruby/mailer`: tight title and big amount on it, then white rows
-    and one pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
+11. **Email.** A strip of the wallet's leather with the logo on top, in `ruby/mailer`, then a white sheet: a tight title, the big amount, plain rows
+    and one sage pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
 12. **Objects.** The wallet is leather (`components/wallet`): shop cards stand in it on the home view (`LeatherWallet`), saved bank cards on
     the cards view (`SavedCards`), and a card is pulled out to act on it. Paying drops the shop's card into it (`PutAway`) and prints the
     receipt. Money that moved has a paper receipt (`ReceiptPaper`), white in both themes. Bank card brands are named in type on our own card
@@ -70,18 +74,21 @@ Read it before changing a screen.
     (`StampPhone`, sample money kept on the page, the app's own reward sums). `FreeOne` works out what the free one costs in the reader's prices,
     `TryDemo` walks into the demo in one click, and the sellers' chart can be scrubbed. Clip with `overflow-clip`, not `overflow-hidden`,
     around anything focusable: a hidden box still scrolls when something inside it takes focus.
-15. **Consoles.** One vault panel leads each page with the figure that matters and its chart; the list follows. Never a row of equal
-    stat boxes. Orders are found by tab, by typing, or from anywhere with Cmd+K (`CommandMenu`). Operations lists the oldest
+15. **Consoles.** One navy panel leads a page about money with the figure that matters and its chart (`components/merchant/Stage`), and the brightest
+    bar is the one that counts; the list follows. A page that is a list to work through (invoices, tax, disputes) has its figure on white between two
+    lines instead (`Tally`), and a page that is a tool has no figure at all. Never a row of equal stat boxes. Orders are found by tab, by typing, or from anywhere with Cmd+K (`CommandMenu`). Operations lists the oldest
     problem first, says what it means in a sentence, and opens the evidence in place. Say when a figure covers only the latest orders.
     A payout is shown as the sum it is, top to bottom, then every order in it: an owner is holding it against a bank statement.
-16. **Docs.** `/docs` is burgundy ink on white: tight page titles, plain text, and code on burgundy panels in both themes, shaded only by weight
+    Our own staff pages (`components/ops/parts.tsx`) have no navy at all: a sage line across the very top, white, and what waits as one large figure
+    beside the title (`OpsHead`). The facts are on the left and what can be done about them stays in view on the right (`FactsAndDecision`).
+16. **Docs.** `/docs` is ink on white: tight page titles, plain text, and code on navy panels in both themes, shaded only by weight
     and tone (`lib/docs/highlight.ts`). Copy may be technical here. Reference pages come from `public/openapi.json`; guides use
     `components/docs/prose.tsx`. One language choice follows the reader through every sample.
 17. **Payment links.** The link is the checkout: item, amount, card form and Pay on one phone screen, with signing in offered below and
     never in the way. The poster (`/pay/<code>/poster`) is a sheet of dark ink on white in both themes: shop, item, price, code, address. A QR
     code is always drawn dark on white with its quiet margin (`components/links/QrImage`), and never with a logo over it.
 18. **Billing** answers "what would this cost me?" before it asks for a choice: the sales slider prices every plan with its fees, and the
-    lowest one is outlined even when it is not the one on sale or in use. The plan in force sits on `bg-brand`, like a balance.
+    lowest one is outlined even when it is not the one on sale or in use. The plan in force is the navy panel, like a balance.
 19. **On a phone.** Scan sits in the middle of the bar, because paying a shop is what the phone is for. A figure that may be old is grey,
     called "Last known balance" and carries its time; it is never shown as the balance. Offline, one dark bar says nothing can be paid,
     and an error after Pay or Send says "nothing was sent" only when that is certain, else that it may have gone through
@@ -89,12 +96,12 @@ Read it before changing a screen.
     The lock screen covers everything and never says whose wallet it is; an emailed code is always one tap away.
     We ask about notifications only while someone is waiting for money, or when a shop has made a sale, never on arrival; "Not now" holds
     for 60 days. A notification says what happened, not how much or who, until its reader chooses otherwise.
-20. **Till.** One slim burgundy bar, then all the room for ringing up: pale pink tiles with a name and a price, the sale beside them on a tablet
-    and under a thumb on a phone, one burgundy Charge button. A sale turns the screen to leather with its code on white, because the customer is a step away.
-    Paid turns the whole screen bright pink with the tick, readable from across a counter, and nothing else in the till looks like that.
+20. **Till.** One slim white bar, then all the room for ringing up: tiles with the item's photograph, its name and its price, the sale beside them on a
+    tablet and under a thumb on a phone, one Charge button. A sale turns the screen navy with its code on white, because the customer is a step away.
+    Paid turns the whole screen sage (`bg-paid`) with the tick, readable from across a counter, and nothing else in the till looks like that.
     Only jwallet's answer, or the number from a paid customer's phone, shows it. Without a connection the till says it cannot see
     the payment and not to hand anything over. Tips start at "No tip", the same size as the rest, and nothing is suggested by weight or colour.
-21. **Payouts.** The balance panel carries the only pink button on the page, Pay out now, and when it cannot be used the reason stands
+21. **Payouts.** The balance panel carries the only filled button on the page, Pay out now, white on navy, and when it cannot be used the reason stands
     beside it. The dialog starts with everything that is ready, shows what leaves, the fee and what reaches the bank before the button, and the
     button repeats the last figure. Standard and free is chosen until the shop picks Instant. A payout then has one line of steps with
     times (`PayoutProgress`) and the page follows it by itself.
@@ -108,22 +115,22 @@ Read it before changing a screen.
 23. **Several people, several tills.** The till locks to a wall of names, then four digits: two taps and a PIN between one
     person and the next, and the sale in progress is still there. It locks itself after five minutes untouched, never while a customer is
     paying. A shop without staff or locations sees none of it.
-24. **Savings.** A pot is a pale tile that fills with burgundy as it nears its goal (`components/savings/PotCoin`), full only when the goal is
-    reached; without a goal it stays pale. The figure is always what the pot holds, and the line under it says what is left and by when.
+24. **Savings.** A pot has a colour of its own, by the order they were made, and fills with it as it nears its goal (`components/savings/PotCoin`),
+    full only when the goal is reached. The figure is always what the pot holds, and the line under it says what is left and by when.
     Being behind is a number ("$42 a week from now"), never red. Taking money out is as easy as putting it in, and nothing asks why.
     Nothing here mentions interest or growth.
 25. **Products.** One list for the till and the store (`components/products`). An item needs a name and a price; photo, heading, options and a
     count wait below. Options are rows of pills with the usual one already chosen, so a sale is still two taps. "3 left" shows from
     five down, sold out is a flat pale tile that stays in its place, and anyone who sells may say how many are left, because they stand at the shelf.
 26. **On other people's websites** we are a guest. The buy button (`public/embed/v1.js`) takes the page's typeface, and its colours and corners
-    if the page sets them; ours is only the small Flap beside the words. The checkout opens over the page as our own leather header and
-    form, a sheet from below on a phone, with one close button and nothing that leads away. It never knows who is signed in:
+    if the page sets them; ours is only the small Flap beside the words. The checkout opens over the page with the shop's mark and the amount on top and our
+    form under it, a sheet from below on a phone, with one close button and nothing that leads away. It never knows who is signed in:
     paying from a balance happens in a window of ours. `/demo/website` is a shop's own site, on purpose nothing like jwallet.
-27. **Subscriptions.** A plan is a leather pass with the shop's mark (`components/subscriptions/Pass`), the same card when joining, in the
+27. **Subscriptions.** A plan is a pass in the shop's colours with its mark (`components/subscriptions/Pass`), the same card when joining, in the
     wallet and on its own page, and its last line always says what happens next and when. Before the button stands everything agreed
     to: what is taken today, what comes after, and that it ends in one step. Ending is one dialog, says what is kept and until when, and
     offers no discount and asks no reason. What a plan includes ("8 classes a month") is used at the counter: the button asks once whether you
-    are there, then the phone turns into one burgundy screen with a running clock and four digits, and the till shows the same digits by
+    are there, then the phone turns into one screen with a running clock and four large digits, and the till shows the same digits by
     itself. A picture has no running clock and its number is already crossed off. An overdue payment is said in plain words with one button to put it right. The shop sees what
     comes in each month first, then who needs a word. Switching plans is one dialog that reads like a receipt: the new price, what was not
     used taken off, and today's amount, which is also on the button.
@@ -151,16 +158,16 @@ Read it before changing a screen.
     14 days", never as earned by the message: some would have come anyway. Whether first-timers
     return gets its own card: one percentage, the people behind it, and a bar per month that stays pale until everybody in it has had 30 days.
 34. **Reports.** Sales stand on top of the same stretch before: a full line now, a thin broken one then, never a second colour. The
-    costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one burgundy, darker for more.
+    costs hang under the sales like steps down to "You keep", so the sum can be checked by eye. Busy hours are one sage, darker for more.
     Filters live in the address. Every chart has its figures as text on the same page, and every file adds up to what the page says.
     A statement is one sum from what was held to what is held, ready to print, with no panel above it. The books say first whether the
     file is ready and what is missing, then what will land in which account, before anyone brings it into Xero or QuickBooks.
     The email says one period and one sum, then five or six rows, and leads to the same figures on the page.
-35. **Status page.** One sentence on the leather says how things are, and "We cannot tell right now" is one of its answers. Below it, a
-    burgundy bar for every day: colour only on days with trouble, and an empty bar for a day nobody measured. Uptime is cut off, never
+35. **Status page.** One large sentence says how things are, with a pale yellow label when something is not right, and "We cannot tell right now" is one
+    of its answers. Below it, a sage bar for every day: colour only on days with trouble, and an empty bar for a day nobody measured. Uptime is cut off, never
     rounded up. What went wrong is told in full, in the words a customer would use.
 36. **The online store** is the shop's window: its picture, whether it is open and when an order could be ready, then what it sells.
-    Item pictures are burgundy engravings on pink paper (`design/icons/shelf.py`), and an item without one is just its
+    Items are photographed one at a time on the same pale ground (`--shelf`), so a picture has no edge, and an item without one is just its
     words, never an empty frame. The basket is one bar at the thumb. Ordering asks for a name to call out and nothing else that is
     required. An order is a number short enough to shout, K47, and its page says one thing at a time: being made, ready, collected.
     Staff see only paid orders, soonest first, with one large button each for the next step and Undo instead of a question. Settings
@@ -169,7 +176,7 @@ Read it before changing a screen.
     sold and "Prepaid" where the money waits. Money for one shop never adds to the balance: it stands beside the shop's mark as "to spend
     here". Next to every offer stands that it never runs out, and the shop's setup says it is paid as customers spend. While
     paying, one deal at most: the cheapest that covers what is left to pay, below the ways to pay and never above them.
-38. **Gift cards.** The card is an object: stitched leather, the shop's mark, the amount set large, then who it is for and what they wrote,
+38. **Gift cards.** The card is an object: the shop's colours, a ribbon with the shop's mark for its knot, the amount set large, then who it is for and what they wrote,
     and it fills in while the buyer types. The page that opens one says first what it is worth, then one button, Save to your wallet, and
     only then the code. The word is "gift card" everywhere; "prepaid" and "code" never stand in for it. The shop sees the last four
     letters, never the whole code. A picture of the link in a chat says whose card it is and never how much.
@@ -181,7 +188,7 @@ Read it before changing a screen.
     words seal and record carry it; hash, tree, root and signature stay in the docs. Checking is always the reader's own act on their own
     device, so nothing is ticked before their device has worked it out, and an answer that did not come is "nothing checked", never a warning
     about the payment. A failed check is plain and calm, says what to keep, and hands it over as a file. The public page lets people cheat on
-    eight invented payments; what no longer fits turns burgundy. Say what it cannot do next to what it can.
+    eight invented payments; what no longer fits turns coral. Say what it cannot do next to what it can.
 41. **The front door** (`/demo`) has one button, Start, and under it the four things it leads through, so that a visitor with one minute
     knows where to begin and how long it takes. Everything else is below that, in two plain lists: be somebody in the app, or see how
     it is made. The tour through the app, Follow one sale, is one of them. Its guide card names whose eyes the page is seen through,
@@ -206,7 +213,7 @@ Read it before changing a screen.
     The picture is drawn from the test's own numbers, in ink and grey, with the figures written on it; if there is nothing true to draw, the
     story is not ready. What missed its target is said there too. How it was measured opens under the figure, and every borrowed idea names who
     wrote it.
-47. **Feature switches** (`/features`). The burgundy panel says who has the feature in words, "On at 10% of shops", never a percentage alone, and
+47. **Feature switches** (`/features`). One large line says who has the feature in words, "On at 10% of shops", never a percentage alone, and
     has one button: off for everyone. Every button says what stops and what goes on before it does anything. What a shop is told is one plain
     notice on that feature's own page: that we paused it, and what still works.
 48. **Follow the stolen money** (`/demo/thief`). One button, five people below each other, and the money on its way down. Beside every transfer

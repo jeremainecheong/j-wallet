@@ -19,4 +19,4 @@ def art(name,base,folds,seed,tilt=-.12):
         a=np.clip(d*H/1.6+.5,0,1)[...,None];img=img*(1-a)+c*a
     img=np.clip(img*(1+grain[...,None]*.012),0,1)**(1/2.2)
     Image.fromarray((img*255+r.uniform(-.5,.5,img.shape)).clip(0,255).astype('uint8')).save(f'tex/silk_{name}.png')
-art('pay',('#4a0a22','#4f0b25'),[(.47,.20,'#9c1547','#570a28','#ff9db6'),(.62,.20,'#d42d63','#7a0f37','#ffc0cf'),(.77,.20,'#f7769a','#b81a50','#ffe3e8')],3)
+art('pay',('#fbfbf9','#f1f2ee'),[(.34,.20,'#e8ece3','#cfd7c8','#ffffff'),(.43,.20,'#aab6a1','#7f8e78','#f6f9f2'),(.54,.20,'#62735d','#34463a','#ccd8c5')],3)

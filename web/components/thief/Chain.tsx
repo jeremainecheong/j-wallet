@@ -71,7 +71,7 @@ function Transfer({ amount, hop, stopsAt, top, next }: { amount: number; hop?: C
           {stopped ? <X className="size-3.5" /> : <Check className="size-3.5" />}
         </span>
       )}
-      <div className={cn("absolute top-1/2 left-14 -translate-y-1/2 transition-opacity duration-500 lg:left-17", hop || next ? "opacity-100" : "opacity-45")}>
+      <div className={cn("absolute top-1/2 left-14 -translate-y-1/2 transition-colors duration-500 lg:left-17", !hop && !next && "text-[#8fa3c4]")}>
         <p className="font-display tabular text-[1.35rem] leading-none lg:text-[1.75rem]">{usd(amount)}</p>
         <p className="text-vault-muted mt-1 text-sm leading-tight whitespace-nowrap lg:mt-1.5">
           {!hop && (next ? "Checking" : "\u00a0")}

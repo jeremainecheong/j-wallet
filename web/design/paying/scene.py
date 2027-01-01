@@ -1,8 +1,8 @@
 """The paying scene. usage: scene.py OUT WIDTH HEIGHT SAMPLES CAM T [layer]"""
-import bpy, sys, math, numpy as np
+import os, bpy, sys, math, numpy as np
 from mathutils import Vector, Matrix, Euler
 R=math.radians
-D='/home/user/studio/'
+D=os.environ.get('PAYING_DIR',os.path.dirname(os.path.abspath(__file__)))+'/'
 def srgb(h):
     c=[int(h[i:i+2],16)/255 for i in (1,3,5)]
     return tuple((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c)+(1,)
@@ -115,14 +115,14 @@ def panel(name,W,H,r,top,thick,m,parent,z,bulge=0,groove=.05,nx=300,ny=220,threa
             q=link(bpy.data.objects.new('s',stitch),o);q.location=(x,y,height(x,y)+.0016);q.rotation_euler=(0,0,math.atan2(y2-y,x2-x)+.14);q.scale=(.0088,.0027,.0027);s+=.0215
     return o
 
-L1=leather('L1','#691030','#520c26',190,.38,.4);L2=leather('L2','#430c23','#350819',210,.3,.45);THREAD=mat('thread','#d9a0ae',.6,sheen=.4)
-EDGE=mat('edge','#3b0616',.35)
+L1=leather('L1',os.environ.get('L1A','#8f9d86'),os.environ.get('L1B','#78876f'),190,.38,.4);L2=leather('L2',os.environ.get('L2A','#69785f'),os.environ.get('L2B','#5a6851'),210,.3,.45);THREAD=mat('thread','#f3efe0',.6,sheen=.4)
+EDGE=mat('edge','#4e5c48',.35)
 def curve(x,W=1.06,H=.7,sag=.10):
     # the logo's one curve
     k=np.clip((x/W+.5),0,1);return H/2-sag*np.sin(np.pi*k**1.25)
 LOGO='M36 33C40.89 33 45.59 32.22 50 30.78L50 39.51C50 45.26 46.76 48.5 41.01 48.5L22.99 48.5C17.24 48.5 14 45.26 14 39.51L14 27.27C20.5 30.92 28.01 33 36 33ZM22.99 15.5L41.01 15.5C46.76 15.5 50 18.74 50 24.49L50 26.55C45.63 28.13 40.92 29 36 29C27.95 29 20.45 26.68 14.12 22.68C14.74 18.06 17.87 15.5 22.99 15.5Z'
-def foil(front,parent,size=.095,at=(.385,-.235)):
-    """The logo pressed into the leather in burgundy foil."""
+def foil(front,parent,size=.095,at=(.385,-.16)):
+    """The logo pressed into the leather a shade darker."""
     import re
     c=bpy.data.curves.new('foil','CURVE');c.dimensions='2D';c.fill_mode='BOTH';c.extrude=.002;c.bevel_depth=.0012
     for sub in LOGO.split('Z')[:-1]:
@@ -135,13 +135,13 @@ def foil(front,parent,size=.095,at=(.385,-.235)):
                 t=k/14;pts.append(tuple((1-t)**3*a[i]+3*(1-t)**2*t*n[0][i]+3*(1-t)*t*t*n[1][i]+t**3*n[2][i] for i in(0,1)))
         sp=c.splines.new('POLY');sp.points.add(len(pts)-1);sp.use_cyclic_u=True
         for q,(x,y) in zip(sp.points,pts):q.co=((x-32)/36*size,-(y-32)/36*size,0,1)
-    import os;c.materials.append(mat('foil',os.environ.get('FOIL','#3a0519'),float(os.environ.get('FR','.35')),metal=float(os.environ.get('FM','.2')),coat=.4))
+    import os;c.materials.append(mat('foil',os.environ.get('FOIL','#45564a'),float(os.environ.get('FR','.35')),metal=float(os.environ.get('FM','.2')),coat=.4))
     o=link(bpy.data.objects.new('foil',c));dg=bpy.context.evaluated_depsgraph_get();me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));bpy.data.objects.remove(o)
     o=link(bpy.data.objects.new('foil',me),front);g=np.array([v.co[:] for v in front.data.vertices[:300*220]])
     for v in me.vertices:
         x,y=v.co.x+at[0],v.co.y+at[1];d=np.hypot(g[:,0]-x,g[:,1]-y);k=np.argsort(d)[:4];v.co=(x,y,float(g[k,2].mean())+v.co.z*.5+.0006)
 def chip(card):
-    m=mat('chip','#e6dedb',.34,metal=.45,spec=.8,coat=.4);d=mat('chipline','#2e2326',.6)
+    m=mat('chip','#dfe2de',.34,metal=.45,spec=.8,coat=.4);d=mat('chipline','#2b3038',.6)
     c=empty('chip',card);c.location=(-.315,.045,.0125)
     slab('chip',rr(.128,.1,.02),.004,.0018,m,c,res=4)
     def line(w,h,x,y):
@@ -165,11 +165,11 @@ def wallet(parent,out):
         # one light stripe under every card is the pocket's lining
     f=panel('front',1.08,.72,.10,lambda x:curve(x),.045,L1,w,.105,bulge=.03,thread=THREAD,groove=.045);f.location.y=-.04
     sidefill=slab('spine',[(x*1.0,y) for x,y in rr(1.05,.66,.09)],.1,.03,L2,w,z=.06);sidefill.location.y=-.075
-    foil(f,w)
+    foil(f,w,at=(-.36,-.16) if 'tall' in sys.argv else (.385,-.16))
     return w,cards
 
-BLACK=mat('black','#0b0508',.28,coat=.6);BODY=mat('body','#2a0d18',.36,coat=.25,coat_r=.25);KEY=mat('key','#4a1427',.4,coat=.2,coat_r=.3)
-METAL=mat('metal','#4a484b',.28,metal=1);GLASS=mat('glass','#050203',.05,coat=1)
+BLACK=mat('black','#0a0b0d',.28,coat=.6);BODY=mat('body','#1d2126',.36,coat=.25,coat_r=.25);KEY=mat('key','#2b3038',.4,coat=.2,coat_r=.3)
+METAL=mat('metal','#4a4c50',.28,metal=1);GLASS=mat('glass','#030405',.05,coat=1)
 def phone(parent,tex):
     p=empty('phone',parent)
     slab('frame',rr(.755,1.56,.125),.082,.022,METAL,p,res=8)
@@ -180,7 +180,7 @@ def phone(parent,tex):
     return p
 def terminal(parent,tex):
     """The shop's till: a tablet leaning on its stand."""
-    t=empty('terminal',parent);body=mat('till','#1b1a1d',.34,metal=.6);foot=mat('foot','#242226',.4,metal=.5)
+    t=empty('terminal',parent);body=mat('till','#1b1d20',.34,metal=.6);foot=mat('foot','#222529',.4,metal=.5)
     slab('tbody',rr(1.56,1.12,.09),.07,.02,body,t,res=8,z=.035)
     slab('tglass',rr(1.53,1.09,.078),.006,.002,GLASS,t,z=.071)
     slab('tscreen',rr(1.42,.974,.03),.002,.0006,imgmat('tscreen',tex,.6,emit=1.0),t,res=1,z=.0755)
@@ -195,25 +195,37 @@ def light(name,loc,size,energy,color,target=(0,0,0),sy=None):
     o=link(bpy.data.objects.new(name,l));o.location=loc;o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler();return o
 def smooth(a,b,t):
     x=min(1,max(0,(t-a)/(b-a)));return 1-(1-x)**3
+def window():
+    import random
+    r=random.Random(5)
+    l=bpy.data.lights.new('sun','SUN');l.energy=float(os.environ.get('SUN','3.5'));l.angle=R(3.4);l.color=srgb('#fff7ec')[:3]
+    o=link(bpy.data.objects.new('sun',l));d=Vector((.86,-.62,-1.0)).normalized();o.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+    f=mat('frame','#000000');root=empty('win');at=Vector((.6,.1,0))-d*9;root.location=at;root.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+    def bar(x,y,w,h):
+        m=slab('bar',[(w/2,h/2),(-w/2,h/2),(-w/2,-h/2),(w/2,-h/2)],.02,.001,f,root,res=0);m.location=(x,y,0);m.visible_camera=False;m.visible_glossy=False;m.visible_diffuse=False
+    for k in(-1,0,1):bar(k*3.4+float(os.environ.get("OX","-1.2")),0,.18,12)
+    for k in(-1,0,1):bar(0,k*3.6+float(os.environ.get("OY","1.2")),12,.16)
+    for k in(-1,1):bar(k*7.2,0,8,20);bar(0,k*7.5,20,8)
 def build(cam):
     root=empty('root')
-    g=mat('ground','#330a1b',.6,coat=.0,spec=.35);bpy.ops.mesh.primitive_plane_add(size=60);bpy.context.object.data.materials.append(g)
+    g=mat('ground',os.environ.get('G','#b6bfbb'),.6,coat=.0,spec=.35);bpy.ops.mesh.primitive_plane_add(size=60);bpy.context.object.data.materials.append(g)
     nt=g.node_tree;b=nt.nodes['Principled BSDF'];tc=nt.nodes.new('ShaderNodeTexCoord');n=nt.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=220;n.inputs['Detail'].default_value=2;nt.links.new(tc.outputs['Object'],n.inputs['Vector']);bu=nt.nodes.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.05;bu.inputs['Distance'].default_value=.004;nt.links.new(n.outputs['Fac'],bu.inputs['Height']);nt.links.new(bu.outputs[0],b.inputs['Normal'])
     w,cards=wallet(root,[0,0,0,0]);tm=terminal(root,'tex/reader_0.png');ph=phone(root,'tex/phone_0.png')
     L=LAY[cam]
     for o,key in((w,'w'),(tm,'t'),(ph,'p')):
         x,y,z,rx,ry,rz,sc=L[key];o.location=(x,y,z);o.rotation_euler=(R(rx),R(ry),R(rz));o.scale=(sc,)*3
-    light('key',(3.4,1.6,4.6),1.8,250,'#fff3ee',(1,-.4,0));light('back',(.6,4.6,3.2),2.4,95,'#ffeef0',(1,-.4,0))
+    light('key',(-3.2,3.4,4.6),1.1,float(os.environ.get('KL','50')),'#fff6ea',(1,-.4,0));light('back',(.6,4.6,3.2),2.4,95,'#ffffff',(1,-.4,0))
     light('rim',(4.2,.6,1.4),.5,60,'#fff',(1.4,0,.3),3) if 0 else light('rim',(4.2,.6,1.4),.5,95,'#ffffff',(1.4,0,.3),3)
-    light('front',(.6,-4.4,4.2),3.4,70,'#ffe9ea',(1,-.4,0)).visible_glossy=cam!='counter'
-    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#2b1a20');W.node_tree.nodes['Background'].inputs[1].default_value=.35
+    light('front',(.6,-4.4,4.2),3.4,70,'#f2f6ff',(1,-.4,0)).visible_glossy=cam!='counter'
+    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#f2f5fa');W.node_tree.nodes['Background'].inputs[1].default_value=float(os.environ.get('WL','.34'))
     c=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',c));S.camera=co;loc,tg,lens,shift=L['cam'];co.location=loc;co.rotation_euler=(Vector(tg)-Vector(loc)).to_track_quat('-Z','Y').to_euler();c.lens=lens;c.shift_x,c.shift_y=shift
     c.dof.use_dof=True;c.dof.focus_distance=(Vector(L['focus'])-Vector(loc)).length;c.dof.aperture_fstop=L.get('f',.9)
+    window()
     pulse=light('tap',(0,0,0),.5,0,'#ff8fb0');pulse.parent=root;pulse.visible_glossy=False
     imgs={n:bpy.data.materials[n].node_tree.nodes['IMG'].image for n in('pscreen','tscreen','fern')}
     base=[c.location.copy() for c in cards];P=ph.location.copy();PR=ph.rotation_euler.copy()
     def apply(T):
-        outs=[.02+smooth(0,1.4,T)*.81,.015+smooth(.1,1.55,T)*.71,.01+smooth(.2,1.7,T)*.615,smooth(.3,1.85,T)*.52]
+        SP=float(os.environ.get('SP','.165' if cam=='wide' else '.155'));J=.44 if cam=='wide' else .42;outs=[.02+smooth(0,1.4,T)*(J+3*SP),.015+smooth(.1,1.55,T)*(J+2*SP),.01+smooth(.2,1.7,T)*(J+SP),smooth(.3,1.85,T)*J]
         for c,b0,o in zip(cards,base,outs):c.location=b0+Vector((0,o,0))
         k=1-smooth(.1,1.45,T);dip=math.exp(-((T-1.55)/.16)**2)
         ph.location=P+Vector((1.1*k-.03*dip,-.2*k+.03*dip,.6*k-.05*dip));ph.rotation_euler=Euler((PR.x+.35*k,PR.y-.3*k,PR.z-.45*k))
@@ -224,26 +236,26 @@ def build(cam):
 FPS=25
 def frame(T):return max(0,min(65,round(T*FPS))-36)
 LAY={
- 'tall':{'w':(0,-.62,.25,6,0,3,1.44),'t':(0,9,0,0,0,0,1),'p':(.3,.80,.12,8,0,-5,1.12),'cam':((0,-2.2,7.2),(0,.62,.1),58,(0,.108)),'focus':(0,-.1,.4),'f':.5},
+ 'tall':{'w':(-.10,-.80,.25,6,0,3,1.44),'t':(0,9,0,0,0,0,1),'p':(.50,-.52,1.05,10,0,-7,.80),'cam':((0,-2.2,7.2),(0,.62,.1),58,(0,.108)),'focus':(0,-.1,.4),'f':1.5},
  'counter':{'w':(-9,-9,.2,8,0,14,1.35),'t':(1.22,-.02,.62,26,0,-5,1.72),'p':(-9,9,.5,0,0,0,.86),'cam':((.25,-2.9,5.6),(.25,.02,.3),46,(0,0)),'focus':(1.1,0,.8),'f':2.5},
- 'wide':{'w':(.90,-.74,.2,8,0,6,1.70),'t':(1.93,.93,.42,24,0,-7,.98),'p':(2.2,-.40,.95,14,-6,-9,.84),'cam':((.42,-2.3,6.2),(.42,.06,.1),47,(0,0)),'focus':(.9,-.1,.8),'f':.7},
+ 'wide':{'w':(.90,float(os.environ.get('WY','-.88')),.2,8,0,6,1.80),'t':(2.36,float(os.environ.get('TY','.70')),.42,24,0,-7,.92),'p':(2.13,-.66,.95,14,-6,-9,.84),'cam':((.42,-2.3,6.2),(.42,.06,.1),47,(0,0)),'focus':(.9,-.1,.8),'f':.7},
 }
 def layers(out,part,w,h):
-    S.render.film_transparent=True;W0,FH=1.08,1.16
-    r=empty('r')
-    if part=='back':panel('back',W0,1.30,.13,lambda x:np.full_like(x,.65),.035,L2,r,0,thread=THREAD,groove=.04)
+    S.render.film_transparent=True;W0,FH=1.08,.90
+    r=empty('r');BH=FH+.14
+    if part=='back':panel('back',W0,BH,.13,lambda x:np.full_like(x,BH/2),.035,L2,r,0,thread=THREAD,groove=.04)
     else:panel('front',W0,FH,.13,lambda x:curve(x,1.08,FH,.085),.05,L1,r,.1,bulge=.05,thread=THREAD,groove=.042,ny=300)
-    light('key',(1.6,2.6,3.2),1.8,95,'#ffe9ee',(0,0,0));light('fill',(-1.5,-2.2,3.6),2.6,34,'#ffd0dc',(0,0,0))
-    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#5a1230');W.node_tree.nodes['Background'].inputs[1].default_value=.5
+    light('key',(-1.9,2.6,3.0),1.6,float(os.environ.get('LK','70')),'#fffaf0',(0,0,0));light('fill',(1.5,-2.2,3.6),2.6,float(os.environ.get('LF','26')),'#eef4ff',(0,0,0))
+    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#dfe6e2');W.node_tree.nodes['Background'].inputs[1].default_value=float(os.environ.get('LW','.5'))
     c=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',c));S.camera=co;co.location=(0,0,5);c.type='ORTHO';c.ortho_scale=1.32
-    S.render.engine='CYCLES';S.cycles.samples=64;S.cycles.use_denoising=True;S.render.resolution_x=w;S.render.resolution_y=h;S.view_settings.view_transform='Khronos PBR Neutral';S.render.image_settings.color_mode='RGBA';S.render.filepath=out;bpy.ops.render.render(write_still=True)
+    S.render.engine='CYCLES';S.cycles.samples=int(os.environ.get('LS','64'));S.cycles.use_denoising=True;S.render.resolution_x=w;S.render.resolution_y=h;S.view_settings.view_transform='Khronos PBR Neutral';S.render.image_settings.color_mode='RGBA';S.render.filepath=out;bpy.ops.render.render(write_still=True)
 if __name__=='__main__' and sys.argv[2] in('back','front'):
-    layers(sys.argv[1],sys.argv[2],1320,1320);sys.exit()
+    layers(sys.argv[1],sys.argv[2],int(sys.argv[3]) or 1320,int(sys.argv[3]) or 1320);sys.exit()
 def hide(out,w,h):
     """A plain piece of the leather, to lie behind words: lit from the top right, darker to the bottom left."""
     bpy.ops.mesh.primitive_plane_add(size=6);bpy.context.object.data.materials.append(L1)
-    light('key',(1.5,1.3,1.5),.9,26,'#ffe9ee',(.5,.3,0));light('fill',(-1.6,-1.6,3),2.4,16,'#ffd0dc',(0,0,0))
-    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#5a1230');W.node_tree.nodes['Background'].inputs[1].default_value=.35
+    light('key',(-1.5,1.3,1.9),1.2,float(os.environ.get('LK','30')),'#fffaf0',(0,0,0));light('fill',(1.6,-1.6,3),2.4,float(os.environ.get('LF','18')),'#eef4ff',(0,0,0))
+    W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;W.node_tree.nodes['Background'].inputs[0].default_value=srgb('#dfe6e2');W.node_tree.nodes['Background'].inputs[1].default_value=float(os.environ.get('LW','.6'))
     c=bpy.data.cameras.new('c');co=link(bpy.data.objects.new('c',c));S.camera=co;co.location=(0,0,5);c.type='ORTHO';c.ortho_scale=2.0
     S.render.engine='CYCLES';S.cycles.samples=32;S.cycles.use_denoising=True;S.render.resolution_x=w;S.render.resolution_y=h;S.view_settings.view_transform='Khronos PBR Neutral';S.render.filepath=out;bpy.ops.render.render(write_still=True)
 if __name__=='__main__' and sys.argv[2]=='hide':
