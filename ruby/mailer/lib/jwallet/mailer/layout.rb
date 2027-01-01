@@ -81,7 +81,8 @@ module Jwallet
       def h(value) = CGI.escapeHTML(value.to_s)
 
       def header_style
-        "background-color:#{INK};background-image:url('#{h(@web)}/email/leather.jpg');background-size:cover;background-position:center;" \
+        "background-color:#{INK};background-image:url('#{h(@web)}/email/leather.jpg');" \
+          "background-size:cover;background-position:center;" \
           "border-radius:28px 28px 0 0;padding:32px 36px 36px;"
       end
 
