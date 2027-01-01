@@ -617,6 +617,11 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
                     </div>
                   )}
                 </div>
+              ) : reward && isZero(due) ? (
+                <div>
+                  <h2 className={HEADING}>Nothing to pay</h2>
+                  <p className="text-muted-foreground mt-2">Your reward covers all of it.</p>
+                </div>
               ) : (
                 <fieldset disabled={busy} className="@container min-w-0">
                   <legend className={cn(HEADING, "mb-5")}>How would you like to pay?</legend>
