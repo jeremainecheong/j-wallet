@@ -61,7 +61,7 @@ export function ReceiptDialog({
         </DialogDescription>
         <ReceiptPaper
           name={look.title}
-          coin={<ActivityMark entry={entry} className={look.coin ? "size-16 text-2xl" : "size-16 bg-neutral-900 text-white"} iconClass="size-6" />}
+          coin={<ActivityMark entry={entry} className={look.coin ? "size-16 text-2xl" : "size-16 bg-[#455d49] text-white"} iconClass="size-6" />}
           amount={signedAmount(entry)}
           rows={rows}
           reference={entry.id}

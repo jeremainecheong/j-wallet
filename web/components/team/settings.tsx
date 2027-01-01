@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { renameBusiness, renameMe, signOutDevice, signOutEverywhere } from "@/app/(merchant)/dashboard/teamActions";
 import { Form } from "@/components/Form";
 import { Loader2 } from "@/components/icons";
@@ -9,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToastAction } from "./useToastAction";
+import { useAction } from "@/lib/reach";
 
 export function NameForm({ kind, name }: { kind: "business" | "you"; name: string }) {
   const [state, action, pending] = useToastAction(kind === "business" ? renameBusiness : renameMe, "Saved");
@@ -44,7 +44,7 @@ export function SignOutDeviceButton({ deviceId, device }: { deviceId: string; de
 }
 
 export function SignOutEverywhereButton() {
-  const [state, action, pending] = useActionState(signOutEverywhere, null);
+  const [state, action, pending] = useAction(signOutEverywhere);
   return (
     <Form action={action} className="grid gap-2">
       <FormError state={state} />

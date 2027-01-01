@@ -2,7 +2,7 @@
 
 import { Form } from "@/components/Form";
 import { AlertCircle, Flag, Loader2, Save, Send } from "@/components/icons";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { acceptDispute, saveDisputeEvidence } from "@/app/(merchant)/dashboard/actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import { EVIDENCE_FIELDS, LONG_FIELDS, evidenceLabel } from "@/lib/merchant/evidence";
+import { useAction } from "@/lib/reach";
 
 function Problem({ state }: { state: ActionResult<object> }) {
   if (!state || state.ok) return null;
@@ -39,7 +40,7 @@ function Problem({ state }: { state: ActionResult<object> }) {
 const PRIMARY = ["product_description", "customer_name", "customer_email_address", "shipping_carrier", "shipping_tracking_number", "uncategorized_text"];
 
 export function EvidenceForm({ disputeId, evidence }: { disputeId: string; evidence: Record<string, string> }) {
-  const [state, submit, pending] = useActionState(saveDisputeEvidence, null);
+  const [state, submit, pending] = useAction(saveDisputeEvidence);
   // One key per draft content; saving the same content again replays.
   const [key, setKey] = useState<string | null>(null);
   const [seen, setSeen] = useState(state);
@@ -104,7 +105,7 @@ export function EvidenceForm({ disputeId, evidence }: { disputeId: string; evide
 
 export function AcceptDisputeDialog({ disputeId, amount }: { disputeId: string; amount: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(acceptDispute, null);
+  const [state, action, pending] = useAction(acceptDispute);
   const [seen, setSeen] = useState(state);
   if (state !== seen) {
     setSeen(state);

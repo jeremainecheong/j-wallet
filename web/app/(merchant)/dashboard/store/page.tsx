@@ -79,7 +79,7 @@ function Window({ store, online, mayEdit, name, currency }: { store: StoreSettin
         <DoorSign open={open} className="absolute -top-2 right-5 w-28 sm:w-40" />
       </div>
       <div className="min-w-0">
-        <h2 className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">{open ? "Your store is open" : "Your store is not open yet"}</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">{open ? "Your store is open" : store ? "Your store is closed" : "Your store is not open yet"}</h2>
         {store ? (
           <p className="text-muted-foreground mt-3 break-all">{store.url.replace(/^https?:\/\//, "")}</p>
         ) : (

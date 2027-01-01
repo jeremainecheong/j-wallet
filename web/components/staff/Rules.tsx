@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import type { StaffRules } from "@/lib/merchant/staff";
+import { reach } from "@/lib/reach";
 
 // Whether staff clock in, and who gets the tips.
 export function Rules({ rules, manage }: { rules: StaffRules; manage: boolean }) {
@@ -15,7 +16,7 @@ export function Rules({ rules, manage }: { rules: StaffRules; manage: boolean })
   const save = (next: StaffRules, done: string) =>
     start(async () => {
       show(next);
-      const answer = await setRules(next.clock, next.share_tips);
+      const answer = await reach(() => setRules(next.clock, next.share_tips));
       if (answer?.ok) toast.success(done);
       else toast.error(answer?.error ?? "Something went wrong.");
     });

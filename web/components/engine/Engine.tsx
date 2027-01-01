@@ -30,8 +30,8 @@ export function Engine() {
   const { hall, burst, no, firing, mine, fire } = useBursts();
   const [size, setSize] = useState(500);
   const [trouble, setTrouble] = useState<Trouble>("none");
-  const running = burst !== null && !over(burst);
-  const busy = firing || running || no?.why === "building" || (hall !== null && !hall.ready);
+  const running = burst !== null && !over(burst) && no?.why !== "unavailable";
+  const busy = firing || running || no?.why === "building" || (no?.why !== "unavailable" && hall !== null && !hall.ready);
 
   return (
     <>
@@ -209,9 +209,10 @@ function Say({ no, burst, mine }: { no: No | null; burst: Burst | null; mine: st
       visitor: `You have had a few. The next one is ready ${soon}.`,
       everybody: `Many people are trying this today, and the server is small. It can take another ${soon}.`,
       building: "The demo is being set up. This takes a few minutes, then the first burst fires by itself.",
+      missed: "The server did not take that one on. Nothing was paid. Try again.",
       unavailable: "The server did not answer. We keep trying.",
     }[no.why];
-    return <p className={cn("text-pretty", no.why === "unavailable" && "text-warning")}>{text}</p>;
+    return <p className={cn("text-pretty", (no.why === "missed" || no.why === "unavailable") && "text-warning")}>{text}</p>;
   }
   if (!burst) return null;
   const whose = burst.id === mine ? "Your" : burst.fired_by === "server" ? "The server’s own first" : "Another visitor’s";

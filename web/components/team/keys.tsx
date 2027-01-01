@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { createKey, replaceKey, revokeKey } from "@/app/(merchant)/dashboard/teamActions";
 import { Form } from "@/components/Form";
 import { Loader2, Plus, RefreshCw } from "@/components/icons";
@@ -19,11 +19,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAction } from "@/lib/reach";
 import type { ApiKey } from "@/lib/team/types";
 import { useToastAction } from "./useToastAction";
 
 export function NewKeyDialog({ merchantId }: { merchantId: string }) {
-  const [state, action, pending] = useActionState(createKey, null);
+  const [state, action, pending] = useAction(createKey);
   const dialog = useDialogState(state, pending);
   const secret = dialog.shown?.ok ? dialog.shown.secret : null;
   return (
@@ -79,7 +80,7 @@ export function KeyActions({ apiKey, merchantId }: { apiKey: ApiKey; merchantId:
 }
 
 function ReplaceKeyDialog({ apiKey, merchantId }: { apiKey: ApiKey; merchantId: string }) {
-  const [state, action, pending] = useActionState(replaceKey, null);
+  const [state, action, pending] = useAction(replaceKey);
   const dialog = useDialogState(state, pending);
   const [grace, setGrace] = useState("86400");
   const secret = dialog.shown?.ok ? dialog.shown.secret : null;

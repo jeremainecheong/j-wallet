@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition } from "react";
+import { useTransition } from "react";
+import { toast } from "sonner";
 import { signOut } from "@/app/(account)/actions";
 import { openBusiness } from "@/app/(merchant)/dashboard/teamActions";
 import { ShopMark } from "@/components/brand/ShopMark";
-import { BookOpen, Check, ChevronUpIcon, LogOut, Mail, Plus, Settings } from "@/components/icons";
+import { BookOpen, Check, ChevronUpIcon, Loader2, LogOut, Mail, Plus, Settings } from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,18 +15,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { reach } from "@/lib/reach";
 import { roleLabel } from "@/lib/team/roles";
 import { can, type Team } from "@/lib/team/team";
 
 // Which business is open, switching between them, and signing out. A full row
-// in the sidebar, just the coin in the phone's top bar.
+// in the sidebar, just the coin in the phone's top bar. The menu is closed by the time the server answers, so the row turns.
 export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean }) {
   const { organisation, organisations, user, mode, invites, merchantId } = team;
-  const open = (merchant: string) => startTransition(() => openBusiness(merchant));
+  const [going, go] = useTransition();
+  const leave = (how: () => Promise<void>) =>
+    go(async () => {
+      const unheard = await reach(how);
+      if (unheard) toast.error(unheard.error);
+    });
+  const open = (merchant: string) => leave(() => openBusiness(merchant));
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        aria-busy={going || undefined}
         aria-label={compact ? `${organisation.name}: business and account menu` : undefined}
         className={
           compact
@@ -33,14 +42,14 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
             : "hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors outline-none focus-visible:ring-[3px]"
         }
       >
-        <ShopMark name={organisation.name} className={compact ? "size-8 text-sm" : "size-9 text-[0.95rem]"} />
+        {compact && going ? <Loader2 className="size-5 animate-spin" /> : <ShopMark name={organisation.name} className={compact ? "size-8 text-sm" : "size-9 text-[0.95rem]"} />}
         {!compact && (
           <>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{organisation.name}</span>
               <span className="text-muted-foreground block truncate text-xs">{user.name || user.email}</span>
             </span>
-            <ChevronUpIcon className="text-sidebar-foreground/60 size-4 shrink-0" aria-hidden />
+            {going ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <ChevronUpIcon className="text-sidebar-foreground/60 size-4 shrink-0" aria-hidden />}
             <span className="sr-only">Business and account menu</span>
           </>
         )}
@@ -96,7 +105,7 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
             <BookOpen /> Help
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="rounded-lg py-2" onSelect={() => startTransition(() => signOut())}>
+        <DropdownMenuItem className="rounded-lg py-2" onSelect={() => leave(signOut)}>
           <LogOut /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { changeRole, inviteMember, leaveTeam, removeMember, withdrawInvite } from "@/app/(merchant)/dashboard/teamActions";
 import { Form } from "@/components/Form";
 import { Loader2, Mail, Plus } from "@/components/icons";
@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Location } from "@/lib/merchant/locations";
+import { useAction } from "@/lib/reach";
 import type { Invite, Member } from "@/lib/team/types";
 import { RolePicker } from "./RolePicker";
 import { useToastAction } from "./useToastAction";
@@ -27,7 +28,7 @@ import { useToastAction } from "./useToastAction";
 const noSubscribe = () => () => {};
 
 export function InviteDialog({ managesOwners, locations }: { managesOwners: boolean; locations: Location[] }) {
-  const [state, action, pending] = useActionState(inviteMember, null);
+  const [state, action, pending] = useAction(inviteMember);
   const dialog = useDialogState(state, pending);
   const invite = dialog.shown?.ok ? dialog.shown.invite : null;
   return (
@@ -205,7 +206,7 @@ export function MemberDialog({ member, managesOwners, locations }: { member: Mem
 }
 
 export function LeaveDialog({ business }: { business: string }) {
-  const [state, action, pending] = useActionState(leaveTeam, null);
+  const [state, action, pending] = useAction(leaveTeam);
   const dialog = useDialogState(state, pending);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>

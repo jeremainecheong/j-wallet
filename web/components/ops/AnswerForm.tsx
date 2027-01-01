@@ -11,13 +11,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import { MAX_BODY } from "@/lib/help/topics";
+import { sendForm, useAction } from "@/lib/reach";
 
 const EMPTY = { key: "", body: "", how: "answer" };
 
 export function AnswerForm({ id }: { id: string }) {
   const [draft, setDraft] = useState(EMPTY);
   const [state, action, pending] = useActionState(async (previous: ActionResult, form: FormData) => {
-    const result = await answerQuestion(previous, form);
+    const result = await sendForm(answerQuestion, previous, form);
     if (result?.ok) {
       toast.success(form.get("how") === "note" ? "Note kept" : "Sent by email");
       // Unless they are already writing the next one.
@@ -71,7 +72,7 @@ export function AnswerForm({ id }: { id: string }) {
 }
 
 export function CloseButton({ id }: { id: string }) {
-  const [state, action, pending] = useActionState(closeQuestion, null);
+  const [state, action, pending] = useAction(closeQuestion);
   return (
     <Form action={action} className="grid gap-3 border-t pt-5">
       <input type="hidden" name="id" value={id} />

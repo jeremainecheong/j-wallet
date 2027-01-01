@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OtpInput } from "@/components/ui/otp-input";
+import { reach } from "@/lib/reach";
 
 const EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
 const RESEND_AFTER_MS = 30_000;
@@ -52,16 +53,11 @@ export function SignInFlow({
     if (!EMAIL.test(normalized)) return setError("Enter a valid email address.");
     setBusy("start");
     setError(null);
-    try {
-      const result = await startSignIn(normalized);
-      if (!result.ok) return setError(result.error);
-      setCode("");
-      setStep({ email: normalized, signInId: result.signInId, devCode: result.devCode, resendAt: Date.now() + RESEND_AFTER_MS });
-    } catch {
-      setError("We could not send a code. Check your connection and try again.");
-    } finally {
-      setBusy(null);
-    }
+    const result = await reach(() => startSignIn(normalized));
+    setBusy(null);
+    if (!result.ok) return setError(result.error);
+    setCode("");
+    setStep({ email: normalized, signInId: result.signInId, devCode: result.devCode, resendAt: Date.now() + RESEND_AFTER_MS });
   }
 
   async function verify(value: string) {
@@ -69,18 +65,13 @@ export function SignInFlow({
     if (value.length !== 6) return setError("Enter the six-digit code.");
     setBusy("verify");
     setError(null);
-    try {
-      const next = new URLSearchParams(window.location.search).get("next");
-      const result = await finishSignIn({ signInId: step.signInId, code: value, inviteId: invite?.id, next });
-      // On success the action redirects, and this page stays busy until it goes.
-      if (!result || result.ok) return;
-      setError(result.error);
-      setCode("");
-      setBusy(null);
-    } catch {
-      setError("We could not check the code. Check your connection and try again.");
-      setBusy(null);
-    }
+    const next = new URLSearchParams(window.location.search).get("next");
+    // The right code leads to another page, which arrives here as a throw. This page stays busy until it goes.
+    const result = await reach(() => finishSignIn({ signInId: step.signInId, code: value, inviteId: invite?.id, next })).catch(() => null);
+    if (!result || result.ok) return;
+    setError(result.error);
+    setCode("");
+    setBusy(null);
   }
 
   const problem = error && (

@@ -1,5 +1,5 @@
 import { ShopMark } from "@/components/brand/ShopMark";
-import { hash, rosetteFor, rosettePath } from "@/lib/engrave";
+import { hash } from "@/lib/engrave";
 import { cn } from "@/lib/utils";
 
 // A printed receipt: white paper with a torn edge in either theme, because paper is paper.
@@ -36,9 +36,12 @@ export function ReceiptPaper({
             </div>
           ))}
         </dl>
-        <Bars seed={reference} />
-        <p className="mt-2 text-center font-mono text-xs break-all text-neutral-600">{reference}</p>
-        {stamp && <Seal text={stamp} className="absolute top-5 right-4" />}
+        {/* The number is as wide as the bars above it, as on a real label, so its last letters never stand on a line of their own. */}
+        <div className="@container mt-5">
+          <Bars seed={reference} />
+          <p className="mt-2 text-center font-mono text-[min(4.55cqi,0.875rem)] leading-5 whitespace-nowrap text-neutral-600 big-text:text-xs big-text:break-all big-text:whitespace-normal">{reference}</p>
+        </div>
+        {stamp && <Stamp text={stamp} className="absolute top-8 right-4" />}
       </div>
     </div>
   );
@@ -56,7 +59,7 @@ function Bars({ seed }: { seed: string }) {
     x += w + 1.5 + ((h >>> 8) % 3);
   }
   return (
-    <svg viewBox="0 0 240 34" className="mt-5 h-9 w-full" preserveAspectRatio="none" aria-hidden>
+    <svg viewBox="0 0 240 34" className="h-9 w-full" preserveAspectRatio="none" aria-hidden>
       {bars.map(({ x, w }) => (
         <rect key={x} x={x} width={w} height="34" fill="#161a17" />
       ))}
@@ -64,14 +67,16 @@ function Bars({ seed }: { seed: string }) {
   );
 }
 
-function Seal({ text, className }: { text: string; className?: string }) {
+// The shop's rubber stamp: green for paid, blue for money that came back.
+function Stamp({ text, className }: { text: string; className?: string }) {
+  const paid = text === "Paid";
   return (
-    <span aria-hidden className={cn("stamp grid size-22 place-items-center text-neutral-900", className)}>
-      <svg viewBox="-50 -50 100 100" className="absolute inset-0 size-full" fill="none" stroke="currentColor">
-        <circle r="47" strokeWidth="2.5" />
-        <path d={rosettePath({ ...rosetteFor(text), depth: 0.12 }, 43, 10)} strokeWidth="0.8" strokeOpacity="0.55" />
-      </svg>
-      <span className="relative bg-[#fdfdfc] px-1.5 text-sm font-bold tracking-[0.12em] uppercase">{text}</span>
+    <span
+      aria-hidden
+      style={{ "--lean": paid ? "14deg" : "9deg" } as React.CSSProperties}
+      className={cn("stamp rubber rounded-[0.45rem] border-[2.5px] border-current px-2 pt-1 pb-1.5 font-display leading-none uppercase", paid ? "text-xl text-[#33603f]" : "text-sm text-[#1f2e4a]", className)}
+    >
+      {text}
     </span>
   );
 }

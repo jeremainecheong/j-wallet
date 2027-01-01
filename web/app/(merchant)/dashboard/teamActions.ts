@@ -8,10 +8,6 @@ import { clearSession, setOpenMerchant } from "@/lib/team/session";
 import { pickTeam } from "@/lib/team/team";
 import type { Invite } from "@/lib/team/types";
 
-// These requests carry no idempotency key, so never promise that sending one
-// again is safe.
-const refused = (error: unknown) => ({ ok: false as const, error: failure(error).error });
-
 const id = (form: FormData, name: string) => encodeURIComponent(text(form, name));
 const organisationPath = async () => `/app/organisations/${(await currentTeam()).organisation.id}`;
 
@@ -42,7 +38,7 @@ export async function inviteMember(_prev: ActionResult<{ invite: Invite }>, form
     revalidatePath("/dashboard/team");
     return { ok: true, invite };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -52,7 +48,7 @@ export async function withdrawInvite(_prev: ActionResult, form: FormData): Promi
     revalidatePath("/dashboard/team");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -64,7 +60,7 @@ export async function changeRole(_prev: ActionResult, form: FormData): Promise<A
     revalidatePath("/dashboard/team");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -74,7 +70,7 @@ export async function removeMember(_prev: ActionResult, form: FormData): Promise
     revalidatePath("/dashboard/team");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -83,7 +79,7 @@ export async function leaveTeam(): Promise<ActionResult> {
     const { user } = await currentTeam();
     await teamApi(`${await organisationPath()}/members/${user.id}`, { method: "DELETE" });
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
   redirect("/dashboard"); // opens another business, or setting one up
 }
@@ -99,7 +95,7 @@ export async function createKey(_prev: ActionResult<{ secret: string }>, form: F
     revalidatePath("/dashboard/api-keys");
     return { ok: true, secret };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -112,7 +108,7 @@ export async function replaceKey(_prev: ActionResult<{ secret: string }>, form: 
     revalidatePath("/dashboard/api-keys");
     return { ok: true, secret };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -122,7 +118,7 @@ export async function revokeKey(_prev: ActionResult, form: FormData): Promise<Ac
     revalidatePath("/dashboard/api-keys");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -134,7 +130,7 @@ export async function renameBusiness(_prev: ActionResult, form: FormData): Promi
     revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -146,7 +142,7 @@ export async function renameMe(_prev: ActionResult, form: FormData): Promise<Act
     revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -156,7 +152,7 @@ export async function signOutDevice(_prev: ActionResult, form: FormData): Promis
     revalidatePath("/dashboard/settings");
     return { ok: true };
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
 }
 
@@ -164,7 +160,7 @@ export async function signOutEverywhere(): Promise<ActionResult> {
   try {
     await teamApi("/app/sessions/all", { method: "DELETE" });
   } catch (error) {
-    return refused(error);
+    return failure(error);
   }
   await clearSession();
   redirect("/sign-in");

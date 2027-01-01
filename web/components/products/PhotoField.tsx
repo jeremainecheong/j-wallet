@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { addPhoto } from "@/app/(till)/till/actions";
 import { Loader2, Plus } from "@/components/icons";
 import { PHOTO_TYPES, shrink, toBase64 } from "@/lib/products/photo";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 import { Photo } from "./Photo";
 
@@ -20,7 +21,8 @@ export function PhotoField({ initial, onBusy }: { initial: string | null; onBusy
     onBusy(true);
     setProblem(null);
     try {
-      const done = await addPhoto(await toBase64(await shrink(file)));
+      const image = await toBase64(await shrink(file));
+      const done = await reach(() => addPhoto(image));
       if (done?.ok) setPhoto(done.id);
       else setProblem(done?.error ?? "The photo could not be saved.");
     } catch (error) {

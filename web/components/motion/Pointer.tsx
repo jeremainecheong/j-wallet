@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { pressThroughSlides } from "@/lib/motion/slides";
 
 // What answers the pointer, for the whole site from one listener (styles: app/motion.css).
 //   data-tilt          leans towards the pointer while it is over it, and carries a sheen that follows
@@ -8,6 +9,7 @@ import { useEffect } from "react";
 //   class "watches"    an object that turns a little to wherever the pointer is on the page
 // It only sets numbers from -1 to 1; the styles say what they do. Nothing runs without a mouse, or with reduced motion.
 export function Pointer() {
+  useEffect(pressThroughSlides, []);
   useEffect(() => {
     if (!matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
     const watching = document.getElementsByClassName("watches") as HTMLCollectionOf<HTMLElement>;

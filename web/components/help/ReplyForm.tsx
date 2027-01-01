@@ -10,11 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import { MAX_BODY } from "@/lib/help/topics";
+import { sendForm } from "@/lib/reach";
 
 export function ReplyForm({ secret }: { secret: string }) {
   const [draft, setDraft] = useState({ key: "", body: "" });
   const [state, action, pending] = useActionState(async (previous: ActionResult, form: FormData) => {
-    const result = await replyToHelp(previous, form);
+    const result = await sendForm(replyToHelp, previous, form);
     // Unless they are already writing the next one.
     if (result?.ok) setDraft((now) => (now.key === form.get("key") ? { key: "", body: "" } : now));
     return result;

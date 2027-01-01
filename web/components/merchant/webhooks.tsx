@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   createWebhook,
   deliveryOutcome,
@@ -31,9 +31,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { WebhookDelivery, WebhookDeliveryDetail } from "@/lib/merchant/api";
 import { deliveryProblem } from "@/lib/merchant/words";
+import { useAction } from "@/lib/reach";
 
 export function NewWebhookDialog({ events }: { events: EventChoice[] }) {
-  const [state, submit, pending] = useActionState(createWebhook, null);
+  const [state, submit, pending] = useAction(createWebhook);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   const [every, setEvery] = useState(true);
@@ -103,7 +104,7 @@ export function NewWebhookDialog({ events }: { events: EventChoice[] }) {
 }
 
 export function DisableWebhookButton({ endpointId }: { endpointId: string }) {
-  const [state, action, pending] = useActionState(disableWebhook, null);
+  const [state, action, pending] = useAction(disableWebhook);
   return (
     <Form action={action} className="flex items-center gap-2">
       <input type="hidden" name="endpointId" value={endpointId} />
@@ -148,7 +149,7 @@ export type EventChoice = { type: string; description: string };
 
 // Sends an invented event and waits for what the shop's server says to it.
 export function TestEventDialog({ endpointId, url, events }: { endpointId: string; url: string; events: EventChoice[] }) {
-  const [state, action, pending] = useActionState(sendTestWebhook, null);
+  const [state, action, pending] = useAction(sendTestWebhook);
   const dialog = useDialogState(state, pending);
   const [type, setType] = useState("order.completed");
   const sent = dialog.shown?.ok ? dialog.shown.delivery : null;

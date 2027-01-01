@@ -36,7 +36,7 @@ export function AppRuntime({ className = "top-16" }: { className?: string }) {
   }, []);
 
   return (
-    <div role="status" className={online ? "sr-only" : cn("bg-primary text-primary-foreground sticky z-30 px-4 py-2.5 text-center text-sm font-medium", className)}>
+    <div role="status" data-offline-line className={online ? "sr-only" : cn("bg-primary text-primary-foreground sticky z-30 px-4 py-2.5 text-center text-sm font-medium", className)}>
       {online ? null : "You are offline. Nothing can be paid or sent."}
     </div>
   );

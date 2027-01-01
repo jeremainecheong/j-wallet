@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { toast } from "sonner";
 import type { ActionResult } from "@/lib/actionResult";
+import { sendForm } from "@/lib/reach";
 
 type Action<T> = (previous: ActionResult<T>, form: FormData) => Promise<ActionResult<T>>;
 
@@ -11,7 +12,7 @@ type Action<T> = (previous: ActionResult<T>, form: FormData) => Promise<ActionRe
 // this hook with it, before an effect would run.
 export function useToastAction<T extends object>(action: Action<T>, done: string | ((result: { ok: true } & T) => string)) {
   return useActionState<ActionResult<T>, FormData>(async (previous, form) => {
-    const result = await action(previous as ActionResult<T>, form);
+    const result = await sendForm(action, previous as ActionResult<T>, form);
     if (result?.ok) toast.success(typeof done === "string" ? done : done(result));
     return result;
   }, null);

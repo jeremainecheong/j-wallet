@@ -102,7 +102,10 @@ person, their business and role, or sends them to sign in; `merchantApi()` calls
 would be refused. Businesses made with `rails jwallet:merchant` have an API key but no team, so they do not
 appear in the dashboard. Every money-moving request
 carries an Idempotency-Key that is reused when the outcome was unknown, so retrying never charges,
-captures or refunds twice. Behind plain HTTP in production, set `COOKIES_INSECURE=1`.
+captures or refunds twice. Forms ask through `lib/reach` (`useAction`, `useToastAction`, `sendForm`): without an answer
+the form stays as it was typed and says what is known. `experimental.useOffline` lets pages wait for a lost
+connection; Next would also send a form again by itself then, which `lib/sentOnce` prevents. Behind plain HTTP in
+production, set `COOKIES_INSECURE=1`.
 
 The ops pages are server components that call the read-only ops GraphQL API
 ([`ruby/gems/jwallet-ops`](../ruby/gems/jwallet-ops/README.md)) with `OPS_API_URL` and

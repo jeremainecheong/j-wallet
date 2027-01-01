@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { openIncident, updateIncident } from "@/app/(ops)/incidents/actions";
 import { Form } from "@/components/Form";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
+import { useAction } from "@/lib/reach";
 import { PARTS, STAGES } from "@/lib/status";
 
 const CHOICE = "hover:bg-accent/60 has-checked:bg-accent flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm";
@@ -46,7 +47,7 @@ export function AnnounceButton() {
 function AnnounceForm({ done }: { done: () => void }) {
   const [key] = useState(() => crypto.randomUUID());
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("INCIDENT");
-  const [state, action, pending] = useActionState(openIncident, null);
+  const [state, action, pending] = useAction(openIncident);
   useEffect(() => {
     if (!state?.ok) return;
     toast.success("It is on the status page.");
@@ -131,7 +132,7 @@ export function UpdateForm({ incident }: { incident: { id: string; kind: keyof t
 
 function Update({ incident, done, cancel }: { incident: { id: string; kind: keyof typeof NEXT; stage: string }; done: () => void; cancel: () => void }) {
   const [key] = useState(() => crypto.randomUUID());
-  const [state, action, pending] = useActionState(updateIncident, null);
+  const [state, action, pending] = useAction(updateIncident);
   useEffect(() => {
     if (!state?.ok) return;
     toast.success("Your update is on the status page.");

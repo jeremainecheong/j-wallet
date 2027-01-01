@@ -10,10 +10,11 @@ export function FormError({ state }: { state: ActionResult<object> }) {
   return (
     <Alert variant="destructive">
       <AlertCircle />
-      <AlertTitle>{state.retry ? "We could not confirm this" : "That did not go through"}</AlertTitle>
+      <AlertTitle>{state.retry || state.unsure ? "We could not confirm this" : "That did not go through"}</AlertTitle>
       <AlertDescription>
         {state.error}
         {state.retry && " Submitting again is safe; it will not happen twice."}
+        {state.unsure && " It may have gone through all the same, so look before you try again."}
       </AlertDescription>
     </Alert>
   );

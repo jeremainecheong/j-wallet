@@ -90,7 +90,7 @@ export function Filters({ period, query, today, locations, currencies, currency,
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: (readonly [string, string])[]; onChange: (value: string) => void }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="rounded-full pl-4">
+      <SelectTrigger aria-label={label} className="rounded-full pl-4 text-sm!">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { caught, upTo, type Chase } from "@/lib/demo/chase";
+import { within } from "@/lib/within";
 
 const LOOK_EVERY = 200;
 // The demo service gives up after twelve seconds without an answer from Flink; this is a little more patient.
 const LONGEST = 25_000;
+// A server that says nothing for that long will not soon. The recorded one plays instead.
+const SILENT = 8_000;
 
 /** Why there is a recorded one instead. */
 export type Why = "visitor" | "everybody" | "building" | "unavailable";
@@ -49,15 +52,19 @@ export function useChase(recording: Chase) {
 }
 
 async function live(signal: AbortSignal, wait: (ms: number) => Promise<unknown>, show: (chase: Chase) => void): Promise<Why | null> {
-  const response = await fetch("/demo/thief/chases", { method: "POST", signal });
-  const { id, error } = (await response.json()) as { id?: string; error?: string };
+  const { id, error } = await within(SILENT, async (until) => (await (await fetch("/demo/thief/chases", { method: "POST", signal: until })).json()) as { id?: string; error?: string }, signal);
   if (!id) return error === "visitor" || error === "everybody" || error === "building" ? error : "unavailable";
-  for (const started = Date.now(); Date.now() - started < LONGEST; ) {
+  const look = async (until: AbortSignal) => {
+    const response = await fetch(`/demo/thief/chases?id=${id}`, { signal: until });
+    return response.ok ? ((await response.json()) as Chase) : null;
+  };
+  for (let started = Date.now(), heard = started; Date.now() - started < LONGEST && Date.now() - heard < SILENT; ) {
     await wait(LOOK_EVERY);
-    const look = await fetch(`/demo/thief/chases?id=${id}`, { signal });
-    if (!look.ok) continue;
-    const chase = (await look.json()) as Chase;
-    if (chase.over && !caught(chase)) return "unavailable";
+    const chase = await within(SILENT, look, signal).catch(() => null);
+    if (signal.aborted) break;
+    if (!chase) continue;
+    heard = Date.now();
+    if (chase.over && !caught(chase)) break;
     show(chase);
     if (chase.over) return null;
   }

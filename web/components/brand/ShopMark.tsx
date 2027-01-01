@@ -12,7 +12,8 @@ export function ShopMark({ name, className }: { name: string | null | undefined;
       style={{ background: tile, color: tileInk }}
     >
       {mark ? (
-        <svg viewBox="0 0 100 100" className="size-full">
+        // The colour is named, or a menu paints the mark grey like its own icons.
+        <svg viewBox="0 0 100 100" className="size-full text-inherit">
           {MARKS[mark].map(({ d, fill = "currentColor", line, ends, corners, put }, i) => (
             <path key={i} d={d} fill={fill} stroke={line ? fill : undefined} strokeWidth={line} strokeLinecap={ends} strokeLinejoin={corners} transform={put && `translate(${put[0]} ${put[1]}) scale(${put[2]})`} />
           ))}

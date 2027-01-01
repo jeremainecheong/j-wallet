@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { changeFeature } from "@/app/(ops)/features/actions";
 import { Form } from "@/components/Form";
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import type { CustomerMatch, CustomerSearchResult } from "@/lib/ops/customers";
 import { SHARES, shareWords, type Change, type Feature } from "@/lib/ops/features";
+import { useAction } from "@/lib/reach";
 
 type Switch = Pick<Feature, "key" | "name" | "off" | "version">;
 type ButtonLook = Pick<React.ComponentProps<typeof Button>, "variant" | "size" | "aria-label">;
@@ -63,7 +64,7 @@ function ChangeForm({ feature, change, shop, submit, done, close, children }: {
   close: () => void;
   children?: React.ReactNode;
 }) {
-  const [state, action, pending] = useActionState(changeFeature, null);
+  const [state, action, pending] = useAction(changeFeature);
   useEffect(() => {
     if (!state?.ok) return;
     toast.success(done);

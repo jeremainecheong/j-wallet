@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { lookUp } from "@/app/(ops)/personal-data/actions";
 import { Form } from "@/components/Form";
 import { AlertCircle, Loader2 } from "@/components/icons";
@@ -9,9 +8,10 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAction } from "@/lib/reach";
 
 export function LookUpForm() {
-  const [state, action, pending] = useActionState(lookUp, null);
+  const [state, action, pending] = useAction(lookUp);
   return (
     <Form action={action} className="grid max-w-xl gap-4">
       <div className="grid gap-2">

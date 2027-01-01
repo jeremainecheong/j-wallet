@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { Product } from "@/lib/products/types";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 const MOST = 1_000_000;
@@ -20,7 +21,7 @@ export function StockButton({ product: { id, name, stock } }: { product: Product
   const count = Number(typed || 0);
   const say = (next: number | null) =>
     start(async () => {
-      const done = await setStock(id, next, stock);
+      const done = await reach(() => setStock(id, next, stock));
       if (!done?.ok) return void toast.error(done?.error ?? "Something went wrong.");
       toast.success(next === null ? `${name} is no longer counted` : next === 0 ? `${name} is sold out` : `${done.stock} of ${name} left`);
       setOpen(false);

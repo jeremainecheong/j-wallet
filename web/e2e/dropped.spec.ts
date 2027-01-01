@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { newEmail, signInAsBuyer } from "./support";
+import { expect, test, type Route } from "@playwright/test";
+import { enterDemo, expectUsable, newEmail, newShop, signInAsBuyer } from "./support";
 
 // Without the service worker, so that the test decides what arrives.
 test.use({ serviceWorkers: "block" });
@@ -23,4 +23,56 @@ test("a part that does not load leaves the page standing, and can be asked for a
   await page.getByRole("button", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: "Receive", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("a form keeps what was typed when nobody answers, and is never sent again without a press", async ({ page, baseURL }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "New order" }).first().click();
+  const amount = page.getByLabel("Amount in US dollars");
+  await amount.fill("25");
+  const create = page.getByRole("button", { name: "Create order" });
+  const everything = `${baseURL}/**`;
+  let sent = 0;
+  page.on("request", (request) => void (request.method() === "POST" && request.headers()["next-action"] && sent++));
+
+  // Something answers that is not jwallet, then nobody does.
+  for (const lose of [(route: Route) => route.fulfill({ status: 502, body: "Bad gateway" }), (route: Route) => route.abort("connectionreset")]) {
+    await page.route(everything, lose);
+    await create.click();
+    await expect(page.getByText("Submitting again is safe; it will not happen twice.")).toBeVisible();
+    await expect(amount).toHaveValue("25");
+    await expectUsable(page);
+    await page.unroute(everything);
+  }
+  expect(sent).toBe(2);
+  await create.click();
+  await expect(page.getByRole("heading", { name: "Order created" })).toBeVisible();
+  expect(sent).toBe(3);
+});
+
+test("a page waits for the connection, and goes on by itself", async ({ page, baseURL }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "Orders", exact: true })).toBeVisible();
+  const everything = `${baseURL}/**`;
+  await page.route(everything, (route) => route.abort("connectionreset"));
+  await page.locator('tbody a[href^="/dashboard/orders/"]').first().click();
+  const waiting = page.getByText("No connection. This page goes on by itself");
+  await expect(waiting).toBeVisible();
+  await page.unroute(everything);
+  await expect(page.getByLabel("Order", { exact: true }).getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(waiting).toBeHidden();
+});
+
+test("the right code leads on without a word of warning", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    new MutationObserver(() => {
+      for (const { textContent } of document.querySelectorAll("[role=alert]")) if (textContent?.includes("could not")) said.push(textContent);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  await newShop(page);
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual([]);
 });

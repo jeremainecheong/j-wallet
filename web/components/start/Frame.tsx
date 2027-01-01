@@ -38,9 +38,9 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
   const words = (
     <>
       {/* It stands on the page, so a wide window has room for it and a phone does not. */}
-      <span aria-hidden className="mb-4 block overflow-x-clip max-lg:hidden [@media(max-height:50rem)]:hidden">
+      <span aria-hidden className="mb-4 -ml-4 block overflow-x-clip max-lg:hidden [@media(max-height:50rem)]:hidden">
         <ViewTransition name={`thing-${act}`} share="morph" default="none">
-          <Thing act={act} go={pressed} className="-ml-4 w-64" />
+          <Thing act={act} go={pressed} className="w-64" />
         </ViewTransition>
       </span>
       <div role="status" className="lg:min-h-[17rem]">
@@ -80,7 +80,7 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
             </Link>
           </>
         ) : (
-          <Link href={next.href} className={cn("text-muted-foreground hover:text-foreground mx-auto inline-flex h-9 items-center px-3", going && "invisible")}>
+          <Link href={next.href} className={cn("text-muted-foreground hover:text-foreground mx-auto inline-flex h-9 items-center px-3", going?.hurry && "invisible")}>
             Skip this one
           </Link>
         )}
