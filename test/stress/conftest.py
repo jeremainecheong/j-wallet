@@ -144,14 +144,15 @@ def wait_card(shop, order_id: str, final=("captured", "declined", "canceled", "f
 @pytest.fixture(autouse=True)
 def books_still_balance(request):
     yield
-    if "db" in request.fixturenames:
-        conn = request.getfixturevalue("db")
+    if not chaos.DB_URL or "db" not in request.fixturenames:
+        return
+    with verify.connect(chaos.DB_URL) as conn:
         assert verify.ledger_problems(conn) == []
         (stuck,) = conn.execute(
             "SELECT count(*) FROM integration.idempotency_requests WHERE status = 'IN_PROGRESS' "
             "AND created_at < now() - INTERVAL '2 minutes'"
         ).fetchone()
-        assert stuck == 0, f"{stuck} requests stuck IN_PROGRESS"
+    assert stuck == 0, f"{stuck} requests stuck IN_PROGRESS"
 
 
 def elapsed(fn):
