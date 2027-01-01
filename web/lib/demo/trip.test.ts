@@ -25,6 +25,13 @@ describe("the story of a payment", () => {
     expect(tell(early).find(({ key }) => key === "booked")!.way[0]).toBe("bridge");
   });
 
+  it("knows that Pay was pressed before anybody has said so, and adds the rest as it is heard", () => {
+    const fresh: TripWire = { ...recorded, over: false, spans: [], marks: [] };
+    expect(keys(fresh)).toEqual(["press"]);
+    expect(keys({ ...fresh, marks: recorded.marks.filter(({ kind }) => kind === "booked") })).toEqual(["press", "booked"]);
+    expect(keys({ ...recorded, over: false })).toEqual(keys(recorded));
+  });
+
   it("leaves out what nobody reported", () => {
     expect(keys({ ...recorded, spans: [], marks: [] })).toEqual([]);
     expect(keys({ ...recorded, spans: [], marks: [{ kind: "told", at: 12 }] })).toEqual(["told"]);
