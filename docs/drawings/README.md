@@ -13,10 +13,10 @@ python3 docs/drawings/build.py system     # one
   Everything of ours is sage: our icons, step numbers and bars. Blue is a request, plum an event, ochre something that only reads. Oracle, AWS,
   Docker and Kubernetes keep their own colours.
 - `tech.py` adds what architecture diagrams need: a `node` with a logo, a `group` for a network or a machine, and a `wire` whose colour says what
-  travels along it. While building, it names words that overlap and lines that run through something.
+  travels along it: solid for a request, dashed for an event, dotted for something that only reads. `key` adds the legend, and comes last. While building, it names words that overlap and lines that run through something.
 - `readme.py` has the nine diagrams of the main README, in `docs/images/readme`. Each says one thing, in words large enough for a phone, and the dots
   that travel along its lines stay away for people who ask for less motion. The detailed versions are on the docs pages.
-- Titles use one typeface, set at `HEAD_FONT` in `kit.py`. The logo comes from `web/components/shell/logo-paths.ts`.
+- Titles use jwallet's own typeface, set at `HEAD_FONT` in `kit.py`; small words stay in Hanken Grotesk. The logo comes from `web/components/shell/logo-paths.ts`.
 - `logos/` has the logos, with [where they come from](logos/README.md).
 - Every other file is one drawing. `ALT` describes it for people who cannot see it; keep it true.
 - `speed.py` reads its numbers from [the scorecard](../scorecard.md), and `books.py` refuses rows that do not add up to

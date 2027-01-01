@@ -49,4 +49,11 @@ def draw(theme):
         d.box(x, 556, 10, 44, r=3, fill=ink, rim=None)
         d.text(x + 22, 574, title, 16, 600)
         d.text(x + 22, 596, words, 15, 400, "soft")
+    d.key(
+        ("sync", None, "requests to the old version"),
+        ("good", None, "requests to the new version"),
+        ("event", None, "metrics"),
+        ("line", None, "queries"),
+        ("line", "6 4", "changes the traffic split"),
+    )
     return d

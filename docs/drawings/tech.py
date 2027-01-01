@@ -10,7 +10,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from kit import Drawing, n
+from kit import HEAD, Drawing, n
 
 LOGOS = Path(__file__).resolve().parent / "logos"
 FULL = ("aws-", "oci-")  # these come as finished tiles
@@ -54,7 +54,16 @@ class Node:
         self.L, self.R, self.T, self.B = (x - h, y), (x + h, y), (x, y - h), (x, bottom)
 
 
+def style(ink, dash):
+    """Lines differ in more than colour: events are dashed, and what only reads is dotted."""
+    if ink == "event" and not dash:
+        return "9 5"
+    return "2 5" if ink == "watch" and dash else dash
+
+
 class Diagram(Drawing):
+    HEAD_LENGTH = 14
+
     def __init__(self, width, height, theme, alt):
         self.words, self.wires, self.tiles, self.logos = [], [], [], {}
         super().__init__(width, height, theme, alt, panel=False)
@@ -66,6 +75,8 @@ class Diagram(Drawing):
     def text(self, x, y, text, size=18, weight=400, ink="ink", anchor="start", track=None, tabular=False):
         if not text:
             return 0
+        if size >= 20 and weight in (600, 700):
+            weight = HEAD
         width = super().text(x, y, text, size, weight, ink, anchor, track, tabular)
         left = x - {"start": 0, "middle": width / 2, "end": width}[anchor]
         self.words.append((left, y - size * 0.74, left + width, y + size * 0.2, text))
@@ -144,29 +155,66 @@ class Diagram(Drawing):
 
     def wire(self, *points, ink="line", dash=None, label=None, at=None, number=None, both=False, width=2.1, size=15):
         """A connection. The label sits on the longest stretch, or at `at`."""
+        dash = style(ink, dash)
         self.wires.append((points, label))
         self.arrow(*points, ink=ink, width=width, dash=dash, r=11, both=both)
-        (ax, ay), (bx, by) = max(itertools.pairwise(points), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
-        x, y = at or ((ax + bx) / 2, (ay + by) / 2)
         if label:
-            rows = [label] if isinstance(label, str) else label
-            w = max(self.measure(row, size, 500) for row in rows)
-            h = len(rows) * size * 1.25
-            self.box(x - w / 2 - 8, y - h / 2 - 2, w + 16, h + 4, r=10, fill="paper", rim=None)
-            for i, row in enumerate(rows):
-                self.text(x, y - h / 2 + size * 0.95 + i * size * 1.25, row, size, 500, ink, "middle")
+            self.words_on(points, label, at, ink, size)
         if number:
             (ax, ay), (bx, by) = points[:2]
             self.number(ax + 15 * ((bx > ax) - (bx < ax)), ay + 15 * ((by > ay) - (by < ay)), number)
+
+    def words_on(self, points, label, at=None, ink="line", size=15):
+        (ax, ay), (bx, by) = max(itertools.pairwise(points), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
+        x, y = at or ((ax + bx) / 2, (ay + by) / 2)
+        rows = [label] if isinstance(label, str) else label
+        w = max(self.measure(row, size, 500) for row in rows)
+        h = len(rows) * size * 1.25
+        self.box(x - w / 2 - 8, y - h / 2 - 2, w + 16, h + 4, r=10, fill="paper", rim=None)
+        for i, row in enumerate(rows):
+            self.text(x, y - h / 2 + size * 0.95 + i * size * 1.25, row, size, 500, ink, "middle")
+        self.wires[-1] = (self.wires[-1][0], label)
 
     def number(self, x, y, value, r=12):
         self.add(f'<circle cx="{n(x)}" cy="{n(y)}" r="{r}" fill="{self.ink("app")}"/>')
         super().text(x, y + 5, str(value), 14.5, 700, "paper", "middle")
 
     def legend(self, x, y, *entries):
+        """What the lines mean, in one row, with the word Legend before it."""
+        self.key_row(x - 72, y, entries, 15)
+
+    def key(self, *entries, size=15, left=40):
+        """The same, under the drawing, in as many rows as it takes. Call it last: it makes the drawing taller."""
+        gap, rows, x = size * 2, [[]], left + size * 4.8
+        for entry in entries:
+            w = self.measure(entry[2], size) + size * 3.5
+            if x + w > self.w - left and rows[-1]:
+                rows.append([])
+                x = left + size * 4.8
+            rows[-1].append(entry)
+            x += w + gap
+        lead, top = size * 2, self.h
+        self.h += round(len(rows) * lead + size * 1.5)
+        self.body[0] = self.body[0].replace(f'height="{n(top - 1)}"', f'height="{n(self.h - 1)}"')
+        self.rule(left, top, self.w - left, top, "edge")
+        for i, row in enumerate(rows):
+            self.key_row(left, top + size * 1.75 + i * lead, row, size, first=i == 0)
+
+    def key_row(self, x, y, entries, size, first=True):
+        if first:
+            self.text(x, y + size * 0.33, "Legend", size, 600)
+        x += size * 4.8
         for ink, dash, words in entries:
-            self.arrow((x, y), (x + 40, y), ink=ink, dash=dash, width=1.9)
-            x += 50 + self.text(x + 50, y + 5, words, 15, 400, "soft") + 30
+            if ink == "killed":
+                self.box(x + size * 0.9, y - size * 0.7, size * 1.4, size * 1.4, r=n(size * 0.7), fill="bad", rim=None)
+                self.icon("X", x + size * 1.15, y - size * 0.45, size * 0.9, "paper")
+            elif ink == "step":
+                self.number(x + size * 1.5, y, 1, r=round(size * 0.8))
+            elif dash == "box":
+                self.box(x + size * 0.6, y - size * 0.6, size * 1.9, size * 1.2, r=5, fill=ink, rim=None)
+            else:
+                self.arrow((x, y), (x + size * 2.9, y), ink=ink, dash=style(ink, dash), width=2.1 if size < 17 else 2.6)
+            x += size * 3.5 + self.text(x + size * 3.5, y + size * 0.33, words, size, 400, "soft") + size * 2
 
     def check(self):
         """What overlaps, in words."""

@@ -49,4 +49,5 @@ def draw(theme):
     d.text(450, 684, "with group commit broken, 16 after a retry", 15, 400, "soft")
     d.text(880, 660, "Existing purchases still work", 17, 600)
     d.text(880, 684, "only new purchases are blocked", 15, 400, "soft")
+    d.key(("sync", None, "request"), ("good", None, "decision"), ("watch", None, "change"), ("watch", "6 4", "read into memory"))
     return d

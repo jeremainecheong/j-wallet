@@ -10,7 +10,7 @@ import sys
 
 import cairosvg
 import imageio_ffmpeg
-from kit import ROOT, WEB, Drawing
+from kit import HEAD, ROOT, WEB, Drawing
 from PIL import Image
 
 W, TOP, H = 1440, 60, 780  # the part of the scene that is shown, with the scene 1440 wide
@@ -18,10 +18,10 @@ W, TOP, H = 1440, 60, 780  # the part of the scene that is shown, with the scene
 
 def words():
     d = Drawing(W, H, "light", "", panel=False)
-    d.lockup(84, 112, 42, "brand")
+    d.lockup(84, 112, 50, "brand")
     for i, line in enumerate(("Big chain", "loyalty, for", "every shop.")):
-        d.text(80, 300 + i * 88, line, 88, 650, track=-0.04)
-    d.lines(84, 546, ("Customers pay, earn and", "order ahead, all in one."), 27, 1.42, ink="soft")
+        d.text(80, 292 + i * 84, line, 80, HEAD)
+    d.lines(84, 530, ("Customers pay, earn and", "order ahead, all in one."), 27, 1.42, ink="soft")
     return Image.open(io.BytesIO(cairosvg.svg2png(d.svg().encode()))).convert("RGBA")
 
 

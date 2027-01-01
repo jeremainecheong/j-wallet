@@ -61,4 +61,5 @@ def draw(theme):
         w = max(value / (69 / 12525) * 380, 5)
         d.box(236, yy, w, 26, r=4, fill=ink, rim=None)
         d.text(236 + w + 12, yy + 19, words, 15.5, 400, "soft")
+    d.key(("sync", None, "next step"), ("good", None, "health check"), ("bad", "6 4", "automatic rollback"))
     return d

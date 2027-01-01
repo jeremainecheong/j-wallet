@@ -110,4 +110,5 @@ def draw(theme):
         ],
         15.5,
     )
+    d.key(("sync", None, "request"), ("watch", None, "evidence for the checker"), ("bad", "6 4", "injected faults"))
     return d

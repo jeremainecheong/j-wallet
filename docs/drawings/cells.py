@@ -25,4 +25,5 @@ def draw(theme):
     d.panel(60, 600, 370, 130, "Cell failure", ["After five timeouts the router stops", "waiting for the cell. One probe a", "second detects recovery."])
     d.panel(480, 600, 370, 130, "Cell overload", ["Above 70% for 20 s, the cell picks", "shops with the most load per byte", "to copy and offers them to others."])
     d.panel(900, 600, 330, 130, "Shared components", ["None. No central router, no", "central balancer, no lookup", "table of shop locations."])
+    d.key(("sync", None, "request"), ("event", None, "copying a shop"))
     return d

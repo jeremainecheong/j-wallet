@@ -61,4 +61,5 @@ def draw(theme):
         ],
         15.5,
     )
+    d.key(("event", None, "event"), ("watch", "6 4", "queue length"), ("outside", None, "webhook"))
     return d

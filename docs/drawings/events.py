@@ -66,4 +66,5 @@ def draw(theme):
         w = max(seconds / 16.6 * 500, 6)
         d.box(120, y, w, 26, r=4, fill=ink, rim=None)
         d.text(120 + w + 12, y + 18, f"{seconds:g} s", 16, 600, tabular=True)
+    d.key(("sync", None, "commit"), ("event", None, "event"), ("outside", None, "delivery"), ("step", None, "order of the steps"))
     return d

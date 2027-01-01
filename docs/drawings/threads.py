@@ -55,4 +55,5 @@ def draw(theme):
         ["This service only reads and", "computes. Its database user", "cannot change the ledger.", "Core decides how to handle", "each difference."],
         15.5,
     )
+    d.key(("sync", None, "work"), ("watch", "6 4", "read only"), ("outside", None, "Stripe API"), ("step", None, "order of the steps"))
     return d

@@ -60,4 +60,5 @@ def draw(theme):
     d.panel(30, 606, 400, 124, "Each payment keeps", ["Its own journal, event and idempotency key.", "It is confirmed only after the commit"], 15.5)
     d.panel(454, 606, 392, 124, "If one is refused", ["The others still go through. If the whole", "group fails, it is split in half and retried"], 15.5)
     d.panel(868, 606, 392, 124, "If the response is lost", ["Clients retry, and their idempotency keys", "return the actual result"], 15.5)
+    d.key(("bad", None, "one commit per payment"), ("sync", None, "waiting payments"), ("good", None, "one commit per group"))
     return d

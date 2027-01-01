@@ -33,6 +33,6 @@ def draw(theme):
     d.wire((560, 290), (560, 392), ink="data", both=True, label="8 ms", at=(560, 341))
     d.wire((748, 165), (1068, 165), (1068, 216), ink="data", both=True, label="17 ms", at=(900, 165))
     d.wire((748, 517), (1068, 517), (1068, 466), ink="data", both=True, label="26 ms", at=(900, 517))
-    d.legend(40, 690, ("sync", None, "request"), ("sync", "5 5", "when Singapore is lost"), ("data", None, "replication round trip"))
+    d.legend(112, 690, ("sync", None, "request"), ("sync", "5 5", "when Singapore is lost"), ("data", None, "replication round trip"))
     d.text(1256, 695, "A commit needs 3 of 5 copies, so it is always stored in two regions", 15, 400, "soft", "end")
     return d

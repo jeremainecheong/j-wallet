@@ -24,6 +24,7 @@ class Big(Diagram):
 
     def go(self, *points, ink="sync", flow=2, step=None, **kw):
         """A connection, with something travelling along it. People who ask their device for less motion see only the line."""
+        label = {key: kw.pop(key) for key in ("label", "at") if key in kw}
         self.wire(*points, ink=ink, width=2.6, size=18, **kw)
         length = sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in itertools.pairwise(points))
         path = "M" + "L".join(f"{n(x)} {n(y)}" for x, y in points)
@@ -34,6 +35,8 @@ class Big(Diagram):
                 f'<circle class="flow" r="5" fill="{self.ink(ink)}" stroke="{self.ink("paper")}" stroke-width="2"><animateMotion path="{path}" {timing}/>'
                 f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.85;1" {timing}/></circle>'
             )
+        if label:
+            self.words_on(points, ink=ink, size=18, **label)
         if step:
             value, x, y = step
             self.number(x, y, value, r=15)
@@ -74,19 +77,21 @@ def system(theme):
     kafka = d.part(660, 690, "kafka", "")
     d.text(602, 697, "Events", 21, 600, "ink", "end")
     d.text(602, 720, "Kafka", 18, 400, "soft", "end")
-    d.go(server.B, (140, 178), (270, 178), api.T, flow=1)
-    d.go(customers.B, (400, 178), (510, 178), (510, web.T[1]), flow=1)
+    d.go(server.B, (140, 178), (270, 178), api.T, flow=1, label="REST", at=(205, 178))
+    d.go(customers.B, (400, 178), (510, 178), (510, web.T[1]), flow=1, label="HTTPS", at=(452, 178))
     d.go(shops.B, (660, 178), (550, 178), (550, web.T[1]), flow=1, step=(1, 605, 178))
-    d.go(web.L, api.R, flow=1, step=(2, 400, 266))
-    d.go((290, api.B[1]), (290, 396), (400, 396), core.T, flow=1, step=(3, 345, 396))
-    d.go((250, api.B[1]), (250, 396), (140, 396), temporal.T, flow=1, step=(5, 195, 396))
-    d.go(core.R, ledger.L, step=(4, 530, 484))
-    d.go(temporal.R, core.L, flow=1)
-    d.go(temporal.B, stripe.T, ink="outside", flow=1, both=True)
-    d.go(ledger.B, kafka.T, ink="event", flow=1, step=(6, 690, 620))
+    d.go(web.L, api.R, flow=1, label="GraphQL", at=(400, 240), step=(2, 400, 266))
+    d.go((290, api.B[1]), (290, 396), (400, 396), core.T, flow=1, label="gRPC", at=(345, 420), step=(3, 345, 396))
+    d.go((250, api.B[1]), (250, 396), (140, 396), temporal.T, flow=1, label="start", at=(195, 420), step=(5, 195, 396))
+    d.go(core.R, ledger.L, label="SQL", at=(530, 458), step=(4, 530, 484))
+    d.go(temporal.R, core.L, flow=1, label="gRPC", at=(264, 462))
+    d.go(temporal.B, stripe.T, ink="outside", flow=1, both=True, label="HTTPS")
+    d.go(ledger.B, kafka.T, ink="event", flow=1, step=(6, 660, 606))
+    d.text(640, 612, "changefeed", 18, 500, "event", "end")
     for i, (x, logo, name, sub) in enumerate(((140, "ruby", "Webhooks, email", "to shops and customers"), (400, "clickhouse", "Reports", "ClickHouse"), (660, "flink", "Fraud detection", "Flink"))):
         part = d.part(x, 872, logo, name, sub)
         d.go(kafka.B if i == 2 else (660, 788), *([] if i == 2 else [(x, 788)]), part.T, ink="event", flow=1 + (i == 0))
+    d.key(("sync", None, "request"), ("event", None, "event"), ("outside", None, "external"), ("step", None, "step"), size=18, left=36)
     return d
 
 
@@ -145,6 +150,7 @@ def books(theme):
     for a, b in itertools.pairwise(parts):
         d.go(a.R, b.L, ink="good", flow=1)
     d.text(400, 534, "Every step is another entry that sums to zero", 18, 400, "soft", "middle")
+    d.key(("good", None, "a balanced ledger entry"), size=18, left=36)
     return d
 
 
@@ -179,13 +185,14 @@ def proving(theme):
         d.box(part.x + 18, part.y - 52, 34, 34, r=17, fill="bad", rim="paper", width=3)
         d.icon("X", part.x + 25, part.y - 45, 20, "paper")
     checker = d.part(558, 312, "python", "Checker", size=70, rim="watch")
-    d.go(clients.B, (406, 312), checker.L, ink="watch", flow=1)
-    d.go(db.B, (706, 312), checker.R, ink="watch", flow=1)
+    d.go(clients.B, (406, 312), checker.L, ink="watch", flow=1, label="history", at=(460, 312))
+    d.go(db.B, (706, 312), checker.R, ink="watch", flow=1, label="ledger", at=(656, 312))
     d.figure(416, 430, "65", ["faults", "injected"])
     d.figure(558, 430, "5,525", ["operations", "confirmed"])
     d.figure(706, 430, "0", "errors", "good")
     d.icon("ShieldCheck", 128, 552, 28, "good")
     d.text(168, 574, "Every bug we planted to test the checks was found", 21, 600)
+    d.key(("sync", None, "payment"), ("watch", None, "log to check"), ("killed", None, "injected fault"), size=18, left=36)
     return d
 
 
@@ -223,6 +230,7 @@ def together(theme):
         w = value / NOW * 560
         d.box(36, y, w, 68, r=12, fill=ink, rim=None)
         d.text(36 + w + 20, y + 47, str(value), 40, HEAD, ink if ink == "good" else "ink", tabular=True)
+    d.key(("bad", None, "one commit per payment"), ("good", None, "one commit per group"), size=18, left=36)
     return d
 
 
@@ -249,6 +257,7 @@ def everything(theme):
     d.figure(150, 672, "7,810", "of 7,810 answered")
     d.figure(400, 672, "97.6%", "and 96.1% on the first try")
     d.figure(650, 672, "0", "of 2,329 transactions lost", "good")
+    d.key(("killed", None, "killed without warning, then restarted by Kubernetes"), size=18, left=36)
     return d
 
 
@@ -273,6 +282,7 @@ def shadow(theme):
     d.pill(654, 400, "Different: block", "bad")
     d.figure(222, 498, "22 of 22", "planted bugs found", "good")
     d.figure(578, 498, "7.5 µs", "added per request")
+    d.key(("sync", None, "running version"), ("good", None, "new version"), ("watch", None, "results to compare"), size=18, left=36)
     return d
 
 
@@ -303,6 +313,7 @@ def policy(theme):
     d.figure(150, 454, "13", "policies")
     d.figure(400, 454, "195", "actions")
     d.figure(650, 454, "< 1 µs", "per decision")
+    d.key(("sync", None, "request"), ("good", None, "allowed"), ("bad", None, "denied"), size=18, left=36)
     return d
 
 

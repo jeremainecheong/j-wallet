@@ -77,4 +77,5 @@ def draw(theme):
     d.text(900, 678, "Highest load at 99% success: 150", 15, 500, "ink")
     d.text(900, 698, "requests a second, including payments", 15, 500, "ink")
     d.text(40, 768, "make ramp: 8 seconds per step. The load generator, all services and the database share the same 4 cores", 14.5, 400, "faint")
+    d.key(("sync", None, "request"), ("watch", None, "fraud check"))
     return d

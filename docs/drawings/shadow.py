@@ -39,4 +39,5 @@ def draw(theme):
     d.panel(30, 540, 392, 160, "Comparison", ["Amounts, states and error codes must be", "equal. Generated IDs may differ, but must", "map one to one"], 15.5)
     d.panel(449, 540, 392, 160, "Detection rate", ["All 22 planted bugs were found. The first", "attempt found 18, because the recorded", "traffic did not cover the other four"], 15.5)
     d.panel(868, 540, 392, 160, "Overhead", ["7.5 µs per request while recording.", "Customers never wait for a test, and nothing", "is sent to Kafka or Stripe"], 15.5)
+    d.key(("sync", None, "request"), ("watch", "6 4", "recording"), ("event", None, "database snapshot"), ("watch", None, "results to compare"))
     return d

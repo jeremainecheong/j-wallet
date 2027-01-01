@@ -64,4 +64,5 @@ def draw(theme):
         ["Cells, regions, shadow testing, the ledger", "engine and the multi-replica setup were", "tested separately. Nothing ran on several", "machines"],
         15.5,
     )
+    d.key(("sync", None, "requests"), ("killed", None, "killed without warning"))
     return d

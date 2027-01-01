@@ -49,4 +49,5 @@ def draw(theme):
                 line = f"{line} {word}".strip()
         for j, words_row in enumerate([*out, line]):
             d.text(x + 16, 563 + j * 23, words_row, 15.5, 400, "soft")
+    d.key(("good", None, "encrypted connection"), ("line", "4 4", "certificates and policy"), ("bad", "6 4", "blocked connection"))
     return d

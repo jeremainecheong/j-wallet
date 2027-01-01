@@ -22,4 +22,5 @@ def draw(theme):
     for y, logo, glyph, name in ((72, None, "Mail", "Demo inbox"), (190, "resend", None, "Resend"), (308, None, "Send", "SMTP")):
         node = d.node(1100, y, logo, name, glyph=glyph, side=True, size=54, title_size=16.5)
         d.wire(sender.R, *([] if y == 190 else [(1000, 190), (1000, y)]), node.L, ink="outside")
+    d.key(("sync", None, "database read or write"), ("event", None, "event"), ("outside", None, "delivery"))
     return d

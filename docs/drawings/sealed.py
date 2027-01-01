@@ -75,4 +75,5 @@ def draw(theme):
         "and the signing key could still deceive",
         "clients that never checked before.",
     ], 15.5)  # fmt: skip
+    d.key(("sync", None, "commit"), ("event", None, "event"), ("data", None, "signature"))
     return d

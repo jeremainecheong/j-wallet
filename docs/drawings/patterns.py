@@ -48,5 +48,5 @@ def draw(theme):
     d.wire((654, 196), (734, 196), ink="event", number=4)
     d.wire((740, 416), (660, 416), ink="watch", number=5)
     d.wire((486, 436), (data.R[0], 436), ink="watch", number=6)
-    d.legend(300, 556, ("sync", None, "every payment"), ("event", None, "checks"), ("watch", None, "findings"), ("good", None, "used by the next check"))
+    d.legend(200, 556, ("sync", None, "every payment"), ("event", None, "checks"), ("watch", None, "findings"), ("good", None, "used by the next check"), ("step", None, "order of the steps"))
     return d

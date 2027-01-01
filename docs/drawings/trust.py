@@ -66,4 +66,5 @@ def draw(theme):
                 line = f"{line} {word}".strip()
         for j, row in enumerate([*out, line]):
             d.text(x + 16, 694 + j * 23, row, 15.5, 400, "soft")
+    d.key(("sync", None, "request"), ("outside", None, "Stripe events"), ("watch", "6 4", "read only"))
     return d

@@ -42,4 +42,5 @@ def draw(theme):
                 line = f"{line} {word}".strip()
         for j, words_row in enumerate([*out, line]):
             d.text(x + 16, 563 + j * 23, words_row, 15.5, 400, "soft")
+    d.key(("line", "4 4", "identity check"), ("app", None, "login"), ("data", None, "user created"), ("good", None, "database connection"))
     return d

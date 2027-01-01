@@ -87,4 +87,5 @@ def draw(theme):
         ],
         15.5,
     )
+    d.key(("bad", None, "waits for the row lock"), ("good", None, "runs in parallel"), ("data", None, "sum of the shards"))
     return d

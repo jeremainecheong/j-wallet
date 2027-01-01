@@ -39,4 +39,5 @@ def draw(theme):
     d.text(937, 434, "of each table: published", 15.5, 500, "ink")
     d.text(645, 526, "Readers use that row, so a load is visible in full or not at all. Once a day every row is compared with the database at that time,", 15.5, 500, "ink", "middle")
     d.text(645, 550, "and files holding deleted customers' data are removed. The app does not depend on the lake", 15.5, 500, "ink", "middle")
+    d.key(("event", None, "changes"), ("sync", None, "load"), ("watch", "6 4", "read only"), ("outside", "6 4", "deletions"))
     return d

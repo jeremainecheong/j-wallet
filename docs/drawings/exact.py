@@ -33,4 +33,5 @@ def draw(theme):
     d.text(896, 314, "cut-off", 15.5, 700, "good", "middle")
     d.text(645, 500, "Every sale is counted exactly once. An audit compares each shop's rows with its ledger balances.", 15.5, 500, "ink", "middle")
     d.text(645, 524, "If ClickHouse is down, behind or off by a cent, reports use the stored days in CockroachDB", 15.5, 500, "ink", "middle")
+    d.key(("sync", None, "read or write"), ("event", None, "event"))
     return d

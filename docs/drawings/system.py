@@ -98,5 +98,5 @@ def draw(theme):
         ]
     ):
         d.node(208 + i * 240, 1034, name, title, sub, side=True, size=46)
-    d.legend(164, 1126, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "read only"), ("outside", None, "external"))
+    d.legend(164, 1126, ("sync", None, "request"), ("event", None, "event"), ("watch", "6 4", "read only"), ("outside", None, "external"), ("step", None, "order of a payment"))
     return d

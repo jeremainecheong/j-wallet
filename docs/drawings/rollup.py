@@ -30,4 +30,5 @@ def draw(theme):
         node = d.node(1090, y, logo, name, side=True, size=54, title_size=16)
         d.wire(core.R, *([] if y == 210 else [(1016, 210), (1016, y)]), node.L, ink="outside")
     d.text(645, 412, "recon compares every stored day with the ledger each hour. Reports never block payments", 15.5, 500, "ink", "middle")
+    d.key(("sync", None, "ledger data"), ("outside", None, "finished report"))
     return d

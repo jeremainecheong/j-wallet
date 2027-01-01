@@ -26,8 +26,8 @@ def draw(theme):
     d.wire(net.R, (412, 190), ink="sync")
     log = d.node(660, 130, None, "Write-ahead log", ["one record per", "batch, on disk"], glyph="Receipt", size=60)
     d.wire((528, 130), log.L, ink="data", label="1", at=(576, 130))
-    books = d.node(860, 130, None, "Balances", ["one thread,", "all in memory"], glyph="Scale", size=60)
-    d.wire(log.R, books.L, ink="good", label="4 stored on both", at=(762, 130))
+    books = d.node(860, 130, None, "Balances", ["changed once", "stored on both"], glyph="Scale", size=60)
+    d.wire(log.R, books.L, ink="good", label="4")
     d.wire((860, 228), (860, 330), (96, 330), (96, 290), ink="good", label="5 replies are sent only now", at=(480, 330))
     d.text(48, 374, "While one record is being written, new requests form the next batch. No batching delay.", 15, 400, "soft")
 
@@ -64,4 +64,5 @@ def draw(theme):
     d.panel(30, 654, 400, 118, "Shadow mode", ["Follows every CockroachDB commit. About", "once a second, every changed balance is", "compared between the two"], 15.5)
     d.panel(454, 654, 392, 118, "Testing the simulator", ["21 bugs were injected on purpose, such as", "replying before the disk write. It found", "all 21 of them"], 15.5)
     d.panel(868, 654, 392, 118, "Limitations", ["It stops if either machine is lost, until an", "operator acts. It runs beside the ledger,", "and nothing depends on it"], 15.5)
+    d.key(("sync", None, "request"), ("data", None, "write to disk"), ("watch", None, "copy to the second machine"), ("good", None, "confirmation"), ("bad", None, "injected faults"))
     return d

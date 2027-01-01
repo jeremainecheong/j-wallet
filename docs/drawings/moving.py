@@ -38,4 +38,5 @@ def draw(theme):
         for j, row in enumerate(rows):
             d.text(x, 622 + j * 20, row, 15, 400, "soft")
     d.panel(985, 572, 250, 100, "If the mover crashes", ["a waiting payment rolls back", "the move after 1.5 s"])
+    d.key(("sync", None, "payments before the cutover"), ("sync", "7 5", "payments after it"), ("event", None, "copied changes"), ("line", "4 4", "control"))
     return d

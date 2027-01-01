@@ -8,6 +8,7 @@ import io
 import re
 from functools import cache, lru_cache
 from html import escape
+from itertools import groupby
 from pathlib import Path
 
 import uharfbuzz as hb
@@ -27,14 +28,13 @@ THEMES = {
 
 ICONS = dict(re.findall(r'export const (\w+) = "([^"]+)"', (WEB / "components/icon-paths.ts").read_text()))
 LOGO = (WEB / "components/shell/logo-paths.ts").read_text()
-FLAP = re.search(r'FLAP = "([^"]+)"', LOGO)[1]
-WORD_W, WORD_H, WORD = re.search(r'width: (\d+), height: (\d+), d: "([^"]+)"', LOGO).groups()
+WORD_H, WORD = re.search(r'height: (\d+), d: "([^"]+)"', LOGO).groups()
 
 
-# The one place for the typefaces. Titles and big figures are set with weight=HEAD; change HEAD_FONT to give them a face of their own.
+# The one place for the typefaces. Titles and big figures are set with weight=HEAD; jwallet's own typeface, which comes from web/design/type.
 # The logo is not here: it comes from web/components/shell/logo-paths.ts above.
 TEXT_FONT = WEB / "public/fonts/hanken-grotesk.woff2"
-HEAD_FONT, HEAD_WEIGHT = TEXT_FONT, 700
+HEAD_FONT, HEAD_WEIGHT = WEB / "app/fonts/jwallet-display.woff2", 700
 HEAD = "head"
 
 
@@ -49,13 +49,24 @@ def face(weight):
     return hb.Font(hb.Face(data.getvalue()))
 
 
+@lru_cache
+def letters(weight):
+    return TTFont(HEAD_FONT if weight == HEAD else TEXT_FONT).getBestCmap()
+
+
 @cache
 def shape(text, weight, tabular):
+    """(glyph, advance, offset, weight) each. What the title face lacks, such as µ, comes from the text face."""
+    runs = groupby(text, lambda c: weight if ord(c) in letters(weight) else HEAD_WEIGHT)
+    return [glyph for w, run in runs for glyph in shape_run("".join(run), w, tabular)]
+
+
+def shape_run(text, weight, tabular):
     buffer = hb.Buffer()
     buffer.add_str(text)
     buffer.guess_segment_properties()
     hb.shape(face(weight), buffer, {"kern": True, "liga": False, "tnum": tabular})
-    return [(i.codepoint, p.x_advance, p.x_offset) for i, p in zip(buffer.glyph_infos, buffer.glyph_positions)]
+    return [(i.codepoint, p.x_advance, p.x_offset, weight) for i, p in zip(buffer.glyph_infos, buffer.glyph_positions)]
 
 
 @cache
@@ -88,18 +99,18 @@ class Drawing:
     # Lettering
 
     def measure(self, text, size, weight=400, track=0.0, tabular=False):
-        return sum(a for _, a, _ in shape(text, weight, tabular)) * size / 1000 + track * size * max(len(text) - 1, 0)
+        return sum(a for _, a, _, _ in shape(text, weight, tabular)) * size / 1000 + track * size * max(len(text) - 1, 0)
 
     def text(self, x, y, text, size=18, weight=400, ink="ink", anchor="start", track=None, tabular=False):
         """One line on the baseline y. Returns its width."""
-        track = (-0.012 if size >= 24 else 0) if track is None else track
+        track = (-0.012 if size >= 24 and weight != HEAD else 0) if track is None else track
         width = self.measure(text, size, weight, track, tabular)
         x -= {"start": 0, "middle": width / 2, "end": width}[anchor]
         k, at, uses = size / 1000, 0.0, []
-        for glyph, advance, offset in shape(text, weight, tabular):
-            d = outline(glyph, weight)
+        for glyph, advance, offset, face_of in shape(text, weight, tabular):
+            d = outline(glyph, face_of)
             if d:
-                name = self.glyphs.setdefault((glyph, weight), (f"g{len(self.glyphs)}", d))[0]
+                name = self.glyphs.setdefault((glyph, face_of), (f"g{len(self.glyphs)}", d))[0]
                 uses.append(f'<use href="#{name}" x="{n(at + offset)}"/>')
             at += advance + track * 1000
         self.add(f'<g fill="{self.ink(ink)}" transform="translate({n(x)} {n(y)}) scale({k:.4f} -{k:.4f})">{"".join(uses)}</g>')
@@ -130,12 +141,9 @@ class Drawing:
         self.add(f'<path transform="translate({n(x)} {n(y)}) scale({n(size / 24)})" fill="{self.ink(ink)}" fill-rule="evenodd" d="{ICONS[name]}"/>')
 
     def lockup(self, x, y, size, ink="ink"):
-        """The logo: symbol and name, `size` wide at the symbol, centred on y."""
-        z, k = size / 36, size * 0.75 / float(WORD_H)
-        self.add(
-            f'<g fill="{self.ink(ink)}"><path transform="translate({n(x - 14 * z)} {n(y - 32 * z)}) scale({z:.4f})" d="{FLAP}"/>'
-            f'<path transform="translate({n(x + size * 1.18)} {n(y - size * 0.34)}) scale({k:.5f})" d="{WORD}"/></g>'
-        )
+        """The logo, `size` high from the flap over its j to the foot of it, centred on y."""
+        k = size / float(WORD_H)
+        self.add(f'<path fill="{self.ink(ink)}" transform="translate({n(x)} {n(y - size / 2)}) scale({k:.5f})" d="{WORD}"/>')
 
     def arrow(self, *points, ink="line", width=1.8, dash=None, r=12, both=False):
         """A line through the points with rounded corners and a slim head."""
@@ -150,10 +158,13 @@ class Drawing:
         if both:
             self.head(points[1], points[0], ink)
 
+    HEAD_LENGTH = 11
+
     def head(self, start, end, ink):
-        (bx, by), (x, y) = toward(end, start, 11), end
+        long = self.HEAD_LENGTH
+        (bx, by), (x, y) = toward(end, start, long), end
         px, py = (by - y) * 0.42, (x - bx) * 0.42
-        mx, my = toward(end, start, 8)
+        mx, my = toward(end, start, long * 0.74)
         self.add(f'<path d="M{n(x)} {n(y)}L{n(bx + px)} {n(by + py)}L{n(mx)} {n(my)}L{n(bx - px)} {n(by - py)}Z" fill="{self.ink(ink)}"/>')
 
     def note(self, x, y, text, size=15.5, ink="soft", weight=500, on="paper"):
