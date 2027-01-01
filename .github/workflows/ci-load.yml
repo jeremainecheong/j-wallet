@@ -84,6 +84,8 @@ jobs:
           bundler-cache: true
           working-directory: ruby/webhook_dispatcher
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false # the Stripe fake still runs under uv when the job ends, and pruning would wait for it
       - name: Start core, stripe-bridge, the Temporal workers, stripe_fake and the webhook dispatcher
         run: |
           (cd ruby/core && nohup bundle exec bin/core >> /tmp/core.log 2>&1 &)
