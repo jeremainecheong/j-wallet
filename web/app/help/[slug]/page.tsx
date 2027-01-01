@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AskUsLine } from "@/components/help/AskUs";
 import { Body } from "@/components/help/Body";
 import { ArticleLink } from "@/components/help/HelpSearch";
 import { ArrowLeft } from "@/components/icons";
+import { BackLink } from "@/components/shell/BackTo";
 import { PAGE } from "@/components/site/page";
 import { PublicPage } from "@/components/site/PublicPage";
 import { cn } from "@/lib/utils";
@@ -28,9 +28,9 @@ export default async function ArticlePage({ params }: Props) {
       <div className={cn(PAGE, "pt-6 md:pt-12")}>
         <div className="mx-auto max-w-[42.5rem]">
           <article>
-            <Link href="/help" className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2">
+            <BackLink href="/help" className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2">
               <ArrowLeft className="size-4" aria-hidden /> All help
-            </Link>
+            </BackLink>
             <h1 className="font-display mt-5 text-[2.35rem] leading-[0.94] text-balance break-words md:mt-8 md:text-[3.25rem]">{found.title}</h1>
             <p className="text-muted-foreground mt-4 mb-9 text-lg text-pretty md:mt-5 md:mb-11 md:text-xl">{found.summary}</p>
             <Body blocks={found.body} />

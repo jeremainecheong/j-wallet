@@ -1,13 +1,13 @@
 "use client";
 
 import { AlertCircle, ArrowLeft, Check, Loader2, Lock, RefreshCw, ScanFace } from "@/components/icons";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { IdentityBadge } from "@/components/identity/IdentityBadge";
 import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
+import { BackLink } from "@/components/shell/BackTo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -105,9 +105,9 @@ function Page({ badge, beside, children }: { badge?: React.ReactNode; beside?: R
     <div className="pt-4 md:pt-6 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-18">
       <div className="min-w-0">
         <Button asChild variant="ghost" size="sm" className="text-muted-foreground -ml-3">
-          <Link href="/wallet">
+          <BackLink href="/wallet">
             <ArrowLeft /> Wallet
-          </Link>
+          </BackLink>
         </Button>
         <h1 className="font-display mt-4 text-[2.75rem] leading-[0.94] md:text-[3.5rem]">Raise your limits</h1>
         <p className="text-muted-foreground mt-4 max-w-md text-pretty">

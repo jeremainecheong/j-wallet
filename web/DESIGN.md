@@ -186,6 +186,7 @@ Read it before changing a screen.
     on one pale sheet, then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
 33. **Customers** are people first: a tile with their letter, a first name and how often they come, never a table of contact details. Someone who has not
     agreed is a pale tile and six letters, with the same figures, so a shop can still look after them without knowing who they are.
+    Their page says what they bought, with its whole price and how it was paid, and never only an order number.
     The question comes once, after Paid, with both answers the same size; "No thanks" is kept and never asked again. The way out is one
     tap in the email (`/stop/<code>` acts at once and offers Undo) and one switch in the wallet. Writing shows the email as it will
     arrive, says how many people get it before the button does, and asks once more. What followed is counted as "came in within
@@ -275,7 +276,8 @@ Read it before changing a screen.
 55. **On a tablet** (768 to 1200 px), which is neither a small desk nor a large phone. The sidebar of the dashboard and of the staff pages comes at 1024 px.
     It takes its share of the page, so columns beside each other wait until 1280 px there (`xl:`, never `lg:`). On the homepage the whole scene lies
     at the foot with the words above it, and it fills the page only from 8:5 on. The till keeps one line of bar: it lets go of names first and never of a button.
-    Every page is looked at in 1024 by 768 and in 820 by 1180: no words on other words, and nothing scrolls sideways.
+    Every page is looked at in 1024 by 768 and in 820 by 1180: no words on other words, and nothing scrolls sideways. A list of payments goes by
+    its own room and not by the screen's (`@3xl:` and `@max-3xl:` inside a `Table`): under 768 px it takes two lines a row and loses nothing.
 56. **On paper** there is no dark theme and no panel: everything is dark ink on white, and a navy block is the sheet itself with its bars and dots in
     colour. Shop marks and people's tiles keep their colours too. Buttons are left out, because nobody can press them there, and a filter is a plain
     label that says what the sheet is about. What leaves our hands (a statement, a poster) has the logo on it, in sage; an invoice has the shop's mark
@@ -283,3 +285,7 @@ Read it before changing a screen.
 57. **On a phone held sideways** (the `sideways:` variant: 640 to 1023 px wide and at most 512 px high) there is room for two things beside each
     other and none for one above the other. The words of the tour and of the demos stand beside the show and never over it, and a picture that
     tells what a page is about stands beside its words. On a phone held upright the show comes into view after the press (`components/map/useFollow`).
+58. **Opened again.** The last pages are kept with all that was typed on them. The browser's back button shows them as they were left, and so does a
+    link from one thing back to its list (`BackTo`), with the same search and in the same place. Any other link opens an empty form and a closed
+    window: a page with a form lies in `Afresh`. What worked is said as the answer comes (`useToastAction`), so it is said once, and a page whose
+    work is done is replaced by the next one, so that nobody goes back to it.

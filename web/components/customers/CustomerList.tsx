@@ -3,7 +3,8 @@ import { Coin } from "@/components/brand/Coin";
 import { ArrowRight, Mail } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { money } from "@/lib/billing/plans";
-import { customerName, GROUP_LABEL, plural, seconds, type Customer, type Group } from "@/lib/merchant/customers";
+import { customerName, GROUP_LABEL, seconds, type Customer, type Group } from "@/lib/merchant/customers";
+import { plural } from "@/lib/merchant/format";
 import { timeAgo } from "@/lib/merchant/orders";
 
 const TONES = { regular: "info", new: "secondary", occasional: "secondary", lapsed: "outline" } as const satisfies Record<Group, string>;

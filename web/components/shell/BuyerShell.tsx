@@ -5,6 +5,7 @@ import { AppRuntime } from "@/components/app/AppRuntime";
 import { BankStep } from "@/components/buyer/BankStep";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Afresh } from "./Afresh";
 import { SiteHeader } from "./SiteHeader";
 
 // What a customer sees: the wallet, and paying with it. The wallet lies on a pale ground; everything else is on white.
@@ -16,6 +17,7 @@ export function BuyerShell({
   inboxLink = true,
   wide = false,
   desk = false,
+  kept = false,
 }: {
   children: React.ReactNode;
   walletLink?: boolean;
@@ -24,6 +26,8 @@ export function BuyerShell({
   wide?: boolean;
   // A sheet of paper lies on it, so the ground is not white.
   desk?: boolean;
+  // Also a link finds it as it was left: the wallet, there at once, and an order somebody is still choosing for.
+  kept?: boolean;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -45,7 +49,9 @@ export function BuyerShell({
         )}
       </SiteHeader>
       <AppRuntime />
-      <main className={cn("mx-auto w-full flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-14", wide ? "max-w-7xl" : "max-w-5xl")}>{children}</main>
+      <main className={cn("mx-auto w-full flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-14", wide ? "max-w-7xl" : "max-w-5xl")}>
+        {kept ? children : <Afresh>{children}</Afresh>}
+      </main>
       <BankStep />
       <AppLock />
     </div>

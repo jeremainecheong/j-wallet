@@ -9,6 +9,7 @@ module Jwallet
     # Timeline.at) and for live activity alike.
     class Actions
       include Banking
+      include Linking
       include PayingOut
       include Prepaying
       include Saving
@@ -83,23 +84,6 @@ module Jwallet
       def order(shop, item, amount, intent: "CAPTURE")
         Orders.create(db, actor: ACTOR, key: key, merchant_id: world.shop(shop).fetch("merchant_id"), intent:,
                           amount: usd(amount), merchant_reference: item).fetch("id")
-      end
-
-      # Puts something on sale at an address of its own.
-      def open_link(link)
-        merchant_id = world.shop(link.shop).fetch("merchant_id")
-        price = { pricing: "FIXED", amount: link.amount }
-        price = { pricing: "OPEN", minimum: 100, suggested: link.suggested } unless link.amount
-        id = PaymentLinks.create(db, actor: ACTOR, key: key, merchant_id:, title: link.title, description: link.description,
-                                     currency: CURRENCY, quantity: link.quantity, **price)
-        world.remember_link(link, "code" => PaymentLinks.find!(db, merchant_id:, id:)[:code])
-      end
-
-      # The order for one sale of it, or nil once it has sold out.
-      def order_from(link, amount)
-        PaymentLinks.open_order(db, actor: ACTOR, key: key, code: world.link(link).fetch("code"), amount:).fetch("id")
-      rescue Orders::SoldOut
-        nil
       end
 
       # Puts one of the shop's codes on the order if any works for this buyer (nil: a guest). Returns what is left to pay.

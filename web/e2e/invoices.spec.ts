@@ -14,7 +14,7 @@ async function openShop(page: Page) {
 }
 
 async function fillIn(page: Page, lines: [string, string, string][]) {
-  await page.getByLabel("Name", { exact: true }).fill("Ada Lowe");
+  await page.getByLabel("Name", { exact: true }).filter({ visible: true }).fill("Ada Lowe");
   for (const [index, [name, quantity, price]] of lines.entries()) {
     if (index > 0) await page.getByRole("button", { name: "Add a line" }).click();
     const line = page.getByRole("listitem", { name: `Line ${index + 1}` });
@@ -114,4 +114,44 @@ test("a customer accepts a quote and gets the invoice", async ({ page, browser }
   await page.reload();
   await expect(page.getByText("Accepted").first()).toBeVisible();
   await expectUsable(page);
+});
+
+test("what is typed into an invoice stays, and the next invoice is an empty one", async ({ page }) => {
+  await openShop(page);
+  const seen = { visible: true };
+  const note = page.getByLabel("Note", { exact: true }).filter(seen);
+  const name = page.getByLabel("Name", { exact: true }).filter(seen);
+  const list = page.getByRole("link", { name: "Invoices", exact: true }).filter(seen);
+  await page.goto("/dashboard/invoices");
+  await page.getByRole("link", { name: "New invoice" }).filter(seen).first().click();
+  await fillIn(page, [["Garden design", "1", "80"]]);
+  await page.waitForURL("**/new?draft=*");
+
+  await test.step("also when the page is read again in between, as it is with every sale", async () => {
+    await note.pressSequentially("Water it ");
+    await page.evaluate(() => (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh());
+    await note.pressSequentially("twice a week", { delay: 60 });
+    await expect(note).toHaveValue("Water it twice a week");
+    await expect(note).toBeFocused();
+  });
+
+  await test.step("and when somebody leaves in the middle of a word", async () => {
+    await note.pressSequentially(" until May");
+    await page.locator("main").and(page.locator(":visible")).getByRole("link", { name: "Invoices", exact: true }).click();
+    await page.getByRole("link", { name: /Ada Lowe/ }).filter(seen).first().click();
+    await expect(note).toHaveValue("Water it twice a week until May");
+  });
+
+  await list.first().click();
+  await page.getByRole("link", { name: "New invoice" }).filter(seen).first().click();
+  await expect(name).toHaveValue("");
+
+  await test.step("a deleted one does not come back", async () => {
+    await fillIn(page, [["Planting", "1", "20"]]);
+    await page.getByRole("button", { name: "Delete draft" }).filter(seen).click();
+    await expect(page.getByText("Draft deleted")).toBeVisible();
+    await page.waitForURL("**/dashboard/invoices");
+    await page.goBack();
+    await expect(page.getByRole("button", { name: "Delete draft" }).filter(seen)).toHaveCount(0);
+  });
 });

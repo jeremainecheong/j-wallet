@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowLeft } from "@/components/icons";
+import { BackLink } from "@/components/shell/BackTo";
 import { closingPlace, closingRows } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
 import { PrintButton } from "@/components/till/PrintButton";
@@ -24,9 +24,9 @@ export default function ClosingPage({ params }: { params: Params }) {
     <TillPage
       title="Closed day"
       action={
-        <Link href="/till/day/closings" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm print:hidden">
+        <BackLink href="/till/day/closings" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm print:hidden">
           <ArrowLeft className="size-4" aria-hidden /> All closed days
-        </Link>
+        </BackLink>
       }
     >
       <Suspense fallback={<Skeleton className="h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AlertCircle, ChevronLeft } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
+import { Afresh } from "@/components/shell/Afresh";
+import { BackLink } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,9 +30,9 @@ export function DataError({ error }: { error: unknown }) {
 export function Back({ href, children }: { href: string; children: string }) {
   return (
     <p className="mb-5">
-      <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium">
+      <BackLink href={href} className="inline-flex items-center gap-1 text-sm font-medium">
         <ChevronLeft className="size-4" aria-hidden /> {children}
-      </Link>
+      </BackLink>
     </p>
   );
 }
@@ -101,7 +103,16 @@ export function Figures({ label, rows }: { label: string; rows: (readonly [label
   );
 }
 
-export function Loading() {
+/** What a staff page has to ask for first. */
+export function Loaded({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Afresh>{children}</Afresh>
+    </Suspense>
+  );
+}
+
+function Loading() {
   return (
     <div className="space-y-px" aria-busy="true" aria-label="Loading">
       {Array.from({ length: 6 }, (_, i) => (

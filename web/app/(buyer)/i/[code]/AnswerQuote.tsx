@@ -37,7 +37,7 @@ export function AnswerQuote({ code, title, total, until, deposit }: { code: stri
   const accept = () =>
     answer("accept", async () => {
       const { acceptQuote } = await graphql<AcceptQuoteData, { input: { code: string; name: string } }>(ACCEPT_QUOTE_MUTATION, { input: { code, name: name.trim() } });
-      return { errors: acceptQuote.errors, done: () => router.push(`/i/${acceptQuote.invoice?.code ?? code}`) };
+      return { errors: acceptQuote.errors, done: () => router.replace(`/i/${acceptQuote.invoice?.code ?? code}`) };
     });
   const decline = () =>
     answer("decline", async () => {

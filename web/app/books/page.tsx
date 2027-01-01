@@ -186,7 +186,7 @@ function Numbers({ books }: { books: BooksRecord }) {
 }
 
 function Section({ title, lead, folded = false, children }: { title: string; lead?: string; /** For the few who want it: only its title until it is opened. */ folded?: boolean; children: React.ReactNode }) {
-  const heading = <h2 className="font-display text-[2rem] leading-[0.94] md:text-[2.75rem]">{title}</h2>;
+  const heading = <h2 className="font-display text-[2rem] leading-[0.94] text-balance md:text-[2.75rem]">{title}</h2>;
   const says = lead && <p className="text-muted-foreground max-w-prose text-pretty">{lead}</p>;
   if (folded)
     return (

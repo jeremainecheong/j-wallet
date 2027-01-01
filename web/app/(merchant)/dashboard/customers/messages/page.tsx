@@ -3,17 +3,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { AutomaticMessages } from "@/components/customers/AutomaticMessages";
-import { ChevronLeft, Send } from "@/components/icons";
+import { Send } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
+import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { money, shortMoney } from "@/lib/billing/plans";
-import { audienceText, FOLLOW_DAYS, plural, seconds, sumGroups, type Campaign, type CampaignReport } from "@/lib/merchant/customers";
+import { audienceText, FOLLOW_DAYS, seconds, sumGroups, type Campaign, type CampaignReport } from "@/lib/merchant/customers";
+import { plural } from "@/lib/merchant/format";
 import { customersApi } from "@/lib/merchant/customersApi";
 import { currentTeam } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
@@ -23,11 +25,7 @@ export const metadata: Metadata = { title: "Messages to customers" };
 export default function MessagesPage() {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/customers">
-          <ChevronLeft /> Customers
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/customers">Customers</BackTo>
       <PageHeader
         title="Messages"
         description="Write to customers who agreed to hear from you, at most once a week each."

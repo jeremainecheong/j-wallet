@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { DataError, Empty, Loading, OpsHead } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead } from "@/components/ops/parts";
 import { AnnounceButton, UpdateForm } from "@/components/ops/IncidentDesk";
 import { ui as styles } from "@/components/ops/ui";
 import { OpenIncident, PastIncidents, seconds } from "@/components/status/Incidents";
@@ -25,9 +24,9 @@ export default function IncidentsPage() {
         </Link>
         . The checks open and close incidents by themselves. Once you write in one, only people can change it, so remember to close it.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Desk />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

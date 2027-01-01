@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { restMoney } from "@/lib/merchant/format";
+import { plural, restMoney } from "@/lib/merchant/format";
 import { duration, forgotten, period, periodName, toField, type Hours, type PersonReport, type Shift, type Span } from "@/lib/merchant/hours";
 import type { Location } from "@/lib/merchant/locations";
 import type { StaffMember, StaffRules } from "@/lib/merchant/staff";
@@ -169,7 +169,7 @@ function People({ people, rules }: { people: PersonReport[]; rules: StaffRules }
             </p>
             <dl className="big-text:grid-cols-1 grid grid-cols-3 gap-4 text-sm">
               <Figure label="Worked" value={person.seconds ? duration(person.seconds) : "No hours"} />
-              <Figure label="Sold" value={restMoney(person.amount - person.refunded, currency)} note={`${person.sales} ${person.sales === 1 ? "sale" : "sales"}`} />
+              <Figure label="Sold" value={restMoney(person.amount - person.refunded, currency)} note={plural(person.sales, "sale")} />
               <Figure label="Tips" value={restMoney(person.tips_due, currency)} note={person.tips_due !== person.tips ? `${restMoney(person.tips, currency)} on own sales` : undefined} />
             </dl>
           </li>

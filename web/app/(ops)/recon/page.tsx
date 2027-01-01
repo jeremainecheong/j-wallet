@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ChevronRight } from "@/components/icons";
-import { DataError, Empty, JsonDetails, Loading, OpsHead, Pill, StatusPill, Waiting } from "@/components/ops/parts";
+import { DataError, Empty, JsonDetails, Loaded, OpsHead, Pill, StatusPill, Waiting } from "@/components/ops/parts";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { opsQuery } from "@/lib/ops/client";
 import { AGE_BUCKET_LABELS, formatAge, formatMoney, formatTime, humanize, isUuid, secondsBetween } from "@/lib/ops/format";
 import { RECON_PAGE, type ReconException, type ReconPageData, type ReconRun, type ReconStatus } from "@/lib/ops/queries";
 import { ui as styles } from "@/components/ops/ui";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Reconciliation" };
 
@@ -45,9 +46,9 @@ export default function ReconciliationPage({ searchParams }: { searchParams: Sea
         Our ledger against Stripe&apos;s balance transactions. Recon never moves money: an exception stays open until someone
         explains it.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <ReconContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }
@@ -145,7 +146,7 @@ function Summary({ data }: { data: ReconPageData }) {
               {AGE_BUCKET_LABELS[bucket]}
             </dt>
             <dd className="mt-1">
-              <span className="font-semibold">{count === 0 ? "None" : `${count} open`}</span>
+              <span className="font-semibold">{count === 0 ? "None" : `${count.toLocaleString("en-US")} open`}</span>
               {rows.filter((row) => row.currency).map((row) => (
                 <span key={row.currency} className="text-muted-foreground tabular block text-sm">
                   {formatMoney(row.valueMinor, row.currency)}
@@ -161,7 +162,7 @@ function Summary({ data }: { data: ReconPageData }) {
 
 function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?: string; owner?: string; currency?: string }) {
   return (
-    <form className={styles.filters} method="get">
+    <form key={[status, kind, owner, currency].join()} className={styles.filters} method="get">
       <label className={styles.field}>
         Status
         <select name="status" defaultValue={status} className={styles.select}>
@@ -296,32 +297,43 @@ function RunsTable({ runs }: { runs: ReconRun[] }) {
       <table className={styles.table}>
         <thead>
           <tr>
-            <th>Started</th>
-            <th>Type</th>
-            <th>Status</th>
-            <th>Window</th>
-            <th className={styles.num}>Matched</th>
-            <th className={styles.num}>Opened</th>
-            <th className={styles.num}>Closed</th>
-            <th className={styles.num}>Seconds</th>
+            <th>
+              <span className={styles.wide}>Started</span>
+              <span className="md:hidden">Run</span>
+            </th>
+            <th className={styles.wide}>Type</th>
+            <th className="max-md:pr-0.5! max-md:text-right!">Status</th>
+            <th className={styles.wide}>Window</th>
+            <th className={cn(styles.num, styles.wide)}>Matched</th>
+            <th className={cn(styles.num, styles.wide)}>Opened</th>
+            <th className={cn(styles.num, styles.wide)}>Closed</th>
+            <th className={cn(styles.num, styles.wide)}>Seconds</th>
           </tr>
         </thead>
         <tbody>
           {runs.map((run) => (
             <tr key={run.id}>
-              <td>{formatTime(run.createdAt)}</td>
-              <td>{humanize(run.runType)}</td>
               <td>
+                <span className="block font-medium md:hidden">{humanize(run.runType)}</span>
+                <span className="max-md:text-muted-foreground max-md:mt-1 max-md:block max-md:text-xs">{formatTime(run.createdAt)}</span>
+                {run.stats && (
+                  <span className="text-muted-foreground block text-xs md:hidden">
+                    {stat(run.stats, "matched")} matched, {stat(run.stats, "exceptions_opened")} opened, {stat(run.stats, "exceptions_closed")} closed
+                  </span>
+                )}
+              </td>
+              <td className={styles.wide}>{humanize(run.runType)}</td>
+              <td className="max-md:pr-0.5! max-md:text-right max-md:whitespace-normal!">
                 <StatusPill status={run.status} />
                 {run.error && <div className={styles.muted}>{run.error}</div>}
               </td>
-              <td className="text-muted-foreground">
+              <td className={cn("text-muted-foreground", styles.wide)}>
                 {run.windowStart || run.windowEnd ? `${formatTime(run.windowStart)} to ${formatTime(run.windowEnd)}` : "—"}
               </td>
-              <td className={styles.num}>{stat(run.stats, "matched")}</td>
-              <td className={styles.num}>{stat(run.stats, "exceptions_opened")}</td>
-              <td className={styles.num}>{stat(run.stats, "exceptions_closed")}</td>
-              <td className={styles.num}>{stat(run.stats, "seconds")}</td>
+              <td className={cn(styles.num, styles.wide)}>{stat(run.stats, "matched")}</td>
+              <td className={cn(styles.num, styles.wide)}>{stat(run.stats, "exceptions_opened")}</td>
+              <td className={cn(styles.num, styles.wide)}>{stat(run.stats, "exceptions_closed")}</td>
+              <td className={cn(styles.num, styles.wide)}>{stat(run.stats, "seconds")}</td>
             </tr>
           ))}
         </tbody>

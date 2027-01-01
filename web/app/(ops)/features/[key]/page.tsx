@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { ChooseShop, ShareOfShops, ShopSwitch, StartFeature, StopFeature } from "@/components/ops/FeatureControls";
-import { Back, DataError, Empty, Loading, OpsHead } from "@/components/ops/parts";
+import { Back, DataError, Empty, Loaded, OpsHead } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { OpsRefusal, opsRest } from "@/lib/ops/client";
@@ -22,9 +21,9 @@ export default function OneFeaturePage({ params }: { params: Params }) {
   return (
     <>
       <Back href="/features">Features</Back>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Desk params={params} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

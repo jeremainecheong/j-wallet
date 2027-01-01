@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Afresh } from "@/components/shell/Afresh";
 import { Logo } from "@/components/shell/Logo";
 import { OperatorSignIn } from "@/components/ops/OperatorSignIn";
 
@@ -10,7 +11,9 @@ export default function OperatorSignInPage() {
     <main className="border-[#8f9d86] flex min-h-dvh flex-col border-t-4 px-5 py-4 md:px-8 md:py-6">
       <Logo suffix="Staff" className="w-fit [&>span:first-child]:text-(--logo)" />
       <div className="mx-auto w-full max-w-[25rem] pt-10 pb-12 md:my-auto">
-        <OperatorSignIn />
+        <Afresh>
+          <OperatorSignIn />
+        </Afresh>
       </div>
     </main>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cache, Suspense } from "react";
-import { DataError, Empty, Loading, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
+import { cache } from "react";
+import { DataError, Empty, Loaded, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { Refresh } from "@/components/status/Refresh";
 import { Time } from "@/components/Time";
@@ -23,9 +23,9 @@ export default function HelpDeskPage({ searchParams }: Props) {
       <OpsHead title="Questions" waiting={<HowMany searchParams={searchParams} />}>
         What people ask in the help centre. Whoever has waited longest comes first, and your answer reaches them by email.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Questions searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

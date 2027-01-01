@@ -39,7 +39,7 @@ module Customers
       row = people.where(id: row!(customer_id)[:id]).first or raise NotFound, "customer #{customer_id} not found"
       own = { merchant_id: @merchant_id, buyer_id: row[:buyer_id] }
       { person: with_contacts([row]).first, lapsed_days: @lapsed_days,
-        visits: @db[VISITS].where(own).reverse(:at).limit(50).all,
+        visits: visits(own),
         notes: @db[NOTES].where(customer_id: row[:id]).reverse(:created_at).limit(100).all,
         messages: messages(own) }
     end
@@ -87,6 +87,19 @@ module Customers
       names = Identity.first_names(@db, buyer_ids)
       @db[BuyerAccounts::ACCOUNTS].where(buyer_id: buyer_ids).select_hash(:buyer_id, :email)
                                   .to_h { |id, email| [id, { name: names[id], email: }] }
+    end
+
+    # The latest, each with what was bought, its price, how much of that had been paid ahead and how much was refunded.
+    def visits(own)
+      rows = @db[VISITS].where(own).reverse(:at).limit(50).all
+      order_ids = rows.map { it[:order_id] }
+      orders = @db[Orders::TABLE].where(id: order_ids).select_hash(:id, %i[merchant_reference amount prepaid_amount])
+      refunds = Payments.taken_and_refunded(@db, order_ids)
+      rows.map do |row|
+        reference, price, prepaid = orders[row[:order_id]]
+        row.merge(reference: reference.to_s, price: price || row[:paid], prepaid: prepaid.to_i,
+                  refunded: refunds.dig(row[:order_id], :refunded_minor).to_i)
+      end
     end
 
     def messages(own)

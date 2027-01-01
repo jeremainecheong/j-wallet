@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft, Copy, Download } from "@/components/icons";
+import { Copy, Download } from "@/components/icons";
 import { CancelDialog, RecordPaymentDialog, RemindButton, RemovePaymentButton, RescheduleDialog } from "@/components/invoices/forms";
 import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
 import { InvoicePaper } from "@/components/invoices/InvoicePaper";
@@ -10,6 +10,7 @@ import { CopyButton } from "@/components/merchant/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { Headline, Tally } from "@/components/merchant/Stage";
+import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
@@ -32,11 +33,7 @@ type Params = Promise<{ id: string }>;
 export default function InvoicePage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit print:hidden">
-        <Link href="/dashboard/invoices">
-          <ChevronLeft /> Invoices
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/invoices">Invoices</BackTo>
       <Suspense fallback={<Skeleton className="h-[40rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params })}</WithMerchant>
       </Suspense>

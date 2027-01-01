@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft, Download } from "@/components/icons";
+import { Download } from "@/components/icons";
 import { PayoutLines } from "@/components/merchant/PayoutLines";
+import { BackTo } from "@/components/shell/BackTo";
 import { Time } from "@/components/Time";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { PayoutProgress } from "@/components/merchant/PayoutProgress";
@@ -26,11 +27,7 @@ const MOST = 1000; // what the API gives in one answer; the spreadsheet has them
 export default function PayoutPage({ params, searchParams }: Props) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/payouts">
-          <ChevronLeft /> Balance & payouts
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/payouts">Balance & payouts</BackTo>
       <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params, searchParams })}</WithMerchant>
       </Suspense>
@@ -141,7 +138,7 @@ async function Detail({ params, searchParams }: Props) {
           <h2 id="payout-lines" className="font-display text-2xl">
             Everything in it
           </h2>
-          <p className="text-muted-foreground">Oldest first. The last column adds up to the payout.</p>
+          <p className="text-muted-foreground">Oldest first. The amounts on the right add up to the payout.</p>
         </div>
         <div>
           <PayoutLines lines={lines.data} />

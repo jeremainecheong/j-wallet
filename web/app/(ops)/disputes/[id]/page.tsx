@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { Back, DataError, Empty, FactsAndDecision, JsonDetails, Loading, OpsHead } from "@/components/ops/parts";
+import { Back, DataError, Empty, FactsAndDecision, JsonDetails, Loaded, OpsHead } from "@/components/ops/parts";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { disputeMoney, disputeReason, disputeStatus } from "@/lib/merchant/words";
@@ -20,9 +19,9 @@ export default function DisputePage({ params }: { params: Params }) {
   return (
     <>
       <Back href="/disputes">Disputes</Back>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <DisputeContent params={params} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

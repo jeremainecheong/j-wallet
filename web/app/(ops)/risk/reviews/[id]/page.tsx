@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { Back, DataError, Empty, FactsAndDecision, Loading, OpsHead } from "@/components/ops/parts";
+import { Back, DataError, Empty, FactsAndDecision, Loaded, OpsHead } from "@/components/ops/parts";
 import { DecideReview } from "@/components/ops/DecideReview";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -20,9 +19,9 @@ export default function ReviewPage({ params }: { params: Params }) {
   return (
     <>
       <Back href="/risk">Fraud</Back>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <ReviewContent params={params} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

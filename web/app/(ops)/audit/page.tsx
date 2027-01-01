@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { DataError, Empty, JsonDetails, Loading, OpsHead } from "@/components/ops/parts";
+import { DataError, Empty, JsonDetails, Loaded, OpsHead } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { opsQuery } from "@/lib/ops/client";
 import { pathOfTarget } from "@/lib/ops/customers";
@@ -19,9 +18,9 @@ export default function AuditPage({ searchParams }: { searchParams: SearchParams
         Who signed in, who was refused, which customers each member of staff opened, and what they stopped or allowed. Entries can be added but never changed or
         removed. Only administrators can read this page.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <AuditContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

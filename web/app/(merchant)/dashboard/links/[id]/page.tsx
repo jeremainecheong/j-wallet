@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { Browser, ChevronLeft } from "@/components/icons";
+import { Browser } from "@/components/icons";
 import { EditLinkDialog, SwitchLinkButton } from "@/components/links/forms";
 import { ShareLink } from "@/components/links/ShareLink";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { OrderList } from "@/components/merchant/OrderList";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
@@ -25,11 +26,7 @@ type Params = Promise<{ id: string }>;
 export default function PaymentLinkPage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/links">
-          <ChevronLeft /> Payment links
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/links">Payment links</BackTo>
       <Suspense fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => LinkDetail({ params })}</WithMerchant>
       </Suspense>

@@ -148,6 +148,21 @@ RSpec.describe Customers, :db do
       expect(row(ana)).to include(visits: 1, spent: 1_000, group: "NEW")
     end
 
+    it "names what was bought, with its price, what had been paid ahead and what was refunded" do
+      deal = { merchant_id: merchant, kind: "DEAL", paid: usd(5_000), value: 5_500, owner_id: ana[:id], name: "A deal" }
+      ahead, credit = Jwallet::Shared::Db.transaction(db) { Prepaid.sell!(db, **deal) }
+      Payments.pay_with_wallet(db, actor: "spec", key: SecureRandom.uuid, order_id: ahead[:id], wallet_id: ana[:wallet])
+      order_id = new_order(merchant, 1_400)
+      Jwallet::Shared::Db.transaction(db) { Prepaid.put!(db, order_id:, credit_ids: [credit[:id]]) }
+      Payments.pay_with_prepaid(db, actor: "spec", key: SecureRandom.uuid, order_id:)
+      Refunds.create_for_order(db, actor: "spec", key: SecureRandom.uuid, order_id:, amount: usd(400))
+      sync
+      expect(described_class.find(db, merchant_id: merchant, customer_id: row(ana)[:id])[:visits]).to match(
+        [include(order_id:, paid: 0, price: 1_400, prepaid: 1_400, refunded: 400),
+         include(order_id: ahead[:id], reference: "A deal", paid: 5_000, price: 5_000, prepaid: 0, refunded: 0)]
+      )
+    end
+
     it "counts a subscription's renewal as spending, not as a visit" do
       visit(ana, 1_000)
       renewal = visit(ana, 2_500)

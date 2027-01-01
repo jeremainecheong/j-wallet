@@ -2,7 +2,7 @@
 import type { Amount } from "@/lib/billing/types";
 import { includesText, leftText, type Includes } from "@/lib/includes";
 import { everyText, type Mark, type Period } from "@/lib/subscriptions";
-import { restMoney } from "./format";
+import { plural, restMoney } from "./format";
 
 type Terms = { amount: number; currency: string; period_unit: "week" | "month" | "year"; period_count: number };
 type HeadCount = { active: number; trialing: number; past_due: number; paused: number };
@@ -106,7 +106,7 @@ export const PLAN_STATE: Record<Plan["status"], Mark> = {
   ended: { status: "off", label: "Ended" },
 };
 
-export const people = (count: number) => (count === 1 ? "1 person" : `${count} people`);
+export const people = (count: number) => plural(count, "person", "people");
 
 // Everybody who has it, paying right now or not.
 export const headCount = ({ active, trialing, past_due, paused }: HeadCount) => active + trialing + past_due + paused;
@@ -119,7 +119,7 @@ export function countsText({ active, trialing, past_due, paused }: HeadCount): s
     [past_due, "overdue"],
     [paused, "paused"],
   ] as const;
-  return parts.filter(([count]) => count > 0).map(([count, what]) => `${count} ${what}`).join(", ") || "Nobody yet";
+  return parts.filter(([count]) => count > 0).map(([count, what]) => `${count.toLocaleString("en-US")} ${what}`).join(", ") || "Nobody yet";
 }
 
 export function subscriberMark(sub: Subscriber): Mark {

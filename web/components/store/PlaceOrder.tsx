@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { ArtIcon } from "@/components/art-icons";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { AlertCircle, ArrowLeft, Loader2 } from "@/components/icons";
+import { BackLink } from "@/components/shell/BackTo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ import { graphql, GraphQLRequestError } from "@/lib/graphql";
 import { restMoney } from "@/lib/merchant/format";
 import { due, orderLines, shelf } from "@/lib/store/basket";
 import { clock, dateIn, dayName, inline, moment } from "@/lib/store/times";
-import { rememberPlaced, useBasket } from "@/lib/store/useBasket";
+import { rememberPlaced, useBasket, usePlaced } from "@/lib/store/useBasket";
 import { MIN_TOTAL, reprice } from "@/lib/till/cart";
 import { store as keep, stored } from "@/lib/till/store";
 import { cn } from "@/lib/utils";
@@ -51,8 +52,18 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
   // The same request keeps its key, so pressing again after a lost answer never orders twice.
   const sent = useRef<{ body: string; key: string } | null>(null);
 
-  // The page is kept when someone moves on to pay. Coming back finds it as it was, ready to press again.
+  // The page is kept when someone moves on to pay or looks at the shelves again. Coming back finds it as it was, ready to press
+  // again. Once that order is paid, the next one has a time and a note of its own.
   useEffect(() => () => setBusy(false), []);
+  const paid = usePlaced().filter((one) => one.paid && one.slug === store.slug).map(({ code }) => code).join();
+  const [ended, setEnded] = useState(paid);
+  if (paid !== ended) {
+    setEnded(paid);
+    setLater(false);
+    setDay(null);
+    setChosen(null);
+    setNote("");
+  }
 
   const money = (minor: number) => restMoney(minor, currency);
   const { total } = due(cart, tax);
@@ -115,9 +126,9 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
       <div className="grid items-start gap-x-16 gap-y-8 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @3xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-8 @3xl:col-start-2">
           <div>
-            <Link href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 font-medium @3xl:hidden">
+            <BackLink href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 font-medium @3xl:hidden">
               <ArrowLeft className="size-4" aria-hidden /> {store.merchantName}
-            </Link>
+            </BackLink>
             <h1 id={`${id}-title`} className="font-display text-[2rem] leading-[1.02]">
               When do you want it?
             </h1>

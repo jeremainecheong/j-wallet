@@ -4,7 +4,7 @@ import { useState } from "react";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import type { Order } from "@/lib/merchant/api";
-import { restMoney } from "@/lib/merchant/format";
+import { plural, restMoney } from "@/lib/merchant/format";
 import { collectedByDay, dayLabel, inTab, isPaid, type SoldDay } from "@/lib/merchant/orders";
 
 const RANGES = [7, 14, 30] as const;
@@ -63,17 +63,17 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
   );
 }
 
-const ordersText = (count: number) => (count === 0 ? "No orders" : `${count} order${count === 1 ? "" : "s"}`);
+const ordersText = (count: number) => (count === 0 ? "No orders" : plural(count, "order"));
 
 function Change({ now, before, currency, range, orders, refunded }: { now: number; before: number | null; currency: string; range: number; orders: number; refunded: number }) {
-  const count = `${orders} paid order${orders === 1 ? "" : "s"}${refunded > 0 ? `, ${restMoney(refunded, currency)} refunded since` : ""}`;
+  const count = `${plural(orders, "paid order")}${refunded > 0 ? `, ${restMoney(refunded, currency)} refunded since` : ""}`;
   if (!before) return count;
   const percent = Math.round(((now - before) / before) * 100);
   // From a small start a percentage only sounds dramatic, so say what it grew from.
-  const change = percent === 0 ? "Level with" : percent > 200 ? `Up from ${restMoney(before, currency)} in` : `${Math.abs(percent)}% ${percent > 0 ? "up on" : "down on"}`;
+  const [change, than] = percent === 0 ? ["Level", "with"] : percent > 200 ? [`Up from ${restMoney(before, currency)}`, "in"] : [`${Math.abs(percent)}% ${percent > 0 ? "up" : "down"}`, "on"];
   return (
     <>
-      <span className="text-vault-foreground font-medium">{change}</span> the {range} days before. {count}.
+      <span className="text-vault-foreground font-medium">{change}</span> {than} the {range} days before. {count}.
     </>
   );
 }

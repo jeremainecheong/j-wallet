@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { BigCoin } from "@/components/brand/Coin";
 import { GroupBadge } from "@/components/customers/CustomerList";
 import { Notes } from "@/components/customers/Notes";
-import { ChevronLeft, Send } from "@/components/icons";
+import { Send } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Records } from "@/components/merchant/Records";
 import { Figure, Figures, Stage } from "@/components/merchant/Stage";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Skeleton } from "@/components/ui/skeleton";
 import { money } from "@/lib/billing/plans";
 import { ApiError } from "@/lib/edge";
-import { customerName, groupMeaning, howOften, seconds, type CustomerDetail } from "@/lib/merchant/customers";
+import { customerName, groupMeaning, howOften, seconds, visitStatus, type CustomerDetail } from "@/lib/merchant/customers";
 import { customersApi } from "@/lib/merchant/customersApi";
 import { shortId } from "@/lib/merchant/format";
 import { timeAgo } from "@/lib/merchant/orders";
@@ -27,11 +28,7 @@ type Params = Promise<{ id: string }>;
 export default function CustomerPage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/customers">
-          <ChevronLeft /> Customers
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/customers">Customers</BackTo>
       <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Customer(params)}</WithMerchant>
       </Suspense>
@@ -81,29 +78,24 @@ async function Customer(params: Params) {
         </Figures>
       </Stage>
       <div className="grid items-start gap-x-14 gap-y-10 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <section aria-labelledby="visits" className="min-w-0 space-y-4">
-          <h2 id="visits" className="font-display text-2xl">
-            Visits
+        <section aria-labelledby="bought" className="min-w-0 space-y-4">
+          <h2 id="bought" className="font-display text-2xl">
+            What they bought
           </h2>
-          <div>
-            <Records
-              what="When"
-              whenLabel="Order"
-              rows={visits.map((visit) => {
-                const all = visit.returned_minor >= visit.paid.amount_minor && visit.returned_minor > 0;
-                return {
-                  id: visit.order_id,
-                  href: `/dashboard/orders/${visit.order_id}`,
-                  name: <Time at={seconds(visit.at)} />,
-                  phoneNote: `Order ${shortId(visit.order_id)}`,
-                  status: <StatusBadge status={all ? "refunded" : "paid"} label={all ? "Returned" : visit.returned_minor > 0 ? "Partly returned" : "Paid"} />,
-                  when: shortId(visit.order_id),
-                  amount: money(visit.paid),
-                };
-              })}
-            />
-          </div>
-          {customer.visits > visits.length && <p className="text-muted-foreground text-sm">The latest {visits.length} visits.</p>}
+          <Records
+            what="Order"
+            whenLabel="When"
+            sentences
+            rows={visits.map((visit) => ({
+              id: visit.order_id,
+              href: `/dashboard/orders/${visit.order_id}`,
+              name: visit.reference ?? `Order ${shortId(visit.order_id)}`,
+              status: <StatusBadge {...visitStatus(visit)} />,
+              when: <Time at={seconds(visit.at)} />,
+              amount: money({ ...visit.paid, amount_minor: visit.price_minor }),
+            }))}
+          />
+          {customer.visits > visits.length && <p className="text-muted-foreground text-sm">The latest {visits.length}.</p>}
         </section>
         <div className="space-y-10">
           <Messages found={found} />
@@ -146,7 +138,11 @@ function Messages({ found: { customer, contacts, messages } }: { found: Customer
               <p className="text-muted-foreground mt-0.5 text-sm">
                 <Time at={seconds(message.sent_at)} day />
                 {message.automatic && ", sent by itself"}
-                {message.followed && <span className="text-foreground font-medium">. Came in within 14 days</span>}
+                {message.followed && (
+                  <>
+                    . <span className="text-foreground font-medium">Came in within 14 days</span>
+                  </>
+                )}
               </p>
             </li>
           ))}

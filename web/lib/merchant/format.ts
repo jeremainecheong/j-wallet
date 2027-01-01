@@ -23,3 +23,6 @@ export function dayIn(seconds: number, timeZone: string, year = false): string {
 export function shortId(id: string): string {
   return id.length > 13 ? `${id.slice(0, 8)}…` : id;
 }
+
+/** "1 sale", "1,012 sales". */
+export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;

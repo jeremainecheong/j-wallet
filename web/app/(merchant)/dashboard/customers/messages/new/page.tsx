@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Composer } from "@/components/customers/Composer";
-import { ChevronLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/edge";
@@ -23,11 +21,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function NewMessagePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/customers/messages">
-          <ChevronLeft /> Messages
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/customers/messages">Messages</BackTo>
       <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[40rem] rounded-[2rem]" />}>
         <WithMerchant>{() => Write(searchParams)}</WithMerchant>
       </Suspense>

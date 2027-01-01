@@ -48,7 +48,9 @@ RSpec.describe Jwallet::Core::CustomersService, :db do
     message("ONE", customer_id: person.id)
     found = call(:get_customer, "GetCustomer", merchant_id:, id: person.id, with_contacts: true)
     expect(found.customer).to have_attributes(email:, messages: true, reachable: false)
-    expect(found).to have_attributes(visits: have_attributes(size: 1), notes: [have_attributes(body: "Figs")],
+    bought = have_attributes(order_id:, price_minor: 1_200, prepaid_minor: 0, refunded_minor: 0)
+    expect(found).to have_attributes(visits: [bought],
+                                     notes: [have_attributes(body: "Figs")],
                                      messages: [have_attributes(title: "Hi", followed: false)])
     campaigns = call(:list_campaigns, "ListCampaigns", merchant_id:).campaigns
     expect(campaigns).to contain_exactly(have_attributes(sent: 1, automatic: false))

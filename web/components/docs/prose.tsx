@@ -78,24 +78,26 @@ export function Step({ title, children }: { title: string; children: React.React
   );
 }
 
+// On a phone, two columns share the width; with more, the last one goes under the others.
 export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
+  const stacked = head.length > 2;
   return (
     <div className="focus-visible:ring-ring/50 my-6 overflow-x-auto rounded-lg outline-none focus-visible:ring-[3px]" tabIndex={0} role="region" aria-label={head.join(", ")}>
-      <table className="w-full text-left text-sm max-md:min-w-[34rem]">
-        <thead>
+      <table className={cn("w-full text-left text-sm", stacked && "max-md:block")}>
+        <thead className={stacked ? "max-md:sr-only" : undefined}>
           <tr className="text-muted-foreground border-b">
             {head.map((cell) => (
-              <th key={cell} scope="col" className="py-3 pr-6 font-medium">
+              <th key={cell} scope="col" className="py-3 pr-6 font-medium last:pr-0">
                 {cell}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={stacked ? "max-md:block" : undefined}>
           {rows.map((row, i) => (
-            <tr key={i} className="border-b align-top last:border-0">
+            <tr key={i} className={cn("border-b align-top last:border-0", stacked && "max-md:flex max-md:flex-wrap max-md:gap-x-4 max-md:gap-y-1 max-md:py-3.5")}>
               {row.map((cell, j) => (
-                <td key={j} className="py-3 pr-6 leading-6">
+                <td key={j} className={cn("py-3 pr-6 leading-6 text-pretty last:pr-0", stacked && "max-md:p-0 max-md:last:basis-full", stacked && j > 0 && "max-md:not-last:flex-1 max-md:not-last:basis-[55%]")}>
                   {cell}
                 </td>
               ))}

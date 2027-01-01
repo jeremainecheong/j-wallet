@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
+import { Afresh } from "@/components/shell/Afresh";
 import { OrderQueue } from "@/components/store/OrderQueue";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -30,7 +31,11 @@ export default function OrdersPage() {
 async function Orders({ team }: { team: Team }) {
   const queue = await tillApi<Queue>("/orders", team.merchantId);
   if (!queue.store) return <NoStore mayOpen={can(team, "payments.manage")} />;
-  return <OrderQueue shop={team.merchantId} first={queue} maySell={can(team, "till.sell")} mayRefund={can(team, "payments.manage")} />;
+  return (
+    <Afresh>
+      <OrderQueue shop={team.merchantId} first={queue} maySell={can(team, "till.sell")} mayRefund={can(team, "payments.manage")} />
+    </Afresh>
+  );
 }
 
 function NoStore({ mayOpen }: { mayOpen: boolean }) {

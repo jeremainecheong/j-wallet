@@ -105,6 +105,8 @@ test("only the checkout made for it can be put inside another page", async ({ re
 test("the example website sells", async ({ page }) => {
   await page.goto("/demo/website");
   await expectUsable(page);
+  // What has a number of places never runs out of them while somebody looks.
+  for (const name of ["Book a place", "Buy the box"]) await expect(page.getByRole("button", { name })).toBeEnabled();
   await page.getByRole("button", { name: "Give to the fund" }).click();
   await expect(checkout(page).getByRole("button", { name: /Pay/ }).first()).toBeVisible();
 });

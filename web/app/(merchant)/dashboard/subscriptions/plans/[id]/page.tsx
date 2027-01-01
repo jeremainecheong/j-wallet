@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { ChevronLeft } from "@/components/icons";
 import { ShareLink } from "@/components/links/ShareLink";
 import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EditPlanDialog, EndPlanDialog, SwitchPlanButton } from "@/components/subscriptions/forms";
 import { Subscribers } from "@/components/subscriptions/Subscribers";
@@ -27,11 +27,7 @@ type Params = Promise<{ id: string }>;
 export default function PlanPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/subscriptions">
-          <ChevronLeft /> Subscriptions
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/subscriptions">Subscriptions</BackTo>
       <Suspense fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => PlanDetail({ params, searchParams })}</WithMerchant>
       </Suspense>

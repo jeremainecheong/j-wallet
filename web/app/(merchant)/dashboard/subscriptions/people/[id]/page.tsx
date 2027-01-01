@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { HandOver, SubscriberActions } from "@/components/subscriptions/forms";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type List } from "@/lib/merchant/api";
@@ -21,11 +20,7 @@ type Params = Promise<{ id: string }>;
 export default function SubscriberPage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/subscriptions">
-          <ChevronLeft /> Subscriptions
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/subscriptions">Subscriptions</BackTo>
       <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => SubscriberDetail({ params })}</WithMerchant>
       </Suspense>
@@ -141,7 +136,7 @@ function Used({ sub, uses }: { sub: Subscriber; uses: PassUse[] }) {
                 <Time at={use.used_at} />
               </span>
               <span className="text-muted-foreground">
-                {use.undone_at ? "Given back" : use.used_by === "shop" ? "Handed over by you" : <span className="tabular">{use.number}</span>}
+                {use.undone_at ? "Given back" : use.used_by === "shop" ? "Handed over by you" : <span className="tabular">Number {use.number}</span>}
               </span>
             </li>
           ))}

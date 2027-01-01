@@ -15,11 +15,21 @@ export const roleLabel = (role: Role) => ROLES.find((r) => r.value === role)?.la
 // The others see the whole business, so a location would not hold them back.
 export const worksAtLocations = (role: Role) => role === "manager" || role === "cashier";
 
+const EVERYWHERE = "Every location";
+const NOWHERE = "Their location has closed";
+
 // "Harbour, Mill Lane", or null when there is nothing to say about where they work.
 export function placesText(someone: { role: Role; locations?: string[] | null }, locations: { id: string; name: string }[]): string | null {
   if (!worksAtLocations(someone.role) || (!someone.locations && locations.length === 0)) return null;
-  if (!someone.locations) return "Every location";
-  return locations.filter(({ id }) => someone.locations!.includes(id)).map(({ name }) => name).join(", ") || "Their location has closed";
+  if (!someone.locations) return EVERYWHERE;
+  return locations.filter(({ id }) => someone.locations!.includes(id)).map(({ name }) => name).join(", ") || NOWHERE;
+}
+
+// The two in one line: "Manager, Mill Lane", "Cashier, every location".
+export function roleLine(someone: Parameters<typeof placesText>[0], locations: Parameters<typeof placesText>[1]): string {
+  const places = placesText(someone, locations);
+  const named = places === EVERYWHERE || places === NOWHERE ? places[0].toLowerCase() + places.slice(1) : places;
+  return [roleLabel(someone.role), named].filter(Boolean).join(", ");
 }
 
 // Making, changing or removing an owner takes a permission of its own, owners.manage.

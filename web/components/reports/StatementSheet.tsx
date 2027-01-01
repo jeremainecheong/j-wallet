@@ -67,7 +67,7 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
 function Line({ name, amount, strong, total }: { name: string; amount: string; strong?: boolean; total?: boolean }) {
   return (
     <tr className={cn("border-b last:border-b-0", strong && "font-semibold", total && "border-t-foreground border-t-2 text-lg")}>
-      <th scope="row" className={cn("py-4 pr-4 text-left print:py-2.5", !strong && "font-normal")}>
+      <th scope="row" className={cn("py-4 pr-4 text-left text-balance print:py-2.5", !strong && "font-normal")}>
         {name}
       </th>
       <td className="tabular py-4 text-right whitespace-nowrap print:py-2.5">{amount}</td>

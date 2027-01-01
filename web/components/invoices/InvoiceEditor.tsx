@@ -1,13 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { discardDraft, saveDraft, sendInvoice } from "@/app/(merchant)/dashboard/invoices/actions";
 import { Loader2, Plus, Send, Trash } from "@/components/icons";
 import { FormError } from "@/components/merchant/formState";
 import { post } from "@/components/motion/post";
-import { useToastAction } from "@/components/team/useToastAction";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -36,6 +35,7 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
   const [problem, setProblem] = useState<Problem | null>(null);
   const [checking, setChecking] = useState(false);
   const [ready, setReady] = useState<Invoice | null>(null);
+  const [leaving, leave] = useTransition();
   const quote = draft.kind === "quote";
   const noun = quote ? "quote" : "invoice";
 
@@ -59,6 +59,12 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
       document.getElementById(outcome.problem.field)?.focus();
     }
   };
+  // Nothing is left to write, so the back button leads to what was there before the writing.
+  const leaveFor = (path: string) =>
+    leave(() => {
+      router.replace(path);
+      router.refresh();
+    });
   const paper = previewOf(draft, shop, saved);
 
   return (
@@ -162,13 +168,13 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
           </p>
         )}
         <div className="bg-background/85 sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
-          <Button type="submit" size="lg" disabled={checking} className="max-md:flex-1">
-            {checking ? <Loader2 className="animate-spin" /> : <Send />} Send {noun}
+          <Button type="submit" size="lg" disabled={checking || leaving} className="max-md:flex-1">
+            {checking || leaving ? <Loader2 className="animate-spin" /> : <Send />} Send {noun}
           </Button>
           <p role="status" className="text-muted-foreground text-sm">
             {saving ? "Saving" : saved ? "Saved as a draft" : ""}
           </p>
-          {id && <Discard id={id} kind={draft.kind} />}
+          {id && <Discard id={id} disabled={leaving} onGone={() => leaveFor(`/dashboard/invoices${quote ? "?kind=quote" : ""}`)} />}
         </div>
       </form>
 
@@ -181,10 +187,7 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
           shop={shop.name}
           invoice={ready}
           onClose={() => setReady(null)}
-          onSent={(sent) => {
-            router.push(`/dashboard/invoices/${sent.id}`);
-            router.refresh();
-          }}
+          onSent={(sent) => leaveFor(`/dashboard/invoices/${sent.id}`)}
         />
       )}
     </div>
@@ -192,15 +195,24 @@ export function InvoiceEditor({ initial, invoice, shop, taxes, products }: { ini
 }
 
 type Outcome = { invoice: Invoice } | { problem: Problem } | { failed: string };
+type Stored = { text: string; invoice: Invoice };
+
+const textOf = (draft: Draft) => {
+  const checked = toBody(draft);
+  return "body" in checked ? JSON.stringify(checked.body) : null;
+};
 
 // Keeps the draft at jwallet the same as the one on screen. One save at a time, always ending on the latest text.
 function useSavedDraft(draft: Draft, invoice: Invoice | null) {
-  const [last, setLast] = useState<{ text: string; invoice: Invoice } | null>(null);
+  const router = useRouter();
+  const [last, setLast] = useState<Stored | null>(() => {
+    const text = invoice && textOf(draft);
+    return text ? { text, invoice } : null;
+  });
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [id, setId] = useState(invoice?.id ?? null);
   const latest = useRef(draft);
-  const stored = useRef<{ id: string | null; text: string; invoice: Invoice | null; attempt: { text: string; key: string } | null }>({ id: invoice?.id ?? null, text: "", invoice: null, attempt: null });
+  const stored = useRef<{ id: string | null; last: Stored | null; attempt: { text: string; key: string } | null; news: boolean }>({ id: invoice?.id ?? null, last, attempt: null, news: false });
   const working = useRef<Promise<Outcome> | null>(null);
 
   const run = useCallback(async (): Promise<Outcome> => {
@@ -209,20 +221,15 @@ function useSavedDraft(draft: Draft, invoice: Invoice | null) {
       const checked = toBody(latest.current);
       if ("problem" in checked) return checked;
       const text = JSON.stringify(checked.body);
-      if (now.invoice && text === now.text) return { invoice: now.invoice };
+      if (now.last?.text === text) return { invoice: now.last.invoice };
       // The same text after a lost answer is the same draft; other text is another one.
       if (now.attempt?.text !== text) now.attempt = { text, key: crypto.randomUUID() };
       const answer = await saveDraft(now.id, now.attempt.key, now.id ? checked.body : { kind: latest.current.kind, ...checked.body });
       if (!answer?.ok) return { failed: answer?.error ?? "Could not save this." };
-      if (!now.id) {
-        now.id = answer.invoice.id;
-        setId(now.id);
-        // A reload comes back to this draft.
-        window.history.replaceState(null, "", `/dashboard/invoices/${now.id}`);
-      }
-      now.text = text;
-      now.invoice = answer.invoice;
-      setLast({ text, invoice: answer.invoice });
+      now.id = answer.invoice.id;
+      now.last = { text, invoice: answer.invoice };
+      now.news = true;
+      setLast(now.last);
     }
   }, []);
 
@@ -247,14 +254,38 @@ function useSavedDraft(draft: Draft, invoice: Invoice | null) {
 
   useEffect(() => {
     latest.current = draft;
-    if ("problem" in toBody(draft)) return;
+    const text = textOf(draft);
+    if (!text || text === stored.current.last?.text) return;
     const timer = setTimeout(() => void flush(), PAUSE_MS);
     return () => clearTimeout(timer);
   }, [draft, flush]);
 
-  const checked = toBody(draft);
-  const saved = last && "body" in checked && JSON.stringify(checked.body) === last.text ? last.invoice : null;
-  return { saved, saving, problem, flush, id };
+  // Leaving before the pause is over saves the last words too. Then the page gone to is read again, because its list shows this draft.
+  useEffect(
+    () => () => {
+      const now = stored.current;
+      void (async () => {
+        const text = textOf(latest.current);
+        if (text && text !== now.last?.text) await flush();
+        if (now.news) router.refresh();
+        now.news = false;
+      })();
+    },
+    [flush, router],
+  );
+
+  // A reload comes back to this draft. Its own page is for later: with that address, the next time this page is read again the
+  // other one would take its place, and with it what is being typed.
+  const opened = invoice?.id;
+  const id = last?.invoice.id ?? opened;
+  useEffect(() => {
+    if (!id || id === opened) return;
+    const query = new URLSearchParams(window.location.search);
+    query.set("draft", id);
+    router.replace(`?${query}`, { scroll: false });
+  }, [id, opened, router]);
+
+  return { saved: last && textOf(draft) === last.text ? last.invoice : null, saving, problem, flush, id };
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -363,22 +394,26 @@ function Line({
   );
 }
 
-function Discard({ id, kind }: { id: string; kind: Draft["kind"] }) {
-  const [state, action, pending] = useToastAction<object>(discardDraft, "Draft deleted");
+function Discard({ id, disabled, onGone }: { id: string; disabled: boolean; onGone: () => void }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const discard = () =>
+    start(async () => {
+      const form = new FormData();
+      form.set("id", id);
+      const answer = await sendForm(discardDraft, null, form);
+      if (!answer?.ok) return setProblem(answer?.error ?? "Something went wrong.");
+      toast.success("Draft deleted");
+      onGone();
+    });
   return (
     <span className="ml-auto flex items-center gap-2">
-      {state && !state.ok && <span className="text-destructive text-xs">{state.error}</span>}
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={pending}
-        onClick={() => {
-          const form = new FormData();
-          form.set("id", id);
-          form.set("kind", kind);
-          startTransition(() => action(form));
-        }}
-      >
+      {problem && (
+        <span role="alert" className="text-destructive text-xs">
+          {problem}
+        </span>
+      )}
+      <Button type="button" variant="ghost" disabled={pending || disabled} onClick={discard}>
         Delete draft
       </Button>
     </span>

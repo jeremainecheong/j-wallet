@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { Records } from "@/components/merchant/Records";
-import { DataError, Empty, Loading, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
 import { StatusBadge } from "@/components/StatusBadge";
 import { disputeReason, disputeStatus } from "@/lib/merchant/words";
 import { opsQuery } from "@/lib/ops/client";
@@ -29,9 +29,9 @@ export default function DisputesPage({ searchParams }: { searchParams: SearchPar
         Payments a buyer asked their bank to take back, soonest deadline first. The shop answers from its own dashboard, so this
         page is for following along and helping them.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <DisputesContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

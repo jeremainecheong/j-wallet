@@ -9,7 +9,8 @@ import { useToastAction } from "@/components/team/useToastAction";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { shortMoney } from "@/lib/billing/plans";
-import { plural, running, type Campaign, type Moment as When } from "@/lib/merchant/customers";
+import { running, type Campaign, type Moment as When } from "@/lib/merchant/customers";
+import { plural } from "@/lib/merchant/format";
 
 const WORDS = [
   { moment: "first", title: "After a first visit", idea: () => "A hello to each new customer who has not been back, five days later or whenever you like." },
@@ -49,8 +50,12 @@ function Moment({ moment, title, idea, campaign, canManage }: { moment: When; ti
             <p className="mt-2 line-clamp-4 text-sm break-words whitespace-pre-line">{campaign.body}</p>
             {campaign.shows_reward && <p className="text-muted-foreground mt-2 text-sm">With the reward they have waiting.</p>}
           </div>
-          <p className="text-muted-foreground mt-4 text-sm">
-            {campaign.sent === 0 ? "Nobody has reached this moment yet." : `${plural(campaign.sent, "message")} sent, ${plural(campaign.came_back, "customer")} came in after, ${shortMoney(campaign.sales)} in sales.`}
+          <p className="text-muted-foreground mt-4 text-sm text-pretty">
+            {campaign.sent === 0
+              ? "Nobody has reached this moment yet."
+              : campaign.came_back === 0
+                ? `${plural(campaign.sent, "message")} sent. Nobody has come in after one yet.`
+                : `${plural(campaign.sent, "message")} sent, ${plural(campaign.came_back, "customer")} came in after, ${shortMoney(campaign.sales)} in sales.`}
           </p>
         </>
       ) : (

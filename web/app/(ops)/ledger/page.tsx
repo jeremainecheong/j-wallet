@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { DataError, Empty, Loading, OpsHead, Pill } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead, Pill } from "@/components/ops/parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,9 +22,9 @@ export default function LedgerPage({ searchParams }: { searchParams: SearchParam
         Where every cent of a payment, payout, refund, dispute or transfer went. Paste its number. A shop finds it on the
         order, under For your records.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <LedgerContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }
@@ -39,7 +38,7 @@ async function LedgerContent({ searchParams }: { searchParams: SearchParams }) {
       <form method="get" role="search" className="flex flex-wrap items-end gap-3">
         <div className="grid min-w-0 flex-1 basis-72 gap-2">
           <Label htmlFor="ledger-number">Payment, payout, refund or dispute number</Label>
-          <Input id="ledger-number" name="q" defaultValue={q} placeholder="041d223f-001d-4962-89d6-8a460a4f8dfe" required autoComplete="off" spellCheck={false} className="h-14 px-5 font-mono text-sm md:text-base" />
+          <Input key={q} id="ledger-number" name="q" defaultValue={q} placeholder="041d223f-001d-4962-89d6-8a460a4f8dfe" required autoComplete="off" spellCheck={false} className="h-14 px-5 font-mono text-sm md:text-base" />
         </div>
         <Button type="submit" size="xl" className="max-sm:w-full">
           Look up

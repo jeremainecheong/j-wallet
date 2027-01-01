@@ -84,6 +84,7 @@ function Payments({ seen }: { seen: Protection }) {
       <h2 className="font-display mb-3 text-2xl">Stopped or looked at</h2>
       <div>
         <Records
+          sentences
           what="Why"
           whenLabel="When"
           rows={seen.payments.map((payment, index) => {

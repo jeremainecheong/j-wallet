@@ -75,6 +75,8 @@ test("a shop opens a plan, a customer joins with their balance, takes a break an
   await expectUsable(buyer);
   await dialog.getByRole("button", { name: /^Pause from/ }).click();
   await buyer.getByRole("button", { name: "Do not pause" }).click();
+  // The words above get shorter with the answer, and the buttons move up a line.
+  await expect(buyer.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await buyer.getByRole("button", { name: "End subscription" }).click();
   await dialog.getByRole("button", { name: "End it" }).click();
   await expect(buyer.getByRole("button", { name: "Keep it after all" })).toBeVisible();

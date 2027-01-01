@@ -28,7 +28,7 @@ import { graphql } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 import { CopyField, LevelRow, Section, Tab, ViewHeader } from "./parts";
 
-const ROW = "pressable focus-visible:ring-ring/50 flex min-h-15 w-full items-center gap-3.5 rounded-xl text-left text-[0.95rem] font-medium outline-none focus-visible:ring-[3px]";
+const ROW = "pressable focus-visible:ring-ring/50 flex min-h-15 w-full items-center justify-between gap-3.5 text-left text-[0.95rem] font-medium outline-none focus-visible:rounded-xl focus-visible:ring-[3px]";
 
 export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; email: string | null; onSignOut: () => void }) {
   return (
@@ -71,11 +71,11 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       {email && <BlockedPeople />}
       <Section title="Help and signing out">
         <div className="surface divide-y">
-          <Link href="/help" className={cn(ROW, "justify-between")}>
+          <Link href="/help" className={ROW}>
             Help and contact <ChevronRight className="text-muted-foreground size-5" aria-hidden />
           </Link>
           <button type="button" onClick={onSignOut} className={ROW}>
-            <LogOut className="size-5" aria-hidden /> Sign out
+            Sign out <LogOut className="text-muted-foreground size-5" aria-hidden />
           </button>
           {email && <SignOutEverywhere onDone={onSignOut} />}
         </div>
@@ -113,7 +113,7 @@ function SignOutEverywhere({ onDone }: { onDone: () => void }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogTrigger asChild>
-        <button type="button" className={cn(ROW, "text-destructive pl-8.5")}>
+        <button type="button" className={cn(ROW, "text-destructive")}>
           Sign out of all devices
         </button>
       </DialogTrigger>

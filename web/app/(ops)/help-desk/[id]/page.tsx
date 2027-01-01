@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Said } from "@/components/help/Said";
 import { AnswerForm, CloseButton } from "@/components/ops/AnswerForm";
-import { Back, DataError, FactsAndDecision, Loading, OpsHead } from "@/components/ops/parts";
+import { Back, DataError, FactsAndDecision, Loaded, OpsHead } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { Badge } from "@/components/ui/badge";
 import { topicLabel } from "@/lib/help/topics";
@@ -21,9 +20,9 @@ export default function QuestionPage({ params }: Props) {
   return (
     <>
       <Back href="/help-desk">Questions</Back>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Question params={params} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

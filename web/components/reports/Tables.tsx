@@ -47,8 +47,8 @@ export function ItemsCard({ report, photos = {} }: { report: SalesReport; photos
                       </span>
                     ))}
                   <span className="min-w-0 flex-1">
-                    <span className="big-text:whitespace-normal block truncate font-medium">{item.name || "Sales without a named item"}</span>
-                    {item.detail && <span className="text-muted-foreground big-text:whitespace-normal block truncate text-xs">{item.detail}</span>}
+                    <span className="big-text:whitespace-normal block font-medium sm:truncate">{item.name || "Sales without a named item"}</span>
+                    {item.detail && <span className="text-muted-foreground big-text:whitespace-normal block text-xs sm:truncate">{item.detail}</span>}
                     <span className="bg-primary/8 mt-2 block h-1 rounded-full" aria-hidden>
                       <span className="bg-primary block h-full rounded-full" style={{ width: `${(item.amount / top) * 100}%`, minWidth: 3 }} />
                     </span>

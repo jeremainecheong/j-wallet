@@ -39,7 +39,7 @@ export function ProtectionForm({ strictness, guestLimit, currency }: { strictnes
       <div className="grid gap-4">
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor="protection-limited" className="block font-normal">
-            <span className="block font-medium">Ask for a sign-in on large card payments</span>
+            <span className="block leading-snug font-medium">Ask for a sign-in on large card payments</span>
             <span className="text-muted-foreground mt-1 block text-sm text-pretty">
               Most stolen cards are used without an account. Signing in takes one emailed code.
             </span>

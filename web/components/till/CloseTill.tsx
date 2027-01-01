@@ -30,7 +30,7 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
     try {
       id.current ??= crypto.randomUUID();
       const closing = await tillFetch<Closing>(shop, "/closings", { method: "POST", body: { id: id.current } });
-      if (closing.money) return router.push(`/till/day/closings/${closing.id}`);
+      if (closing.money) return router.replace(`/till/day/closings/${closing.id}`);
       setClosed(closing);
     } catch (error) {
       setProblem(error instanceof TillError ? error.message : "Something went wrong.");

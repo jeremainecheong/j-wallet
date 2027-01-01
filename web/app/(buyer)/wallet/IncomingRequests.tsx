@@ -12,6 +12,7 @@ import { graphql } from "@/lib/graphql";
 import { personLabel } from "@/lib/insights";
 import { covers, formatMoney } from "@/lib/money";
 import { askTitle } from "@/lib/split";
+import { cn } from "@/lib/utils";
 import { useWalletMove } from "./useWalletMove";
 
 // Pays a request. The key follows the request, so tapping again after a lost answer cannot pay twice.
@@ -63,7 +64,7 @@ function IncomingRow({
   onShort: (request: MoneyRequest) => void;
 }) {
   const { busy, error, pay } = usePayRequest(onPaid);
-  const from = request.known ? personLabel(request.requesterEmail, []) : request.requesterEmail;
+  const at = request.requesterEmail.lastIndexOf("@");
   const amount = formatMoney(request.amount);
   return (
     <li className="py-3">
@@ -75,8 +76,17 @@ function IncomingRow({
           <Coin name={request.requesterEmail} className="size-11 text-lg" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[0.95rem] font-medium">{askTitle(request)}</span>
-            <span className="text-muted-foreground block truncate text-sm" title={request.requesterEmail}>
-              {from}
+            {/* A stranger's whole address, never cut short: its end is what gives a false one away. */}
+            <span className={cn("text-muted-foreground block text-sm", request.known ? "truncate" : "wrap-anywhere")} title={request.requesterEmail}>
+              {request.known ? (
+                personLabel(request.requesterEmail, [])
+              ) : (
+                <>
+                  {request.requesterEmail.slice(0, at)}
+                  <wbr />
+                  {request.requesterEmail.slice(at)}
+                </>
+              )}
             </span>
           </span>
         </Link>

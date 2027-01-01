@@ -15,8 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { merchantApi, type Balance, type Hold, type List, type Payout } from "@/lib/merchant/api";
 import { balanceView, barShares, type BucketView } from "@/lib/merchant/balance";
 import { restMoney } from "@/lib/merchant/format";
+import { setAside } from "@/lib/merchant/holds";
 import { bankWords, scheduleWords, whyBlocked, worthWatching, type PayoutOptions } from "@/lib/merchant/payOut";
-import { holdReason, payoutStatus } from "@/lib/merchant/words";
+import { payoutStatus } from "@/lib/merchant/words";
 import { currentTeam } from "@/lib/team/api";
 import { can } from "@/lib/team/team";
 
@@ -97,27 +98,28 @@ async function Content() {
           </CardHeader>
           <CardContent>
             <ul className="divide-y border-y">
-              {holds.data.map((hold) => (
-                <li key={hold.id} className="flex items-start justify-between gap-4 py-4">
+              {setAside(holds.data).map(({ key, reason, href, amount, currency, parts, from }) => (
+                <li key={key} className="flex items-start justify-between gap-4 py-4">
                   <span className="min-w-0">
-                    {hold.source_type === "dispute" && hold.source ? (
-                      <Link href={`/dashboard/disputes/${hold.source}`} className="font-medium underline underline-offset-4">
-                        {holdReason(hold)}
+                    {href ? (
+                      <Link href={href} className="font-medium underline underline-offset-4">
+                        {reason}
                       </Link>
                     ) : (
-                      <span className="font-medium">{holdReason(hold)}</span>
+                      <span className="font-medium">{reason}</span>
                     )}
-                    <span className="text-muted-foreground mt-0.5 block text-sm">
-                      {hold.release_after ? (
+                    <span className="text-muted-foreground mt-0.5 block text-sm text-pretty">
+                      {from ? (
                         <>
-                          Yours again <Time at={hold.release_after} />
+                          {parts > 1 ? `Yours again in ${parts} parts, the first ` : "Yours again "}
+                          <Time at={from} />
                         </>
                       ) : (
                         "Yours again once this is settled"
                       )}
                     </span>
                   </span>
-                  <span className="tabular shrink-0 font-semibold">{restMoney(hold.amount, hold.currency)}</span>
+                  <span className="tabular shrink-0 font-semibold">{restMoney(amount, currency)}</span>
                 </li>
               ))}
             </ul>

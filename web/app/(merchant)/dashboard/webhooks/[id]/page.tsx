@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AlertCircle, ArrowRight, ChevronLeft } from "@/components/icons";
+import { AlertCircle, ArrowRight } from "@/components/icons";
 import { Deliveries } from "@/components/merchant/Deliveries";
 import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { DisableWebhookButton, ResendFailedButton, TestEventDialog } from "@/components/merchant/webhooks";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -23,11 +24,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ status?:
 export default function EndpointPage(props: Props) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/webhooks">
-          <ChevronLeft /> Webhooks
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/webhooks">Webhooks</BackTo>
       <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <WithMerchant>{() => Endpoint(props)}</WithMerchant>
       </Suspense>

@@ -55,11 +55,27 @@ export type CustomerPage = {
   contacts: boolean;
 };
 
+/** One order of theirs. paid is new money: without a reward, or what they had paid ahead. */
+export type Visit = {
+  order_id: string;
+  at: string;
+  /** What they bought, null where the order names nothing. */
+  reference: string | null;
+  paid: Amount;
+  /** Of paid. */
+  returned_minor: number;
+  /** The whole price, how much of it was paid ahead and how much of it was refunded, in paid's currency. */
+  price_minor: number;
+  prepaid_minor: number;
+  refunded_minor: number;
+};
+
 export type CustomerDetail = {
   customer: Customer;
   lapsed_days: number;
   contacts: boolean;
-  visits: { order_id: string; at: string; paid: Amount; returned_minor: number }[];
+  /** The latest, newest first. */
+  visits: Visit[];
   notes: { id: string; body: string; written_by: string | null; created_at: string }[];
   messages: { id: string; title: string; body: string; automatic: boolean; sent_at: string; followed: boolean }[];
 };
@@ -106,7 +122,6 @@ export const GROUP_TAB: Record<Group, string> = { regular: "Regulars", new: "New
 
 export const isGroup = (value: string | undefined): value is Group => GROUPS.includes(value as Group);
 export const seconds = (iso: string) => Math.floor(Date.parse(iso) / 1000);
-export const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 export const isMoment = (value: unknown): value is Moment => MOMENTS.includes(value as Moment);
 export const percent = (part: number, of: number) => `${Math.round((part / of) * 100)}%`;
 export const customerName = (customer: Pick<Customer, "name" | "email" | "code">) => customer.name ?? customer.email ?? `Customer ${customer.code}`;
@@ -129,6 +144,15 @@ export function howOften({ visits, first_visit_at, last_visit_at }: Pick<Custome
   const days = Math.round((Date.parse(last_visit_at) - Date.parse(first_visit_at)) / 86_400_000 / (visits - 1));
   if (days < 1) return "Most days";
   return days === 1 ? "Every day" : `Every ${days} days`;
+}
+
+/** How a visit was paid, or that the money went back: refunded, or taken by a lost dispute, which is no refund. */
+export function visitStatus({ paid, price_minor, prepaid_minor, refunded_minor, returned_minor }: Visit): { status: string; label: string } {
+  if (refunded_minor > 0 || returned_minor > 0) {
+    const all = refunded_minor >= price_minor || (prepaid_minor === 0 && returned_minor >= paid.amount_minor);
+    return { status: "refunded", label: all ? "Returned" : "Partly returned" };
+  }
+  return { status: "paid", label: prepaid_minor > 0 && prepaid_minor >= price_minor ? "Paid ahead" : "Paid" };
 }
 
 export function audienceText({ audience, after_visits, after_days }: Pick<Campaign, "audience" | "after_visits" | "after_days">): string {

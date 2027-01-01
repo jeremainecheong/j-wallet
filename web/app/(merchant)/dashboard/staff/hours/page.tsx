@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { BackLink } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { HoursPanel } from "@/components/staff/HoursPanel";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,9 @@ export default function HoursPage() {
         description="What each person worked, sold and gets in tips."
         actions={
           <Button asChild variant="outline">
-            <Link href="/dashboard/staff">
+            <BackLink href="/dashboard/staff">
               <ArrowLeft /> Till staff
-            </Link>
+            </BackLink>
           </Button>
         }
       />

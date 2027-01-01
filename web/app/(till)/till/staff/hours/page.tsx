@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "@/components/icons";
+import { BackLink } from "@/components/shell/BackTo";
 import { HoursPanel } from "@/components/staff/HoursPanel";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -17,9 +17,9 @@ export default function TillHoursPage() {
       title="Hours and tips"
       description="What each person worked, sold and gets in tips."
       action={
-        <Link href="/till/staff" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
+        <BackLink href="/till/staff" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
           <ArrowLeft className="size-4" aria-hidden /> Staff
-        </Link>
+        </BackLink>
       }
     >
       <Suspense fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>

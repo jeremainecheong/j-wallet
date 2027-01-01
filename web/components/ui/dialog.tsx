@@ -6,8 +6,20 @@ import { XIcon } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+const Changing = React.createContext<((open: boolean) => void) | undefined>(undefined);
+
+function Dialog({ onOpenChange, ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  return (
+    <Changing value={onOpenChange}>
+      <DialogPrimitive.Root data-slot="dialog" onOpenChange={onOpenChange} {...props} />
+    </Changing>
+  );
+}
+
+// A link that opens its page here, and not in another tab.
+function leadsAway(event: React.MouseEvent) {
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+  return Boolean(link && !link.target && !link.download && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey));
 }
 
 function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
@@ -39,12 +51,14 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onClick,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
   // Radix gives focus back to a DialogTrigger only. Dialogs opened from code go back to whatever had focus.
   const opener = React.useRef<Element | null>(null);
+  const change = React.useContext(Changing);
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -57,6 +71,11 @@ function DialogContent({
           "sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:p-7 sm:shadow-2xl",
           className,
         )}
+        onClick={(event) => {
+          onClick?.(event);
+          // The page it lies on is kept. Whoever goes back to that page is not looking for what they were told here.
+          if (leadsAway(event)) change?.(false);
+        }}
         onOpenAutoFocus={(event) => {
           opener.current = document.activeElement;
           onOpenAutoFocus?.(event);

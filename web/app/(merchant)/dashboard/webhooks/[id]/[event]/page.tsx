@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Code } from "@/components/docs/Code";
-import { ChevronLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { ResendButton } from "@/components/merchant/webhooks";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type WebhookAttempt, type WebhookDeliveryDetail } from "@/lib/merchant/api";
@@ -31,11 +29,7 @@ export default function DeliveryPage({ params }: { params: Params }) {
 async function Delivery({ params }: { params: Params }) {
   const { id, event } = await params;
   const back = (
-    <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-      <Link href={`/dashboard/webhooks/${encodeURIComponent(id)}`}>
-        <ChevronLeft /> Everything sent here
-      </Link>
-    </Button>
+    <BackTo href={`/dashboard/webhooks/${encodeURIComponent(id)}`}>Everything sent here</BackTo>
   );
   let delivery: WebhookDeliveryDetail;
   try {
