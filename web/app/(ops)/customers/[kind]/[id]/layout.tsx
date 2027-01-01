@@ -7,7 +7,7 @@ import { ShopMark } from "@/components/brand/ShopMark";
 import { ShieldAlert } from "@/components/icons";
 import { AMOUNT } from "@/components/merchant/Stage";
 import { ShopSwitch } from "@/components/ops/FeatureControls";
-import { Back, DataError, FactsAndDecision, Loading } from "@/components/ops/parts";
+import { Back, DataError, FactsAndDecision, Loaded } from "@/components/ops/parts";
 import { AllowButton, StopButton } from "@/components/ops/StopControls";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -39,9 +39,9 @@ export default function CustomerLayout({ params, children }: { params: Params; c
   return (
     <>
       <Back href="/customers">Customers</Back>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Standing params={params}>{children}</Standing>
-      </Suspense>
+      </Loaded>
     </>
   );
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AlertCircle, ChevronLeft } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
+import { Afresh } from "@/components/shell/Afresh";
 import { BackLink } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -102,7 +103,16 @@ export function Figures({ label, rows }: { label: string; rows: (readonly [label
   );
 }
 
-export function Loading() {
+/** What a staff page has to ask for first. */
+export function Loaded({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Afresh>{children}</Afresh>
+    </Suspense>
+  );
+}
+
+function Loading() {
   return (
     <div className="space-y-px" aria-busy="true" aria-label="Loading">
       {Array.from({ length: 6 }, (_, i) => (

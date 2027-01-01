@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ReplyForm } from "@/components/help/ReplyForm";
 import { Said } from "@/components/help/Said";
+import { Afresh } from "@/components/shell/Afresh";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE } from "@/components/site/page";
@@ -69,7 +70,9 @@ async function Opened({ params }: Props) {
           </Said>
         ))}
       </ol>
-      <ReplyForm secret={secret} />
+      <Afresh>
+        <ReplyForm secret={secret} />
+      </Afresh>
     </>
   );
 }

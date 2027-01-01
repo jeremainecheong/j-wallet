@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { DataError, Empty, Loading, OpsHead, Pill } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead, Pill } from "@/components/ops/parts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,9 +22,9 @@ export default function LedgerPage({ searchParams }: { searchParams: SearchParam
         Where every cent of a payment, payout, refund, dispute or transfer went. Paste its number. A shop finds it on the
         order, under For your records.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <LedgerContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

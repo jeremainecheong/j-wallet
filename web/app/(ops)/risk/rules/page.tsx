@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { DataError, Empty, Loading, OpsHead } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead } from "@/components/ops/parts";
 import { AddEntryDialog, NewRuleDialog, RemoveButton } from "@/components/ops/RiskForms";
 import { RiskTabs } from "@/components/ops/RiskTabs";
 import { ui as styles } from "@/components/ops/ui";
@@ -20,9 +19,9 @@ export default function RiskRulesPage() {
         many honest customers it would have stopped.
       </OpsHead>
       <RiskTabs active="rules" />
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <RulesContent />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

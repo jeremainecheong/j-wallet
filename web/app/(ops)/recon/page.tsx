@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ChevronRight } from "@/components/icons";
-import { DataError, Empty, JsonDetails, Loading, OpsHead, Pill, StatusPill, Waiting } from "@/components/ops/parts";
+import { DataError, Empty, JsonDetails, Loaded, OpsHead, Pill, StatusPill, Waiting } from "@/components/ops/parts";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { opsQuery } from "@/lib/ops/client";
 import { AGE_BUCKET_LABELS, formatAge, formatMoney, formatTime, humanize, isUuid, secondsBetween } from "@/lib/ops/format";
@@ -46,9 +46,9 @@ export default function ReconciliationPage({ searchParams }: { searchParams: Sea
         Our ledger against Stripe&apos;s balance transactions. Recon never moves money: an exception stays open until someone
         explains it.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <ReconContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

@@ -285,3 +285,7 @@ Read it before changing a screen.
 57. **On a phone held sideways** (the `sideways:` variant: 640 to 1023 px wide and at most 512 px high) there is room for two things beside each
     other and none for one above the other. The words of the tour and of the demos stand beside the show and never over it, and a picture that
     tells what a page is about stands beside its words. On a phone held upright the show comes into view after the press (`components/map/useFollow`).
+58. **Opened again.** The last pages are kept with all that was typed on them. The browser's back button shows them as they were left, and so does a
+    link from one thing back to its list (`BackTo`), with the same search and in the same place. Any other link opens an empty form and a closed
+    window: a page with a form lies in `Afresh`. What worked is said as the answer comes (`useToastAction`), so it is said once, and a page whose
+    work is done is replaced by the next one, so that nobody goes back to it.

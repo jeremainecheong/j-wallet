@@ -5,6 +5,7 @@ import { AppRuntime } from "@/components/app/AppRuntime";
 import { BankStep } from "@/components/buyer/BankStep";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Afresh } from "./Afresh";
 import { SiteHeader } from "./SiteHeader";
 
 // What a customer sees: the wallet, and paying with it. The wallet lies on a pale ground; everything else is on white.
@@ -45,7 +46,9 @@ export function BuyerShell({
         )}
       </SiteHeader>
       <AppRuntime />
-      <main className={cn("mx-auto w-full flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-14", wide ? "max-w-7xl" : "max-w-5xl")}>{children}</main>
+      <main className={cn("mx-auto w-full flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-14", wide ? "max-w-7xl" : "max-w-5xl")}>
+        <Afresh>{children}</Afresh>
+      </main>
       <BankStep />
       <AppLock />
     </div>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { DataError, Empty, Loading, Tabs } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, Tabs } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsQuery } from "@/lib/ops/client";
@@ -13,9 +12,9 @@ type Props = { params: Promise<{ kind: string; id: string }>; searchParams: Prom
 
 export default function CustomerPage(props: Props) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Loaded>
       <Timeline {...props} />
-    </Suspense>
+    </Loaded>
   );
 }
 

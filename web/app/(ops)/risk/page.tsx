@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { Records } from "@/components/merchant/Records";
-import { DataError, Empty, Figures, Loading, OpsHead, Waiting } from "@/components/ops/parts";
+import { DataError, Empty, Figures, Loaded, OpsHead, Waiting } from "@/components/ops/parts";
 import { RiskTabs } from "@/components/ops/RiskTabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsQuery } from "@/lib/ops/client";
@@ -23,9 +23,9 @@ export default function RiskPage({ searchParams }: { searchParams: SearchParams 
         Payments, transfers, top-ups and payouts that did not look right. A person decides about each one, and somebody is waiting for every
         answer.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <RiskContent searchParams={searchParams} />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

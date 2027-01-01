@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { ArrowRight } from "@/components/icons";
-import { DataError, Loading, OpsHead, Waiting } from "@/components/ops/parts";
+import { DataError, Loaded, OpsHead, Waiting } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsRest } from "@/lib/ops/client";
@@ -17,9 +17,9 @@ export default function FeaturesPage() {
         Give a feature to one shop first, then to more, and take it away within a second when something is wrong. What customers already bought keeps working. A
         feature that keeps failing turns itself off.
       </OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Features />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

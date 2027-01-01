@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { LookUpForm } from "@/components/ops/LookUpForm";
-import { DataError, Figures, Loading, OpsHead } from "@/components/ops/parts";
+import { DataError, Figures, Loaded, OpsHead } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
 import { Time } from "@/components/Time";
 import { opsRest } from "@/lib/ops/client";
@@ -14,9 +13,9 @@ export default function PersonalDataPage() {
   return (
     <>
       <OpsHead title="Personal data">Accounts people asked us to delete, and what is removed once it is too old. Both run by themselves every hour.</OpsHead>
-      <Suspense fallback={<Loading />}>
+      <Loaded>
         <Overview />
-      </Suspense>
+      </Loaded>
     </>
   );
 }

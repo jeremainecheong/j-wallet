@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Records } from "@/components/merchant/Records";
-import { DataError, Empty, Loading, OpsHead } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead } from "@/components/ops/parts";
 import { RiskTabs } from "@/components/ops/RiskTabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsQuery } from "@/lib/ops/client";
@@ -20,9 +19,9 @@ export default function RiskPatternsPage() {
       </OpsHead>
       <div className="space-y-4">
         <RiskTabs active="patterns" />
-        <Suspense fallback={<Loading />}>
+        <Loaded>
           <Patterns />
-        </Suspense>
+        </Loaded>
       </div>
     </>
   );
