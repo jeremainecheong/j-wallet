@@ -9,7 +9,7 @@ require_relative "jwallet/services"
 require_relative "jwallet/webhook"
 require_relative "jwallet/client"
 
-# The J-Wallet API.
+# The jwallet API.
 #
 #   jwallet = JWallet::Client.new                 # reads JWALLET_API_KEY
 #   order = jwallet.orders.create(amount: 4200, currency: "usd")

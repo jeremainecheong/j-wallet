@@ -65,7 +65,7 @@ module JWallet
     "subscription.created",
     # The next period is paid. Keep giving the customer what they pay for.
     "subscription.renewed",
-    # A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
+    # A renewal could not be charged. jwallet tries again at next_try_at and has told the customer.
     "subscription.payment_failed",
     # The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched
     # to another of your plans.

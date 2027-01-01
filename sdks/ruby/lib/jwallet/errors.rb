@@ -9,7 +9,7 @@ module JWallet
     attr_reader :status, :type, :code, :param, :request_id
 
     def initialize(status, body, request_id = nil)
-      super(body["message"] || "J-Wallet answered HTTP #{status}")
+      super(body["message"] || "jwallet answered HTTP #{status}")
       @status = status
       @type = body["type"] || "unknown"
       @code = body["code"] || "http_#{status}"
