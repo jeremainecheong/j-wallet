@@ -28,7 +28,7 @@ afterwards, and every item stands on the same ground, `--shelf`.
 demo with their moving parts (`public/art/demo`), and `foot.py` the leather at the end of every public page. All three are made
 from the same few tools in `kit.py` and lit the same way.
 
-    papers.mjs                                       # first: what is on the reader's screen and the receipts, into tex/
+    papers.mjs                                       # first: the reader's screen, the receipts and the name for the leather, into tex/
     demos.py pay reader out.png 760 40               # part by part: pay reader|paid|card, rush spike|slip, cheat book|lock, move shop
     cut.py                                           # trims a part, lets its shadow run out, and prints where it stands, in per cent
     surface.py                                       # which way every point of the leather faces, for the light that follows the pointer
@@ -36,5 +36,17 @@ from the same few tools in `kit.py` and lit the same way.
 
 `clear.py` takes one thing off a plain table top in a photograph.
 
-Whatever carries the logo or the headline face has to be made again when either changes: `foot`, `paper-bag`, `sign-open`,
-`sign-closed`, `pay-card`, `pay-reader`, `pay-paid`, `rush-spike`, `rush-slip`, and the card and the wallet in `scene.py`.
+## When the logo or the headline face changes
+
+These carry one or both: the card and the phone in `scene.py`, `foot`, `sign-open`, `sign-closed`, `pay-card`, `pay-reader`,
+`pay-paid`, `rush-spike`, `rush-slip`, and `public/art/help/phone.webp`, which is a photograph of the real app. The symbol alone is on
+the wallet and on `paper-bag`.
+
+`tex.mjs` and `papers.mjs` take both from the site. `objects.py` writes with `display.ttf` beside `tex/`: the site's face held at weight 740
+(`fontTools.varLib.instancer`). The opening film does not have to be rendered again as a whole, only what changed in it:
+
+    BORDER=card  scene.py part/card/%03d.png 1440 900 10 wide 0:66     # only the top of the card, frame by frame, and where it was
+    BORDER=phone scene.py part/phone/%03d.png 1440 900 10 wide 0:66    # only the phone
+    again.py old new part/card part/phone                              # laid over the old frames with a soft edge
+
+A different picture needs a different name in `public/art`: browsers and our own image cache keep the old one for the old name.
