@@ -18,7 +18,7 @@ export function DocsLinks({ sections, pathname }: { sections: DocSection[]; path
                 <Link
                   href={link.href}
                   aria-current={pathname === link.href ? "page" : undefined}
-                  className="hover:bg-accent aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground text-foreground/75 flex min-h-9 items-center rounded-full px-3 text-sm font-medium transition-colors"
+                  className="hover:bg-accent aria-[current=page]:bg-vault aria-[current=page]:text-primary text-foreground/75 flex min-h-9 items-center rounded-full px-3 text-sm font-medium transition-colors"
                 >
                   {link.label}
                 </Link>

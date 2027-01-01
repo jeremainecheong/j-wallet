@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShopMark } from "@/components/brand/ShopMark";
+import { AccountPage, Asking } from "@/components/team/AccountPage";
 import { JoinButton } from "@/components/team/SetUpForms";
 import { SignInFlow } from "@/components/team/SignInFlow";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/edge";
 import { currentProfile, publicApi } from "@/lib/team/api";
@@ -19,9 +19,11 @@ type Params = Promise<{ token: string }>;
 
 export default function InvitePage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<Skeleton className="h-[30rem] rounded-xl bg-white/10" />}>
-      <InviteCard params={params} />
-    </Suspense>
+    <AccountPage picture="handing-over">
+      <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
+        <InviteCard params={params} />
+      </Suspense>
+    </AccountPage>
   );
 }
 
@@ -34,21 +36,14 @@ async function InviteCard({ params }: { params: Params }) {
     if (!(error instanceof ApiError)) throw error;
     const gone = error.status === 404;
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display text-2xl">
-            <h1>{gone ? "This invite no longer works" : "We could not open this invite"}</h1>
-          </CardTitle>
-          <CardDescription>
-            {gone ? "It may have expired, been withdrawn or already been used. Ask the person who invited you to send a new one." : error.message}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild variant="outline">
-            <Link href="/sign-in">Go to sign in</Link>
-          </Button>
-        </CardContent>
-      </Card>
+      <>
+        <Asking title={gone ? "This invite no longer works" : "We could not open this invite"}>
+          {gone ? "It may have expired, been withdrawn or already been used. Ask the person who invited you to send a new one." : error.message}
+        </Asking>
+        <Button asChild size="lg" variant="outline">
+          <Link href="/sign-in">Go to sign in</Link>
+        </Button>
+      </>
     );
   }
   const business = invite.organisation_name ?? "the team";
@@ -59,26 +54,19 @@ async function InviteCard({ params }: { params: Params }) {
 
   return (
     <>
-      <ShopMark name={business} className="mx-auto size-40 text-8xl" />
+      <ShopMark name={business} className="mb-7 size-18 text-4xl" />
       {signedIn ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display text-2xl">
-              <h1>Join {business}</h1>
-            </CardTitle>
-            <CardDescription>
-              <Reason invite={invite} />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <JoinButton inviteId={invite.id} business={business} />
-          </CardContent>
-        </Card>
+        <>
+          <Asking title={`Join ${business}`}>
+            <Reason invite={invite} />
+          </Asking>
+          <JoinButton inviteId={invite.id} business={business} />
+        </>
       ) : (
         <SignInFlow title={`Join ${business}`} description={<Reason invite={invite} />} invite={{ id: invite.id, email: invite.email }} submitLabel="Send me a code" />
       )}
       {role && (
-        <p className="text-vault-muted text-center text-sm">
+        <p className="text-muted-foreground mt-7 text-sm text-pretty">
           {role.label}: {role.description}
         </p>
       )}

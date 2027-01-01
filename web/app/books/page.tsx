@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
-import { PAGE } from "@/components/site/Band";
+import { PAGE } from "@/components/site/page";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { ChevronDownIcon } from "@/components/icons";

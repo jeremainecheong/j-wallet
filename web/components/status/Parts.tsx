@@ -25,11 +25,11 @@ export function Parts({ parts, now, known }: { parts: Part[]; now: number; known
         const share = uptime(part.days);
         const rough = days.filter((day) => day.level === "OUTAGE" || day.level === "DEGRADED");
         return (
-          <li key={part.name} className="py-6 first:pt-0">
+          <li key={part.name} className="py-7 first:pt-0 md:py-8">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
               <div className="min-w-0">
-                <h3 className="font-semibold">{partName(part.name)}</h3>
-                <p className="text-muted-foreground text-sm text-pretty">{PARTS[part.name]?.about}</p>
+                <h3 className="text-lg font-semibold tracking-tight">{partName(part.name)}</h3>
+                <p className="text-muted-foreground text-pretty">{PARTS[part.name]?.about}</p>
               </div>
               {known && <LevelBadge level={part.level} />}
             </div>
@@ -38,7 +38,7 @@ export function Parts({ parts, now, known }: { parts: Part[]; now: number; known
                 <span key={day.day} title={`${dayName(day.day)}: ${day.words}`} className={cn("min-w-0 flex-1 rounded-[2px] sm:rounded-full", BAR[day.level])} />
               ))}
             </div>
-            <div className="text-muted-foreground mt-2 flex flex-wrap justify-between gap-x-6 text-xs">
+            <div className="text-muted-foreground mt-2.5 flex flex-wrap justify-between gap-x-6 text-sm">
               <span>Last 90 days</span>
               <span className="tabular">{share ? `${share} up${rough.length ? `, trouble on ${rough.length} ${rough.length === 1 ? "day" : "days"}` : ""}` : "Not measured yet"}</span>
             </div>

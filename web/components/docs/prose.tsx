@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 
 export function DocTitle({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <header className="mb-12 max-w-2xl space-y-4">
-      <h1 className="font-display text-[2.5rem] leading-[1.1] text-balance md:text-5xl">{title}</h1>
-      <p className="text-muted-foreground text-lg text-pretty">{children}</p>
+    <header className="mb-12 max-w-[45rem] space-y-5">
+      <h1 className="font-display text-[2.75rem] leading-[1.03] text-balance md:text-[3.5rem]">{title}</h1>
+      <p className="text-muted-foreground text-lg text-pretty md:text-xl">{children}</p>
     </header>
   );
 }
@@ -16,7 +16,7 @@ export function DocTitle({ title, children }: { title: string; children: React.R
 export function H2({ children, id }: { children: string; id?: string }) {
   const anchor = id ?? slugify(children);
   return (
-    <h2 id={anchor} className="group mt-16 mb-4 scroll-mt-24 text-2xl font-semibold tracking-tight first:mt-0">
+    <h2 id={anchor} className="group font-display mt-18 mb-4 scroll-mt-24 text-[1.75rem] leading-tight first:mt-0">
       <a href={`#${anchor}`} className="decoration-foreground/30 underline-offset-4 hover:underline">
         {children}
       </a>
@@ -25,7 +25,7 @@ export function H2({ children, id }: { children: string; id?: string }) {
 }
 
 export function P({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("my-4 max-w-2xl leading-7 text-pretty", className)}>{children}</p>;
+  return <p className={cn("my-4 max-w-[45rem] leading-7 text-pretty", className)}>{children}</p>;
 }
 
 export function Ic({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,7 @@ export function A({ href, children }: { href: string; children: React.ReactNode 
 }
 
 export function List({ children }: { children: React.ReactNode }) {
-  return <ul className="marker:text-muted-foreground my-4 max-w-2xl list-disc space-y-2 pl-5 leading-7">{children}</ul>;
+  return <ul className="marker:text-muted-foreground my-4 max-w-[45rem] list-disc space-y-2 pl-5 leading-7">{children}</ul>;
 }
 
 /** Numbered steps, joined by a line. */
@@ -95,17 +95,17 @@ export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][
 
 /** Something that costs money or time when missed. Use it rarely. */
 export function Note({ children }: { children: React.ReactNode }) {
-  return <p className="border-primary my-6 max-w-2xl border-l-2 py-1 pl-5 leading-7 font-medium text-pretty">{children}</p>;
+  return <p className="bg-vault my-6 max-w-[45rem] rounded-[0.875rem] px-5 py-4 leading-7 font-medium text-pretty">{children}</p>;
 }
 
 /** Where to go from here. */
 export function Next({ links }: { links: { href: string; title: string; text: string }[] }) {
   return (
-    <nav aria-label="Next" className="mt-20 grid gap-3 border-t pt-8 sm:grid-cols-2">
+    <nav aria-label="Next" className="mt-20 grid gap-4 sm:grid-cols-2">
       {links.map((link) => (
-        <Link key={link.href} href={link.href} className="surface pressable hover:bg-accent block p-5">
-          <span className="font-semibold">{link.title}</span>
-          <span className="text-muted-foreground mt-1 block text-sm text-pretty">{link.text}</span>
+        <Link key={link.href} href={link.href} className="bg-vault pressable group block rounded-[1.25rem] p-6">
+          <span className="text-lg font-semibold tracking-tight underline-offset-4 group-hover:underline">{link.title}</span>
+          <span className="text-muted-foreground mt-1 block text-pretty">{link.text}</span>
         </Link>
       ))}
     </nav>

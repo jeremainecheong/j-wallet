@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Check, ChevronDownIcon } from "@/components/icons";
 import { PlanTable } from "@/components/home/PlanTable";
-import { PAGE } from "@/components/site/Band";
+import { PAGE } from "@/components/site/page";
 import { PictureTop } from "@/components/site/PictureTop";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";

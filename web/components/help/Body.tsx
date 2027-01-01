@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import { slugify } from "@/lib/docs/slug";
 import type { Block } from "@/lib/help/articles";
 
 /** An article's text. */
 export function Body({ blocks }: { blocks: Block[] }) {
   return (
-    <div className="max-w-2xl space-y-5 text-[1.05rem] leading-7">
+    <div className="max-w-[42.5rem] space-y-5 text-[1.0625rem] leading-7">
       {blocks.map((block, i) => (
         <Part key={i} block={block} />
       ))}
@@ -15,8 +16,14 @@ export function Body({ blocks }: { blocks: Block[] }) {
 
 function Part({ block }: { block: Block }) {
   if (typeof block === "string") return <p className="text-pretty">{words(block)}</p>;
-  if ("heading" in block) return <h2 className="pt-5 text-xl font-semibold tracking-tight">{block.heading}</h2>;
-  if ("note" in block) return <p className="border-primary border-l-2 py-1 pl-5 font-medium text-pretty">{words(block.note)}</p>;
+  if ("heading" in block) {
+    return (
+      <h2 id={slugify(block.heading)} className="font-display scroll-mt-20 pt-7 text-[1.6rem] leading-tight">
+        {block.heading}
+      </h2>
+    );
+  }
+  if ("note" in block) return <p className="bg-vault rounded-[0.875rem] px-5 py-4 font-medium text-pretty">{words(block.note)}</p>;
   if ("steps" in block) {
     return (
       <ol className="space-y-4 [counter-reset:step]">

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AskUs } from "@/components/help/AskUs";
+import { AskUsLine } from "@/components/help/AskUs";
 import { Body } from "@/components/help/Body";
 import { ArticleLink } from "@/components/help/HelpSearch";
 import { ArrowLeft } from "@/components/icons";
-import { Band, PAGE } from "@/components/site/Band";
+import { PAGE } from "@/components/site/page";
+import { PublicPage } from "@/components/site/PublicPage";
 import { cn } from "@/lib/utils";
 import { article, ARTICLES } from "@/lib/help/articles";
 
@@ -23,34 +24,34 @@ export default async function ArticlePage({ params }: Props) {
   if (!found) notFound();
   const others = ARTICLES.filter((one) => one.section === found.section && one.slug !== found.slug).slice(0, 4);
   return (
-    <>
-      <article>
-        <Band>
-          <Link href="/help" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 py-2 text-sm">
-            <ArrowLeft className="size-4" aria-hidden /> All help
-          </Link>
-          <h1 className="font-display mt-4 max-w-3xl text-[2.2rem] leading-[1.08] text-balance break-words md:text-[3.25rem]">{found.title}</h1>
-          <p className="text-muted-foreground mt-4 max-w-2xl text-lg text-pretty">{found.summary}</p>
-        </Band>
-        <div className={cn(PAGE, "pt-10 md:pt-14")}>
-          <Body blocks={found.body} />
+    <PublicPage>
+      <div className={cn(PAGE, "pt-6 md:pt-12")}>
+        <div className="mx-auto max-w-[42.5rem]">
+          <article>
+            <Link href="/help" className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2">
+              <ArrowLeft className="size-4" aria-hidden /> All help
+            </Link>
+            <h1 className="font-display mt-5 text-[2.35rem] leading-[1.04] text-balance break-words md:mt-8 md:text-[3.25rem]">{found.title}</h1>
+            <p className="text-muted-foreground mt-4 mb-9 text-lg text-pretty md:mt-5 md:mb-11 md:text-xl">{found.summary}</p>
+            <Body blocks={found.body} />
+          </article>
+          {others.length > 0 && (
+            <nav aria-labelledby="others" className="mt-16 md:mt-20">
+              <h2 id="others" className="font-display text-[1.6rem] leading-tight">
+                Also worth reading
+              </h2>
+              <ul className="mt-3 divide-y">
+                {others.map((one) => (
+                  <li key={one.slug}>
+                    <ArticleLink {...one} />
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          <AskUsLine topic={found.audience === "shops" ? "shop" : undefined} />
         </div>
-      </article>
-      <div className={PAGE}>
-        {others.length > 0 && (
-          <nav aria-label={found.section} className="mt-16 max-w-2xl">
-            <h2 className="text-muted-foreground text-sm font-medium">{found.section}</h2>
-            <ul className="mt-2 divide-y border-y">
-              {others.map((one) => (
-                <li key={one.slug}>
-                  <ArticleLink {...one} />
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-        <AskUs topic={found.audience === "shops" ? "shop" : undefined} />
       </div>
-    </>
+    </PublicPage>
   );
 }

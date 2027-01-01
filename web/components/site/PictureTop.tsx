@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { AlwaysLight } from "@/components/shell/ThemeProvider";
 import { cn } from "@/lib/utils";
-import { PAGE } from "./Band";
+import { PAGE } from "./page";
 
 // A photograph across the top of a page, with the words on its empty side, under the page's header (PublicHeader over="band").
 // On a phone the words come first and the picture after them, close to what it shows (near). Such a page is always light, as

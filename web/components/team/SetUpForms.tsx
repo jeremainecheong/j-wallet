@@ -20,18 +20,18 @@ export function SetUpForm({ askName, askBusiness }: { askName: boolean; askBusin
       {askName && (
         <div className="grid gap-2">
           <Label htmlFor="your-name">Your name</Label>
-          <Input id="your-name" name="name" autoComplete="name" maxLength={100} className="h-11" autoFocus required />
+          <Input id="your-name" name="name" autoComplete="name" maxLength={100} className="h-13 text-base" autoFocus required />
         </div>
       )}
       {askBusiness && (
         <div className="grid gap-2">
           <Label htmlFor="business-name">Business name</Label>
-          <Input id="business-name" name="business" autoComplete="organization" maxLength={100} className="h-11" autoFocus={!askName} required />
+          <Input id="business-name" name="business" autoComplete="organization" maxLength={100} className="h-13 text-base" autoFocus={!askName} required />
           <p className="text-muted-foreground text-xs">Buyers see this at checkout. You can change it later.</p>
         </div>
       )}
       <FormError state={state} />
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" size="xl" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         {askBusiness ? "Open my business" : "Continue"}
       </Button>
@@ -70,7 +70,7 @@ export function JoinButton({ inviteId, business }: { inviteId: string; business:
     <Form action={action} className="space-y-4">
       <input type="hidden" name="inviteId" value={inviteId} />
       <FormError state={state} />
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" size="xl" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         Join {business}
       </Button>
