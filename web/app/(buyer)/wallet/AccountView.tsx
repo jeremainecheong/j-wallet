@@ -11,7 +11,7 @@ import { EmailPreferences } from "@/components/buyer/EmailPreferences";
 import { YourData } from "@/components/buyer/YourData";
 import { QuickUnlock } from "@/components/buyer/QuickUnlock";
 import { Shops } from "@/components/buyer/Shops";
-import { Coin } from "@/components/brand/Coin";
+import { MemberCard } from "@/components/buyer/MemberCard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,14 +36,8 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       side={
         <>
           <ViewHeader title="Account" />
-          <div className="mt-6 flex items-center gap-4 lg:mt-8 lg:flex-col lg:items-start lg:gap-5">
-            <Coin name={email ?? "Guest"} className="size-16 text-3xl lg:size-28 lg:text-5xl" />
-            <div className="min-w-0 max-w-full flex-1">
-              <p className="truncate text-lg font-semibold tracking-tight" data-testid="viewer-email">
-                {email ?? "Sandbox guest"}
-              </p>
-              <p className="text-muted-foreground">{email ? "Signs in with a one-time code" : "Sign in with your email to keep this wallet"}</p>
-            </div>
+          <div className="mt-6 lg:mt-8">
+            <MemberCard buyerId={buyerId} email={email} />
           </div>
         </>
       }

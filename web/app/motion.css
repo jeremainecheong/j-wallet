@@ -850,3 +850,39 @@
     transform: translate(62vw, -72vh) rotate(18deg) scale(0.55);
   }
 }
+
+/* Papers on the desk of the wallet's pages: a calendar whose top leaf tears off, and statements that fan out. */
+@media (prefers-reduced-motion: no-preference) {
+  .leaf-torn {
+    transform-origin: 10% 0;
+    animation: leaf-torn 0.62s forwards;
+  }
+  .desk-calendar:hover > .leaf:not(.leaf-torn) {
+    transform: perspective(40rem) rotateX(7deg);
+  }
+  .leaf {
+    transform-origin: 50% 0;
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+}
+@keyframes leaf-torn {
+  28% {
+    transform: perspective(40rem) rotateX(24deg) rotate(3deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: perspective(40rem) translate(34%, 74%) rotateX(38deg) rotate(21deg);
+  }
+}
+.sheet {
+  box-shadow: 0 1px 2px #161a1726;
+  transform: rotate(var(--turn));
+  transition: transform 0.5s var(--ease-out-expo);
+}
+.sheets:hover .sheet {
+  transform: translateX(var(--out)) rotate(calc(var(--turn) * 1.9));
+}

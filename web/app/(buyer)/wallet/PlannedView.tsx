@@ -1,6 +1,7 @@
 "use client";
 
 // Payments planned ahead: what leaves next, and a sheet to change, skip, pause or stop each.
+import { DeskCalendar } from "@/components/buyer/DeskCalendar";
 import { Loader2, Pause, Plus } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -36,6 +37,10 @@ export function PlannedView({ schedules, failed, currency, onChanged, onNew }: P
               <Plus /> Plan a payment
             </Button>
           )}
+          <DeskCalendar
+            leaves={order.flatMap((one) => (one.nextOn && !one.paused ? { id: one.id, day: one.nextOn, what: one.note ?? destination(one), amount: formatMoney(one.amount) } : []))}
+            className="mt-14 ml-2 -rotate-2 max-lg:hidden"
+          />
         </>
       }
     >

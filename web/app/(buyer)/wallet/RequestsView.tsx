@@ -5,6 +5,7 @@ import { Bell, Check, Loader2, MoreHorizontal, Plus } from "@/components/icons";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
+import { SplitBill } from "@/components/buyer/SplitBill";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -45,6 +46,7 @@ export function RequestsView({
   const { incoming, asks, failed, hasOlder, loadingMore, more, put } = requests;
   const open = (asks ?? []).filter((ask) => ask.total.currency === wallet.currency).map(askProgress);
   const waiting = open.reduce((count, ask) => count + ask.waiting, 0);
+  const split = asks?.find(({ shares }) => shares.length > 1);
   const money = (amounts: Money[]) => <span className="tabular text-foreground font-semibold">{formatMoney({ amountMinor: sum(amounts.map(({ amountMinor }) => BigInt(amountMinor))).toString(), currency: wallet.currency })}</span>;
   return (
     <Tab
@@ -63,6 +65,7 @@ export function RequestsView({
           <Button size="lg" className="mt-6" onClick={() => onRequest()} data-testid="new-request">
             <Plus /> Request money
           </Button>
+          {split && <SplitBill ask={split} className="mt-14 ml-3 -rotate-2 max-lg:hidden" />}
         </>
       }
     >

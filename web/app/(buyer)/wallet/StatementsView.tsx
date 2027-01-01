@@ -1,6 +1,7 @@
 "use client";
 
 // The wallet month by month, each to keep as a PDF or a spreadsheet. The files are made here, on the person's own device.
+import { StatementSheets } from "@/components/buyer/StatementSheets";
 import { Download, Loader2 } from "@/components/icons";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -94,7 +95,14 @@ export function StatementsView({ currency, version }: { currency: string; versio
   if (!loaded) return failed ? <DidNotLoad what="Your statements" onRetry={() => setAgain((n) => n + 1)} /> : <Skeleton className="h-96 rounded-[1.25rem]" />;
   const years = [...new Set(loaded.months.map(({ month }) => month.slice(0, 4)))];
   return (
-    <Tab side={<ViewHeader title="Statements" note="Every line of a month, and what you had before and after." />}>
+    <Tab
+      side={
+        <>
+          <ViewHeader title="Statements" note="Every line of a month, and what you had before and after." />
+          {loaded.months.length > 0 && <StatementSheets months={loaded.months} className="mt-14 ml-4 -rotate-2 max-lg:hidden" />}
+        </>
+      }
+    >
       {loaded.months.length === 0 ? (
         <Nothing art="receipt" title="No statements yet">
           Your first one begins with your first payment.
