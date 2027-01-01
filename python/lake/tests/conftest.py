@@ -4,6 +4,8 @@ import json
 import os
 import time
 import uuid
+from collections import Counter
+from dataclasses import replace
 from decimal import Decimal
 
 import psycopg
@@ -131,12 +133,13 @@ class Lake:
         return load(self.spark, self.store, self.feeds, self.landing)
 
     def catch_up(self, world):
-        """Loads until everything that has happened so far is in."""
-        until, deadline = world.now(), time.monotonic() + 90
+        """Loads until everything that has happened so far is in. The last load, with what all of them added."""
+        until, deadline, added = world.now(), time.monotonic() + 90, Counter()
         while time.monotonic() < deadline:
-            done = self.load()
-            if done and done.cut.at >= until:
-                return done
+            if done := self.load():
+                added.update(done.added)
+                if done.cut.at >= until:
+                    return replace(done, added=added)
             time.sleep(0.5)
         raise AssertionError("the lake did not catch up")
 

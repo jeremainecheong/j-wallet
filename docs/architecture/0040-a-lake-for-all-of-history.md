@@ -85,7 +85,7 @@ How fast and how large it is: [scorecard](../scorecard.md#the-data-lake).
 
 ## Consequences
 
-- About 1.8 GB of memory where it runs, so it is off unless asked for (`make lake`, `OVERLAY=kind-lake`).
+- About 2 GB of memory where it runs, and up to 2.7 during a first load of 94 million ledger lines, so it is off unless asked for (`make lake`, `OVERLAY=kind-lake`).
 - Minutes behind, on purpose. Nobody may use it for anything that has to be up to the second.
 - A new column has to be added in `tables.py`, and then the lake starts over. An event's new field needs a decision in `events.py`.
 - After [restoring the database](../runbooks/restore-the-database.md#the-data-lake) the lake has to start over, or it would remember what never happened. The demo's

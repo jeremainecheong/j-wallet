@@ -32,6 +32,9 @@ def start(settings: Settings) -> SparkSession:
         # What Spark sorts goes to disk when it is too much. The files that are open meanwhile are not counted: more room for
         # them than usual (0.6).
         "spark.memory.fraction": "0.4",
+        # And less for a task to sort at once: each time it has to put something on disk takes 2 MB more to read it back.
+        "spark.sql.iceberg.advisory-partition-size": str(64 << 20),
+        "spark.unsafe.sorter.spill.read.ahead.enabled": "false",
         "spark.driver.extraJavaOptions": "-Duser.timezone=UTC",
         "spark.ui.enabled": "false",
         "spark.ui.showConsoleProgress": "false",

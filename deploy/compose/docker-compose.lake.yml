@@ -1,14 +1,15 @@
 # The data lake (python/lake, docs/architecture/0040): every ledger line and event, kept for good in files that Spark
-# can ask anything. Beside a running stack or demo: make lake. About 1.8 GB of memory.
+# can ask anything. Beside a running stack or demo: make lake. About 2 GB of memory, and up to 2.7 during a first load.
 # Nothing in the app needs it.
 name: jwallet
 
 services:
   # Speaks S3, so that a real bucket could take its place. The database writes to it as well.
+  # garbageThreshold: what is deleted leaves the disk within minutes, not when a third of a volume is old. It may name somebody.
   lake-storage:
     image: chrislusf/seaweedfs:4.60
     restart: unless-stopped
-    command: server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0 -filer -s3 -volume.max=0 -master.volumeSizeLimitMB=1024
+    command: server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0 -filer -s3 -volume.max=0 -master.volumeSizeLimitMB=1024 -master.garbageThreshold=0.05
     environment:
       AWS_ACCESS_KEY_ID: lake
       AWS_SECRET_ACCESS_KEY: ${LAKE_SECRET_KEY:-local-only-lake-key}

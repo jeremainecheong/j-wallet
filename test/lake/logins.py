@@ -15,6 +15,7 @@ import psycopg
 
 sys.path.insert(0, str(Path(__file__).parents[2] / "python/lake/tests"))
 from conftest import World  # noqa: E402
+
 from jwallet_lake import engine, login  # noqa: E402
 from jwallet_lake.audit import compare  # noqa: E402
 from jwallet_lake.feeds import Feeds  # noqa: E402

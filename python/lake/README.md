@@ -5,7 +5,7 @@ All of history, in files that [Spark](https://spark.apache.org) can ask anything
 not: [runbook](../../docs/runbooks/lake.md).
 
 ```sh
-make lake          # beside a running stack or demo; about 1.8 GB of memory
+make lake          # beside a running stack or demo; about 2 GB of memory
 make lake-down     # takes it away again, with its files
 make test-lake     # against a real database and storage of its own
 make lake-drill    # kills everything while shops sell, then compares every row
