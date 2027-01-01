@@ -9,6 +9,6 @@ graphics card needed.
     scene.py OUT.png 2560 1440 20 counter 2.6     # the till; its screen is a screenshot of /till
     scene.py OUT.png 0 0 0 front                  # the leather, front and back, with a clear background
 
-`tex.js` draws what is printed on the cards and shown on the screens (it needs Playwright), `silk.py` the patterns on the
+`tex.mjs` draws what is printed on the cards and shown on the screens (it needs Playwright), `silk.py` the patterns on the
 cards. The drawn textures and every frame are kept with the project's files, not here. Set `PAYING_DIR` to the folder that
 holds `tex/` and the font.

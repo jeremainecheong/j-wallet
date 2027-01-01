@@ -1,12 +1,13 @@
 // Draws every printed or lit surface in the scene: cards, phone screen and reader screen, frame by frame.
-const {chromium}=require('playwright');
+import {mkdirSync,readFileSync} from 'node:fs';
+import {chromium} from 'playwright';
+const HERE=import.meta.dirname;
 const LOGO='M36 33C40.89 33 45.59 32.22 50 30.78L50 39.51C50 45.26 46.76 48.5 41.01 48.5L22.99 48.5C17.24 48.5 14 45.26 14 39.51L14 27.27C20.5 30.92 28.01 33 36 33ZM22.99 15.5L41.01 15.5C46.76 15.5 50 18.74 50 24.49L50 26.55C45.63 28.13 40.92 29 36 29C27.95 29 20.45 26.68 14.12 22.68C14.74 18.06 17.87 15.5 22.99 15.5Z';
 const logo=(s,c='currentColor',x='')=>`<svg viewBox="14 14 36 36" width=${s} height=${s} fill="${c}" style="${x}"><path d="${LOGO}"/></svg>`;
-const wave=(s,c='currentColor',x='')=>`<svg viewBox="0 0 24 24" width=${s} height=${s} fill=none stroke="${c}" stroke-width=2.1 stroke-linecap=round style="${x}"><path d="M6.2 9.2a6.5 6.5 0 0 1 0 5.6M10 7a11 11 0 0 1 0 10M13.8 4.8a15.6 15.6 0 0 1 0 14.4M17.6 2.8a20.4 20.4 0 0 1 0 18.4"/></svg>`;
 const css=`<style>@font-face{font-family:H;src:url(hanken-grotesk.woff2);font-weight:100 900}*{box-sizing:border-box;margin:0}body{font-family:H;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow:hidden}.f{position:relative;overflow:hidden}.a{position:absolute}</style>`;
 const pips=(n,of,s,gap,on,off)=>`<div style="display:flex;gap:${gap}px">${Array.from({length:of},(_,i)=>`<i style="width:${s}px;height:${s*1.28}px;border-radius:${s*.24}px;${i<n?`background:${on}`:`box-shadow:inset 0 0 0 ${s*.09}px ${off}`}"></i>`).join('')}</div>`;
 // Cards, 1712 x 1080.
-const QR=require('fs').readFileSync(__dirname+'/qr.svg','utf8');
+const QR=readFileSync(HERE+'/qr.svg','utf8');
 const card=(bg,ink,html)=>`<div class=f style="width:1712px;height:1080px;background:${bg};color:${ink}">${html}</div>`;
 const strip=(mark,name,right)=>`<div class=a style="left:56px;right:80px;top:30px;height:150px;display:flex;align-items:center;gap:34px">${mark}<b style="flex:1;font-size:98px;letter-spacing:-.045em;font-weight:680;white-space:nowrap">${name}</b>${right}</div>`;
 const LEAF='<path d="M50 96C50 60 50 36 50 6M50 78C34 76 22 64 18 46C36 46 48 58 50 78ZM50 78C66 76 78 64 82 46C64 46 52 58 50 78ZM50 50C38 48 28 38 26 22C40 24 49 34 50 50ZM50 50C62 48 72 38 74 22C60 24 51 34 50 50Z"/>';
@@ -33,10 +34,8 @@ ${['0 0','1 0','0 1','1 1'].map(q=>{const [x,y]=q.split(' ').map(Number);return 
 const reader=(done)=>{const p=ease(done),d=ease((done-.25)/.75);
 return `<div class=f style="width:1400px;height:960px;background:#fbf6f4;color:#241019"><div class=a style="left:90px;top:96px;font-size:62px;font-weight:560;color:#6d5058">Fern & Field</div><div class=a style="left:82px;top:180px;font-size:220px;font-weight:690;letter-spacing:-.06em;line-height:1">$8.00</div><div class=a style="left:90px;bottom:100px;font-size:66px;font-weight:600;letter-spacing:-.025em;line-height:1.15">Scan to pay<br>with your phone</div><div class=a style="right:90px;top:140px;width:680px;height:680px;color:#1a0a11">${QR}</div>
 <div class=a style="inset:0;background:#5a1230;clip-path:circle(${p*110}% at 70% 50%)"></div><svg class=a style="right:200px;top:250px;opacity:${Math.min(1,Math.max(0,(done-.2)*3))}" width=460 height=460 viewBox="0 0 24 24"><circle cx=12 cy=12 r=12 fill="#fbf6f4"/><path d="M6.6 12.4l3.7 3.7 7.2-7.8" fill=none stroke="#5a1230" stroke-width=2.3 stroke-linecap=round stroke-linejoin=round pathLength=1 stroke-dasharray=1 stroke-dashoffset=${1-d} /></svg></div>`};
-const keys=`<div class=f style="width:900px;height:760px;display:grid;grid-template-columns:repeat(3,1fr);color:#e9c3ce;font-weight:560;font-size:120px;background:#000">${['1','2','3','4','5','6','7','8','9','','0',''].map(k=>`<div style="display:grid;place-items:center">${k}</div>`).join('')}</div>`;
-(async()=>{const only=process.argv[2];const b=await chromium.launch();const p=await b.newPage({viewport:{width:1712,height:1950}});await p.goto('file://'+__dirname+'/blank.html');
-const shot=async(html,name)=>{await p.setContent(`<base href="file://${__dirname}/">`+css+html);await p.evaluate(()=>document.fonts.load('600 20px H').then(()=>document.fonts.ready));await p.locator('.f').first().screenshot({path:`tex/${name}.png`})};
+(async()=>{const only=process.argv[2];const b=await chromium.launch();const p=await b.newPage({viewport:{width:1712,height:1950}});await p.goto('file://'+HERE+'/blank.html');
+const shot=async(html,name)=>{await p.setContent(`<base href="file://${HERE}/">`+css+html);await p.evaluate(()=>document.fonts.load('600 20px H').then(()=>document.fonts.ready));await p.locator('.f').first().screenshot({path:`tex/${name}.png`})};
 if(!only||only==='still'){for(const k in cards)await shot(cards[k],k);await shot(phone(0,0,0),'phone_0');await shot(phone(1,1,1),'phone_1');await shot(reader(0,1),'reader_0');await shot(reader(1,1),'reader_1')}
-if(!only||only==='seq'){require('fs').mkdirSync(__dirname+'/tex/seq',{recursive:true});for(let i=0;i<=29;i++){const T=(i+36)/25;const n=String(i).padStart(3,'0');await shot(phone((T-1.62)/.42,(T-2.0)/.5,(T-1.42)/.18),`seq/phone_${n}`);await shot(reader((T-1.6)/.5),`seq/reader_${n}`);const k=(T-2.0)/.5,e=ease(k);await shot(fern(k<=0?0:e*(1+.35*Math.sin(Math.PI*Math.min(1,k)))),`seq/fern_${n}`)}}
+if(!only||only==='seq'){mkdirSync(HERE+'/tex/seq',{recursive:true});for(let i=0;i<=29;i++){const T=(i+36)/25;const n=String(i).padStart(3,'0');await shot(phone((T-1.62)/.42,(T-2.0)/.5,(T-1.42)/.18),`seq/phone_${n}`);await shot(reader((T-1.6)/.5),`seq/reader_${n}`);const k=(T-2.0)/.5,e=ease(k);await shot(fern(k<=0?0:e*(1+.35*Math.sin(Math.PI*Math.min(1,k)))),`seq/fern_${n}`)}}
 await b.close()})();
-module.exports={phone,reader};
