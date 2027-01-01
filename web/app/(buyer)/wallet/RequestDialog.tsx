@@ -175,7 +175,7 @@ export function RequestDialog({ email, currency, draft, people, open, onOpenChan
                       key={person}
                       type="button"
                       onClick={() => setChosen([...chosen, person])}
-                      className="pressable focus-visible:ring-ring/50 bg-foreground/6 hover:bg-foreground/10 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]"
+                      className="pressable focus-visible:ring-ring/50 bg-primary/6 hover:bg-primary/10 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]"
                     >
                       <Coin name={person} className="size-7 text-xs" />
                       {personLabel(person, people)}
@@ -187,7 +187,7 @@ export function RequestDialog({ email, currency, draft, people, open, onOpenChan
             {chosen.length > 0 && (
               <div className="grid grid-cols-1 gap-2">
                 {(chosen.length > 1 || withMe) && (
-                  <div className="bg-foreground/6 grid grid-cols-2 rounded-full p-1 text-sm font-medium" role="group" aria-label="How to split">
+                  <div className="bg-primary/6 grid grid-cols-2 rounded-full p-1 text-sm font-medium" role="group" aria-label="How to split">
                     {[false, true].map((on) => (
                       <button
                         key={String(on)}
@@ -196,7 +196,7 @@ export function RequestDialog({ email, currency, draft, people, open, onOpenChan
                         onClick={() => toggleCustom(on)}
                         className={cn(
                           "focus-visible:ring-ring/50 h-9 rounded-full outline-none focus-visible:ring-[3px]",
-                          (custom !== null) === on ? "bg-card shadow-sm dark:bg-foreground/15" : "text-muted-foreground",
+                          (custom !== null) === on ? "bg-card shadow-sm dark:bg-primary/15" : "text-muted-foreground",
                         )}
                       >
                         {on ? "Custom" : "Evenly"}

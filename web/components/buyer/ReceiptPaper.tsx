@@ -1,4 +1,4 @@
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { hash, rosetteFor, rosettePath } from "@/lib/engrave";
 import { cn } from "@/lib/utils";
 
@@ -21,12 +21,12 @@ export function ReceiptPaper({
   className?: string;
 }) {
   return (
-    <div className={cn("drop-shadow-[0_18px_24px_oklch(0_0_0/0.18)]", className)}>
+    <div className={cn("drop-shadow-[0_18px_24px_oklch(0_0_0/0.18)] print:drop-shadow-none", className)}>
       <div className="receipt-edge relative bg-[#fdfdfc] px-6 pt-7 pb-10 text-neutral-900">
         <div className="flex flex-col items-center text-center">
           {coin}
           <p className="mt-3 max-w-full truncate font-medium">{name}</p>
-          <p className="tabular mt-1 text-[2.4rem] big-text:text-[12vw] leading-tight font-semibold tracking-tight">{amount}</p>
+          <p className="mt-1 text-[2.4rem] big-text:text-[12vw] leading-tight font-figure">{amount}</p>
         </div>
         <dl className="mt-5 border-y border-dashed border-neutral-300 py-3 text-sm">
           {rows.map(([label, value]) => (
@@ -44,7 +44,7 @@ export function ReceiptPaper({
   );
 }
 
-export const ReceiptCoin = ({ name }: { name: string }) => <Coin name={name} className="size-16 text-2xl" />;
+export const ReceiptCoin = ({ name }: { name: string }) => <ShopMark name={name} className="size-16 text-2xl" />;
 
 // Bars drawn from the reference, so each receipt has its own. Decoration, not a scannable code.
 function Bars({ seed }: { seed: string }) {
@@ -58,7 +58,7 @@ function Bars({ seed }: { seed: string }) {
   return (
     <svg viewBox="0 0 240 34" className="mt-5 h-9 w-full" preserveAspectRatio="none" aria-hidden>
       {bars.map(({ x, w }) => (
-        <rect key={x} x={x} width={w} height="34" fill="#171717" />
+        <rect key={x} x={x} width={w} height="34" fill="#161a17" />
       ))}
     </svg>
   );

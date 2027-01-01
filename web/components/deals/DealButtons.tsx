@@ -40,11 +40,11 @@ export function DealButtons({ name, deals, comeBack, note = usualNote }: { name:
           disabled={buying !== null}
           aria-busy={buying === deal.id}
           onClick={() => void buy(deal)}
-          className="bg-muted/60 hover:bg-muted pressable focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left outline-none focus-visible:ring-[3px]"
+          className="bg-vault hover:bg-accent pressable focus-visible:ring-ring/50 flex min-h-16 w-full items-center gap-3 rounded-[0.875rem] px-4 py-2.5 text-left outline-none focus-visible:ring-[3px]"
         >
           <Plus className="size-5 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1 text-sm">
-            <span className="block font-medium">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">
               {deal.item ? itemText(deal.item) : dealText(deal)}
               <span className="sr-only"> at {name}. </span>
             </span>

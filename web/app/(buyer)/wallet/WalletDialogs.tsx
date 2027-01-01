@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
 import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
+import { post } from "@/components/motion/post";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -147,6 +148,7 @@ export function SendMoneyDialog({
     if (!result?.wallet) return;
     onDone(result.wallet);
     toast.success(`Sent ${formatMoney(parsed)} to ${to.trim()}`);
+    post({ slip: formatMoney(parsed), to: to.trim() });
     onOpenChange(false);
     setAmount("");
   }
@@ -213,7 +215,7 @@ export function SendMoneyDialog({
                       onClick={() => onTo(person)}
                       className={cn(
                         "pressable focus-visible:ring-ring/50 flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                        recipient === person ? "bg-foreground text-background" : "bg-foreground/6 hover:bg-foreground/10",
+                        recipient === person ? "bg-primary text-primary-foreground" : "bg-primary/6 hover:bg-primary/10",
                       )}
                     >
                       <Coin name={person} className="size-7 text-xs" />

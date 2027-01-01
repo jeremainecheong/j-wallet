@@ -42,7 +42,7 @@ export type Layout = keyof typeof SIZE;
 
 export const PLACES: readonly Place[] = [
   {
-    id: "you", name: "You", made: "As Ines, a customer", zone: "outside", wide: [60, 404], tall: [60, 50],
+    id: "you", name: "You", made: "As Ines", zone: "outside", wide: [60, 404], tall: [60, 50],
     does: "Presses Pay, once or five times.",
     why: "Every press of one checkout carries the same key, so the second press gets the first one’s answer and nobody pays twice.",
   },

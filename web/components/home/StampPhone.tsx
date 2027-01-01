@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Coin } from "@/components/brand/Coin";
-import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
-import { Award } from "@/components/icons";
+import { useRef, useState } from "react";
+import { ShopMark } from "@/components/brand/ShopMark";
+import { RollingMoney } from "@/components/motion/RollingMoney";
 import { StampCard } from "@/components/rewards/StampCard";
-import { Wordmark } from "@/components/shell/Logo";
 import type { RewardProgram } from "@/graphql/rewards";
 import { formatMoney, type Money } from "@/lib/money";
-import { afterReward, atMost, earning, isZero, offerText, ordinal, stampsNeeded } from "@/lib/rewards";
+import { burst } from "@/lib/motion/burst";
+import { calm } from "@/lib/motion/calm";
+import { HIT, press, STAMP_TOOL } from "@/lib/motion/press";
+import { afterReward, atMost, earning, isZero, offerText, stampsNeeded } from "@/lib/rewards";
+import { shopLook } from "@/lib/shopLook";
 import { cn } from "@/lib/utils";
 
 const usd = (minor: number): Money => ({ amountMinor: String(minor), currency: "USD" });
@@ -52,121 +54,119 @@ const SHOPS: Shop[] = [
   },
 ];
 
+// What the phone stands on, and the words beside it: a colour for each shop.
+const GROUND: Record<string, React.CSSProperties> = {
+  "Fern & Field": { background: "#97a58e", color: "#161a17" },
+  "Ash & Comb Barbers": { background: "#1f2e4a", color: "#ffffff" },
+  "Northside Books": { background: "#f7e8ae", color: "#161a17" },
+};
+
 type Paid = { shop: Shop; amount: Money; free: boolean };
 
 const add = (a: Money, b: Money): Money => ({ ...a, amountMinor: String(Number(a.amountMinor) + Number(b.amountMinor)) });
 
 // The whole idea in one gesture: pay, and the shop's stamp lands; fill the card, and the next one is free. The sums are the
-// real ones from lib/rewards. Sample money that lives only on this page.
-export function StampPhone() {
+// real ones from lib/rewards. Sample money that lives only on this page. The stamp beside the phone is the real thing (a
+// picture from design/paying/objects.py): press Pay, or the card itself, and it comes over and leaves the shop's mark.
+export function StampPhone({ children }: { children: React.ReactNode }) {
   const [at, setAt] = useState(0);
   const [cards, setCards] = useState(() => SHOPS.map((shop) => shop.start));
   const [last, setLast] = useState<Paid | null>(null);
   const shop = SHOPS[at];
   const card = cards[at];
+  const look = shopLook(shop.name);
   const used = atMost(card.credit, shop.price);
   const due = afterReward(shop.price, used);
   const free = isZero(due);
   const shown = last?.shop === shop ? last : null;
+  const face = useRef<HTMLDivElement>(null);
+  const tool = useRef<HTMLImageElement>(null);
 
   const pay = () => {
+    if (shop.program.every && !free) press(tool.current, face.current, face.current?.querySelector('[role="img"]')?.children[card.stamps]);
     const earned = earning(shop.program, card.stamps, due);
     const credit = afterReward(card.credit, used);
     const next = { visits: card.visits + 1, stamps: earned?.stamps ?? card.stamps, credit: earned ? add(credit, earned.credit) : credit };
     setCards((all) => all.map((each, i) => (i === at ? next : each)));
     setLast({ shop, amount: due, free });
+    if (isZero(card.credit) && shop.program.every && !isZero(next.credit)) setTimeout(() => burst(face.current, [look.ink, "#455d49", "#c6d8e6", "#ffffff"]), calm() ? 0 : HIT + 120);
   };
 
   return (
-    <div className="relative mx-auto w-fit lg:mx-0">
-      <section
-        aria-label="Try paying with sample money"
-        className="w-[20rem] rounded-[2.9rem] bg-white p-3 pb-6 text-left text-neutral-950 shadow-[0_40px_80px_-30px_oklch(0_0_0/0.6)] ring-1 ring-black/5 max-[22rem]:w-[17.5rem] sm:w-[22rem]"
-      >
-        <div aria-hidden className="flex items-center justify-between px-5 pt-2 text-xs font-semibold">
+    <section aria-label="Try paying with sample money" className="overflow-clip pt-20 transition-colors duration-500 md:pt-28" style={GROUND[shop.name]}>
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1fr_24rem] lg:gap-20">
+        <div className="lg:pb-28">{children}</div>
+        {/* It stands on the lower edge of the block, which cuts it off. */}
+        <div className="relative mx-auto -mb-10 w-full max-w-[24rem] rounded-[3.4rem] bg-[#0f1210] p-2.5 text-left shadow-[inset_0_0_0_1.5px_#ffffff38,0_40px_60px_-28px_#161a1799]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small, and moved by script */}
+          <img ref={tool} {...STAMP_TOOL} alt="" loading="lazy" draggable={false} className="stamp-tool" />
+      <div className="rounded-[2.8rem] bg-[#f5f6f4] p-2.5 pb-16 text-[#161a17]">
+        <div aria-hidden className="flex items-center justify-between px-6 pt-1.5 text-sm font-semibold">
           <span>9:41</span>
-          <span className="h-5 w-20 rounded-full bg-neutral-950" />
-          <span className="h-2.5 w-5 rounded-sm bg-neutral-950" />
+          <span className="h-6 w-22 rounded-full bg-[#0f1210]" />
+          <span className="h-3 w-6 rounded-[4px] bg-current" />
         </div>
-        <div className="flex items-center justify-between px-3 pt-4">
-          <Wordmark className="text-xl" />
-          <p className="text-xs text-neutral-600">Your shops</p>
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-1 px-1">
+        <div className="mt-5 grid grid-cols-3 gap-1">
           {SHOPS.map((each, i) => (
             <button
               key={each.name}
               type="button"
               aria-pressed={i === at}
               onClick={() => setAt(i)}
-              className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-neutral-400 aria-pressed:bg-neutral-100"
+              className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-[#62735d] aria-pressed:bg-white aria-pressed:shadow-[0_6px_16px_-10px_#161a17]"
             >
-              <Coin name={each.name} className="size-11 text-lg" />
+              <ShopMark name={each.name} className="size-12 text-lg" />
               {each.short}
             </button>
           ))}
         </div>
 
-        <div key={shop.name} className="view-in px-3 pt-5">
-          <p className="text-lg leading-tight font-semibold tracking-tight">{shop.name}</p>
-          <p className="mt-0.5 text-sm text-neutral-600">{offerText(shop.program)}</p>
-          <div className="mt-4 flex h-26 items-center justify-center">
+        {/* The shop's own card, as it looks in the wallet. */}
+        <div
+          key={shop.name}
+          ref={face}
+          // A shortcut for a mouse or a thumb; the button under it does the same.
+          onClick={pay}
+          className={cn("view-in relative mt-3 rounded-[1.6rem] p-5 shadow-[inset_0_1px_#ffffff73]", shop.program.every && !free ? "cursor-stamp" : "cursor-card")}
+          style={{ background: look.card, color: look.ink, "--ground": look.card, "--stamp-delay": `${HIT}ms` } as React.CSSProperties}
+        >
+          <p className="text-xl leading-tight font-semibold tracking-tight">{shop.name}</p>
+          <p className="mt-1 text-[0.95rem]">{offerText(shop.program)}</p>
+          <div className="mt-5 flex h-34 items-center">
             {shop.program.every ? (
-              <StampCard name={shop.name} every={shop.program.every} stamps={card.stamps} next full={!isZero(card.credit)} className="w-full" />
+              <StampCard name={shop.name} every={shop.program.every} stamps={card.stamps} next fresh={shown !== null && !shown.free} full={!isZero(card.credit)} size="large" className="w-full" />
             ) : (
-              <p className="text-center">
-                <span className="tabular block text-[2.6rem] leading-none font-semibold tracking-tight">{formatMoney(card.credit)}</span>
-                <span className="mt-2 block text-sm text-neutral-600">to spend here</span>
+              <p>
+                <RollingMoney amount={card.credit} className="text-[4rem] leading-none font-figure big-text:text-[15vw]" />
+                <span className="mt-2 block text-[0.95rem]">to spend here</span>
               </p>
             )}
           </div>
-          <p role="status" className="mt-3 flex min-h-10 items-center gap-2 text-sm font-medium text-pretty">
-            <Award className="size-5 shrink-0" aria-hidden />
+          <p role="status" className="mt-3 flex min-h-12 items-center text-[1.05rem] font-semibold tracking-tight text-pretty">
             {line(shop, card, shown)}
           </p>
         </div>
 
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-neutral-200 px-3 pt-4 text-sm">
+        <div className="mt-4 flex items-baseline justify-between gap-3 px-3">
           <span>{shop.item}</span>
-          <span className="tabular font-semibold">
-            {!isZero(used) && <s className="mr-2 font-normal text-neutral-600">{formatMoney(shop.price)}</s>}
+          <span className="tabular text-lg font-semibold">
+            {!isZero(used) && <s className="mr-2 font-normal text-[#59605a]">{formatMoney(shop.price)}</s>}
             {formatMoney(due)}
           </span>
         </div>
         <button
           type="button"
           onClick={pay}
-          className="pressable mt-4 h-13 w-full rounded-full bg-neutral-950 text-base font-semibold text-white outline-none hover:bg-neutral-800 focus-visible:ring-[3px] focus-visible:ring-neutral-400"
+          className="cursor-card pressable mt-3 h-14 w-full rounded-full bg-[#455d49] text-lg font-semibold text-white outline-none hover:bg-[#3a4f3e] focus-visible:ring-[3px] focus-visible:ring-[#62735d] focus-visible:ring-offset-2"
         >
           {free ? "Get it free" : `Pay ${formatMoney(due)}`}
         </button>
-      </section>
-
-      <div
-        key={`${shop.name}${card.visits}`}
-        className={cn(
-          "relative mx-auto -mt-4 w-66 text-left lg:absolute lg:top-24 lg:left-[calc(100%-0.25rem)] lg:mt-0",
-          shown && "view-in",
-        )}
-      >
-        <ReceiptPaper
-          className="rotate-2"
-          name={`${ordinal(card.visits)} visit`}
-          coin={<ReceiptCoin name={shop.name} />}
-          amount={formatMoney(shown?.amount ?? shop.price)}
-          rows={[
-            ["Paid with", shown?.free ? "Your reward" : "Card"],
-            shop.program.every ? ["Stamps", `${stampsNow(shop.program, card)} of ${stampsNeeded(shop.program)}`] : ["To spend here", formatMoney(card.credit)],
-          ]}
-          reference={`JW ${1004 + card.visits} ${shop.price.amountMinor}`}
-          stamp={shown?.free ? "On us" : undefined}
-        />
       </div>
-    </div>
+        </div>
+      </div>
+    </section>
   );
 }
-
-const stampsNow = (program: RewardProgram, card: Card) => (isZero(card.credit) ? card.stamps : stampsNeeded(program));
 
 function line({ program }: Shop, card: Card, last: Paid | null): string {
   if (!program.every) return last ? "Money back on every visit. It comes off next time." : "Tap pay. Some of it comes back.";

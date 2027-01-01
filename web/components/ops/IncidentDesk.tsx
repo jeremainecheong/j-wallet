@@ -29,7 +29,7 @@ export function AnnounceButton() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="gold">Announce something</Button>
+        <Button size="lg">Announce something</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

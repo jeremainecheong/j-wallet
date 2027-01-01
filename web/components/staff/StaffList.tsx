@@ -26,9 +26,9 @@ export async function StaffList() {
   const [staff, locations, rules, team] = await Promise.all([read<StaffMember>("staff"), read<Location>("locations"), ask<StaffRules>("staff_settings"), currentTeam()]);
   if (staff.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4 size-32" />
-        <h2 className="font-display text-2xl">More than one person at the till?</h2>
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="key" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">More than one person at the till?</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Add them here and the till asks who is selling. They need no email address, only a name and a PIN.
         </p>
@@ -36,13 +36,13 @@ export async function StaffList() {
     );
   }
   return (
-    <div className="space-y-6">
-      <ul className="surface rise-in divide-y overflow-hidden">
+    <div className="space-y-12">
+      <ul className="rise-in divide-y border-y">
         {staff.map((person) => (
-          <li key={person.id} className="big-text:flex-wrap flex items-center gap-4 px-5 py-4 md:px-6">
+          <li key={person.id} className="big-text:flex-wrap flex items-center gap-4 py-4">
             <Coin name={person.name} />
             <div className="big-text:basis-3/5 min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-2 font-medium break-words">
+              <p className="flex flex-wrap items-center gap-2 font-semibold break-words">
                 {person.name}
                 {person.locked && <Badge variant="outline">Needs a new PIN</Badge>}
               </p>

@@ -34,8 +34,8 @@ export default function SubscriptionsPage() {
       <Suspense
         fallback={
           <div className="space-y-8" aria-busy="true" aria-label="Loading subscriptions">
-            <Skeleton className="h-96 rounded-[2rem]" />
-            <Skeleton className="h-60 rounded-3xl" />
+            <Skeleton className="h-96 rounded-[1.75rem]" />
+            <Skeleton className="h-60 rounded-[1.75rem]" />
           </div>
         }
       >
@@ -57,9 +57,9 @@ async function Content() {
   ]);
   if (plans.data.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="coin" className="mb-4 size-32" />
-        <h2 className="font-display text-2xl">Money that comes back every month</h2>
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="calendar" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">Money that comes back every month</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Name a plan, set a price and how often it is paid, and put its code on the counter. We take the payments, try again when one fails, and write the emails.
         </p>
@@ -91,8 +91,8 @@ function Part({ title, note, children }: { title: string; note?: string; childre
   return (
     <section aria-label={title} className="rise-in space-y-3" style={{ "--i": 1 } as React.CSSProperties}>
       <div>
-        <h2 className="font-display text-xl">{title}</h2>
-        {note && <p className="text-muted-foreground mt-0.5 text-sm">{note}</p>}
+        <h2 className="font-display text-2xl">{title}</h2>
+        {note && <p className="text-muted-foreground mt-1">{note}</p>}
       </div>
       {children}
     </section>
@@ -101,11 +101,11 @@ function Part({ title, note, children }: { title: string; note?: string; childre
 
 function Plans({ plans }: { plans: Plan[] }) {
   return (
-    <ul className="surface divide-y overflow-hidden">
+    <ul className="divide-y border-y">
       {plans.map((plan) => {
         const { status, label } = PLAN_STATE[plan.status];
         return (
-          <li key={plan.id} className="group hover:bg-muted/40 relative flex items-center gap-4 px-5 py-4 md:px-6">
+          <li key={plan.id} className="group hover:bg-accent/40 relative flex items-center gap-4 py-4">
             <div className="min-w-0 flex-1">
               <Link
                 href={`/dashboard/subscriptions/plans/${plan.id}`}

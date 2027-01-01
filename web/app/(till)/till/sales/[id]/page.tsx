@@ -34,7 +34,7 @@ export default function SalePage({ params }: { params: Params }) {
         </Link>
       }
     >
-      <Suspense fallback={<Skeleton className="mx-auto h-[36rem] w-full max-w-sm rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="mx-auto h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>
         <WithTill>{(team) => Details(team, params)}</WithTill>
       </Suspense>
     </TillPage>
@@ -54,7 +54,7 @@ async function Details(team: Team, params: Params) {
   const left = sale.total - sale.refunded;
   const name = team.organisation.name;
   return (
-    <div className="grid items-start gap-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <div className="grid items-start gap-x-14 gap-y-10 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <ReceiptPaper
         name={name}
         coin={<ReceiptCoin name={name} />}
@@ -77,25 +77,25 @@ async function Details(team: Team, params: Params) {
         ]}
         reference={sale.confirmation}
       />
-      <div className="space-y-6">
-        <section className="surface space-y-4 p-6">
-          <h2 className="font-display text-xl">Receipt</h2>
+      <div className="space-y-10">
+        <section className="space-y-4">
+          <h2 className="font-display text-2xl">Receipt</h2>
           <div className="flex flex-wrap items-center gap-5">
             <QrImage qr={qrFor(`${await siteOrigin()}${new URL(sale.url).pathname}`)} label="Code for the customer's receipt" className="w-36 rounded-xl" />
-            <p className="text-muted-foreground max-w-56 flex-1 text-sm text-pretty">The customer scans this to see the receipt again. It is the same address they paid at.</p>
+            <p className="text-muted-foreground max-w-64 flex-1 text-pretty">The customer scans this to see the receipt again. It is the same address they paid at.</p>
           </div>
         </section>
-        <section className="surface space-y-4 p-6">
-          <h2 className="font-display text-xl">Refund</h2>
+        <section className="space-y-4 border-t pt-8">
+          <h2 className="font-display text-2xl">Refund</h2>
           {left <= 0 ? (
-            <p className="text-muted-foreground text-sm">All of it has gone back to the customer.</p>
+            <p className="text-muted-foreground">All of it has gone back to the customer.</p>
           ) : (can(team, "payments.manage") || can(team, "location.run")) && sale.order ? (
             <>
-              <p className="text-muted-foreground text-sm text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.{sale.reward?.used ? " The part their reward covered goes back to their reward, last." : ""}{sale.prepaid ? " What they had paid ahead goes back to spend here." : ""}</p>
+              <p className="text-muted-foreground text-pretty">The money goes back to where it came from: the customer&apos;s balance or their card.{sale.reward?.used ? " The part their reward covered goes back to their reward, last." : ""}{sale.prepaid ? " What they had paid ahead goes back to spend here." : ""}</p>
               <RefundDialog orderId={sale.order} saleId={sale.id} currency={sale.currency} remaining={money(left)} />
             </>
           ) : (
-            <p className="text-muted-foreground text-sm text-pretty">
+            <p className="text-muted-foreground text-pretty">
               Ask a manager. They can sign in on any phone, open the till and refund this sale.
             </p>
           )}

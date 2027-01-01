@@ -4,6 +4,7 @@ import { ChevronRight, Loader2 } from "@/components/icons";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Coin } from "@/components/brand/Coin";
+import { post } from "@/components/motion/post";
 import { Button } from "@/components/ui/button";
 import { PAY_REQUEST_MUTATION, type MoneyRequest, type PayRequestData } from "@/graphql/requests";
 import type { Wallet } from "@/graphql/wallet";
@@ -23,6 +24,7 @@ export function usePayRequest(onPaid: (wallet: Wallet, request: MoneyRequest) =>
     });
     if (!result?.wallet) return;
     toast.success(`Paid ${personLabel(request.requesterEmail, [])} ${formatMoney(request.amount)}`);
+    post({ slip: formatMoney(request.amount), to: request.requesterEmail });
     onPaid(result.wallet, result.request ?? { ...request, status: "PAID" });
   }
   return { ...move, pay };
@@ -41,7 +43,7 @@ export function IncomingRequests({
   onShort: (request: MoneyRequest) => void;
 }) {
   return (
-    <ul className="surface divide-y px-4" data-testid="incoming-requests">
+    <ul className="surface divide-y" data-testid="incoming-requests">
       {requests.map((request) => (
         <IncomingRow key={request.id} request={request} wallet={wallet} onPaid={onPaid} onShort={onShort} />
       ))}
@@ -68,11 +70,11 @@ function IncomingRow({
       <div className="flex items-center justify-end gap-3 big-text:flex-wrap">
         <Link
           href={`/requests/${request.id}`}
-          className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -my-1.5 -ml-2.5 flex min-w-0 flex-1 items-center gap-3 rounded-2xl big-text:basis-full px-2.5 py-2 outline-none focus-visible:ring-[3px]"
+          className="pressable hover:bg-primary/4 focus-visible:ring-ring/50 -my-1.5 -ml-2.5 flex min-w-0 flex-1 items-center gap-3 rounded-2xl big-text:basis-full px-2.5 py-2 outline-none focus-visible:ring-[3px]"
         >
-          <Coin name={request.requesterEmail} />
+          <Coin name={request.requesterEmail} className="size-11 text-lg" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{askTitle(request)}</span>
+            <span className="block truncate text-[0.95rem] font-medium">{askTitle(request)}</span>
             <span className="text-muted-foreground block truncate text-sm" title={request.requesterEmail}>
               {from}
             </span>
@@ -80,8 +82,8 @@ function IncomingRow({
         </Link>
         {request.known ? (
           <Button
-            size="sm"
-            className="tabular h-10 px-4"
+            size="lg"
+            className="tabular"
             disabled={busy}
             onClick={() => (covers(wallet.available, request.amount) ? void pay(request) : onShort(request))}
           >
@@ -89,7 +91,7 @@ function IncomingRow({
             Pay {amount}
           </Button>
         ) : (
-          <Button asChild variant="outline" size="sm" className="tabular h-10 px-4">
+          <Button asChild variant="outline" size="lg" className="tabular">
             <Link href={`/requests/${request.id}`}>
               {amount} <ChevronRight />
               <span className="sr-only">Review</span>

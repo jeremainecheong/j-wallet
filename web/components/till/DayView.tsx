@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from "@/components/icons";
+import { Headline, Stage } from "@/components/merchant/Stage";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -56,16 +57,16 @@ export function DayView({ shop, registers, all }: { shop: string; registers: Reg
     };
   }, [shop, ago, place, asked]);
 
-  if (!ready) return <Skeleton className="h-[34rem] rounded-[2rem]" />;
+  if (!ready) return <Skeleton className="h-[34rem] rounded-[1.75rem]" />;
   const date = new Date(dayRange(new Date(), ago).from * 1000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const day = found?.asked === which ? found.day : null;
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between gap-3">
         <Button variant="outline" size="icon" className="size-11" aria-label="The day before" onClick={() => setAgo(ago + 1)}>
           <ChevronLeft />
         </Button>
-        <h2 className="text-center text-lg font-medium" aria-live="polite">
+        <h2 className="text-center text-lg font-semibold" aria-live="polite">
           {ago === 0 ? "Today" : ago === 1 ? "Yesterday" : date}
           {ago < 2 && <span className="text-muted-foreground block text-sm font-normal">{date}</span>}
         </h2>
@@ -86,7 +87,7 @@ export function DayView({ shop, registers, all }: { shop: string; registers: Reg
           </AlertDescription>
         </Alert>
       )}
-      {day ? <Figures day={day} /> : !problem && <Skeleton className="h-[34rem] rounded-[2rem]" />}
+      {day ? <Figures day={day} /> : !problem && <Skeleton className="h-[34rem] rounded-[1.75rem]" />}
     </div>
   );
 }
@@ -121,19 +122,19 @@ function Figures({ day }: { day: Day }) {
   const money = (minor: number) => restMoney(minor, day.currency);
   return (
     <>
-      <section aria-label="Taken" className="bg-vault ring-foil relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-        <h3 className="text-vault-muted text-sm">Taken</h3>
-        <p className="tabular big-text:text-[12vw] mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{money(day.taken)}</p>
-        <p className="text-vault-muted mt-3 text-sm">
-          {day.sales === 0 ? "No sales" : `${day.sales} ${day.sales === 1 ? "sale" : "sales"}, ${money(Math.round(day.taken / day.sales))} on average`}
-        </p>
+      <Stage aria-label="Taken" className="p-6 md:p-10">
+        <Headline
+          label="Taken"
+          value={money(day.taken)}
+          note={day.sales === 0 ? "No sales" : `${day.sales} ${day.sales === 1 ? "sale" : "sales"}, ${money(Math.round(day.taken / day.sales))} on average`}
+        />
         <Hours hours={day.hours} money={money} />
-      </section>
+      </Stage>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="surface p-6">
-          <h3 className="font-display text-xl">What you keep</h3>
-          <dl className="mt-3 divide-y text-sm">
+      <div className="grid gap-x-14 gap-y-10 pt-2 md:grid-cols-2">
+        <section>
+          <h3 className="font-display text-2xl">What you keep</h3>
+          <dl className="mt-4 divide-y border-y">
             <Row label="Taken" value={money(day.taken)} />
             {day.tips > 0 && <Row label="Of which tips" value={money(day.tips)} quiet />}
             <Row label="Refunds" value={day.refunded ? `−${money(day.refunded)}` : money(0)} />
@@ -149,14 +150,14 @@ function Figures({ day }: { day: Day }) {
             </p>
           )}
         </section>
-        <section className="surface p-6">
-          <h3 className="font-display text-xl">Best sellers</h3>
+        <section>
+          <h3 className="font-display text-2xl">Best sellers</h3>
           {day.items.length === 0 ? (
-            <p className="text-muted-foreground mt-3 text-sm">Nothing sold yet.</p>
+            <p className="text-muted-foreground mt-4 border-t pt-4">Nothing sold yet.</p>
           ) : (
-            <ol className="mt-3 divide-y text-sm">
+            <ol className="mt-4 divide-y border-y">
               {day.items.slice(0, 6).map((item) => (
-                <li key={item.name} className="flex items-baseline justify-between gap-4 py-2.5">
+                <li key={item.name} className="flex items-baseline justify-between gap-4 py-3">
                   <span className="min-w-0 break-words">
                     <span className="tabular text-muted-foreground mr-2">{item.quantity} ×</span>
                     {item.name}
@@ -170,14 +171,14 @@ function Figures({ day }: { day: Day }) {
       </div>
 
       {day.people.length > 0 && (
-        <section className="surface p-6">
-          <h3 className="font-display text-xl">Who sold</h3>
-          <ul className="mt-3 divide-y text-sm">
+        <section className="pt-2">
+          <h3 className="font-display text-2xl">Who sold</h3>
+          <ul className="mt-4 divide-y border-y">
             {day.people.map((person, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+              <li key={i} className="flex items-baseline justify-between gap-4 py-3.5">
                 <span className="min-w-0">
                   <span className="font-medium">{person.name ?? "Someone who left the team"}</span>
-                  <span className="text-muted-foreground block">
+                  <span className="text-muted-foreground block text-sm">
                     {person.sales} {person.sales === 1 ? "sale" : "sales"}
                     {person.tips > 0 && `, ${money(person.tips)} in tips`}
                   </span>
@@ -194,7 +195,7 @@ function Figures({ day }: { day: Day }) {
 
 function Row({ label, value, quiet, strong }: { label: string; value: string; quiet?: boolean; strong?: boolean }) {
   return (
-    <div className="flex justify-between gap-4 py-2.5">
+    <div className="flex justify-between gap-4 py-3">
       <dt className={quiet ? "text-muted-foreground pl-4" : strong ? "font-semibold" : undefined}>{label}</dt>
       <dd className={`tabular ${quiet ? "text-muted-foreground" : strong ? "font-semibold" : "font-medium"}`}>{value}</dd>
     </div>
@@ -206,14 +207,14 @@ function Hours({ hours, money }: { hours: number[]; money: (minor: number) => st
   const most = Math.max(...drawn, 1);
   const best = drawn.indexOf(Math.max(...drawn));
   return (
-    <div className="mt-8">
-      <ul className="flex h-32 items-end gap-1.5" aria-label="Taken by the hour">
+    <div className="mt-10">
+      <ul className="flex h-36 items-end gap-1.5" aria-label="Taken by the hour">
         {drawn.map((amount, i) => (
           <li key={i} className="flex h-full flex-1 items-end" title={`${hourName(first + i)}: ${money(amount)}`}>
             <span className="sr-only">{`${hourName(first + i)}: ${money(amount)}`}</span>
             <span
               aria-hidden
-              className={`w-full rounded-t-md transition-[height] duration-500 motion-reduce:transition-none ${i === best && amount > 0 ? "bg-gold" : "bg-white/25"}`}
+              className={`w-full rounded-t-lg transition-[height] duration-500 motion-reduce:transition-none ${i === best && amount > 0 ? "bg-[#f7e8ae]" : "bg-[#c3cfe0]/35"}`}
               style={{ height: `max(2px, ${(amount / most) * 100}%)` }}
             />
           </li>

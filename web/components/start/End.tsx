@@ -11,20 +11,20 @@ const SEEN = [
 // What the four things have shown, and where to go from here.
 export function End() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pt-6 pb-20 md:pt-14 md:pb-28">
-      <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance md:text-[4.25rem]">
-        That is what <em className="text-foil">keeps the money right.</em>
+    <main className="mx-auto w-full max-w-7xl px-5 pt-6 pb-20 md:pt-14 md:pb-28">
+      <h1 className="font-display rise-in max-w-5xl text-[2.9rem] leading-[0.9] text-balance md:text-[5.25rem]">
+        That is what keeps the money right.
       </h1>
       <ul className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 md:mt-14 lg:grid-cols-4">
         {SEEN.map(({ title, text }, i) => (
-          <li key={title} className="rise-in border-t border-white/12 pt-5" style={{ "--i": i + 1 } as React.CSSProperties}>
-            <CheckCircle2 className="size-6" />
+          <li key={title} className="rise-in border-t pt-5" style={{ "--i": i + 1 } as React.CSSProperties}>
+            <CheckCircle2 className="text-primary size-6" />
             <p className="mt-3 text-lg leading-snug font-medium text-balance">{title}</p>
-            <p className="text-vault-muted mt-1.5 text-[0.95rem] text-pretty">{text}</p>
+            <p className="text-muted-foreground mt-1.5 text-[0.95rem] text-pretty">{text}</p>
           </li>
         ))}
       </ul>
-      <div className="mt-16 md:mt-24">
+      <div className="mt-16 md:mt-28">
         <More title="Now look around" />
       </div>
     </main>

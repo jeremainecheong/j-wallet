@@ -23,9 +23,9 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
   const total = (list: Order[]) => list.reduce((sum, order) => sum + Number(order.amount), 0);
 
   return (
-    <section aria-label="Money collected" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]">
-      <div className="p-6 md:p-8">
-        <TrendChart key={`${range}${currency}`} points={points} label={`Collected each day, last ${range} days`} className="mt-6 h-36 cursor-crosshair md:h-44">
+    <section aria-label="Money collected" className="bg-vault rise-in relative isolate overflow-hidden rounded-[1.75rem] lg:grid lg:grid-cols-[minmax(0,1fr)_15rem]">
+      <div className="min-w-0 p-6 md:px-8 md:py-7">
+        <TrendChart key={`${range}${currency}`} points={points} label={`Collected each day, last ${range} days`} className="text-chart-1 mt-6 h-28 cursor-crosshair md:h-36">
           {(day) => (
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
               <div>
@@ -33,7 +33,7 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
                 <RollingMoney
                   testId="collected"
                   amount={{ amountMinor: String(day?.value ?? collected.minor), currency: currency.toUpperCase() }}
-                  className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]"
+                  className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-figure md:text-[3.4rem]"
                 />
                 <p className="text-vault-muted mt-3 text-sm">
                   {day ? ordersText(Number(day.note)) : <Change now={collected.minor} before={collected.previousMinor} currency={currency} range={range} orders={collected.orders} refunded={collected.refunded} />}
@@ -54,7 +54,7 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
           <span>Today</span>
         </div>
       </div>
-      <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-3 sm:divide-x [&>*]:border-white/12">
+      <dl className="grid border-white/12 max-lg:border-t max-sm:divide-y sm:max-lg:grid-cols-3 sm:max-lg:divide-x lg:content-center lg:divide-y lg:border-l [&>*]:border-white/12">
         <Figure label="Awaiting payment" value={restMoney(total(waiting), currency)} note={ordersText(waiting.length)} />
         <Figure label="Average paid order" value={paid.length ? restMoney(Math.round(total(paid) / paid.length), currency) : "None yet"} note={`${ordersText(paid.length)} paid`} />
         <Figure label="Paid rate" value={mine.length ? `${Math.round((paid.length / mine.length) * 100)}%` : "None yet"} note={more ? `Of your latest ${mine.length} orders` : "Of all orders"} />
@@ -80,10 +80,10 @@ function Change({ now, before, currency, range, orders, refunded }: { now: numbe
 
 function Figure({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="px-6 py-5 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 md:px-8">
+    <div className="px-6 py-4 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4">
       <dt className="text-vault-muted text-sm">{label}</dt>
       <dd className="max-sm:text-right">
-        <span className="tabular block text-xl font-semibold tracking-tight sm:mt-1 sm:text-2xl">{value}</span>
+        <span className="font-figure block text-xl sm:mt-1 sm:text-2xl">{value}</span>
         <span className="text-vault-muted text-xs">{note}</span>
       </dd>
     </div>
@@ -92,14 +92,14 @@ function Figure({ label, value, note }: { label: string; value: string; note: st
 
 function Pills<T extends string | number>({ label, options, value, onChange }: { label: string; options: [T, string][]; value: T; onChange: (value: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-full bg-white/8 p-1 big-text:flex-wrap big-text:rounded-2xl">
+    <div role="group" aria-label={label} className="flex rounded-full bg-white/7 p-1 big-text:flex-wrap big-text:rounded-2xl">
       {options.map(([id, text]) => (
         <button
           key={id}
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className="pressable text-vault-muted hover:text-vault-foreground h-8 rounded-full px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-white/50 aria-pressed:bg-white aria-pressed:text-neutral-950"
+          className="pressable text-vault-muted hover:text-vault-foreground h-8 rounded-full px-3 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-vault-foreground aria-pressed:text-(--vault)"
         >
           {text}
         </button>

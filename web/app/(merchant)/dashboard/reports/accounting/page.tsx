@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Download } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Tally } from "@/components/merchant/Stage";
 import { BooksForm, Programs } from "@/components/reports/BooksForm";
 import { MonthPicker } from "@/components/reports/MonthPicker";
 import { ReportNav } from "@/components/reports/ReportNav";
@@ -26,7 +27,7 @@ const PATH = "/dashboard/reports/accounting";
 
 export default function AccountingPage({ searchParams }: { searchParams: Promise<Asked> }) {
   return (
-    <Suspense fallback={<Skeleton className="h-160 rounded-[2rem]" />}>
+    <Suspense fallback={<Skeleton className="h-160 rounded-[1.75rem]" />}>
       <WithMerchant>{async () => Accounting(await searchParams)}</WithMerchant>
     </Suspense>
   );
@@ -50,43 +51,47 @@ async function Accounting(asked: Asked) {
         <Programs program={books.program} hrefs={Object.fromEntries((Object.keys(PROGRAMS) as Program[]).map((id) => [id, href({ program: id })])) as Record<Program, string>} />
         <MonthPicker month={month} today={today} path={PATH} query={query} />
       </div>
-      <section aria-label="File" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-        <h2 className="text-vault-muted text-sm">
-          {name} for {program}
-        </h2>
-        <p className="mt-2 text-3xl font-semibold tracking-tight text-balance">{headline(journal.data.length, by, name, needed.length === 0)}</p>
-        <p className="text-vault-muted mt-3 max-w-2xl text-sm text-pretty">
-          {month.over ? "Every entry balances and adds up to your statement." : `${name} is not over yet. Wait for the last day before you bring it in, or it will be there twice.`}
-        </p>
-        {needed.length > 0 ? (
-          <p className="mt-6 text-sm">
-            First choose an account for {listed(needed.map((label) => label[0].toLowerCase() + label.slice(1)))}{" "}
-            <a href="#accounts" className="underline underline-offset-4">
-              below
-            </a>
-            .
+      <Tally aria-label="File">
+        <div>
+          <h2 className="text-muted-foreground text-sm">
+            {name} for {program}
+          </h2>
+          <p className="font-display mt-2 text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">{headline(journal.data.length, by, name, needed.length === 0)}</p>
+          <p className="text-muted-foreground mt-3 max-w-xl text-pretty">
+            {month.over ? "Every entry balances and adds up to your statement." : `${name} is not over yet. Wait for the last day before you bring it in, or it will be there twice.`}
           </p>
-        ) : (
-          parts.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-3">
-              {parts.map((entries, i) => (
-                <Button key={file(i)} asChild className="bg-white text-black hover:bg-white/90">
-                  <a href={file(i)} download>
-                    <Download aria-hidden />
-                    {parts.length === 1 ? "Download the file" : rangeText(entries[0].day, entries[entries.length - 1].day, today)}
-                  </a>
-                </Button>
-              ))}
-            </div>
-          )
-        )}
-        <p className="text-vault-muted mt-5 text-sm">
-          One entry for {by === "day" ? "each day" : "the whole month"}.{" "}
-          <Link href={href({ by: by === "day" ? "month" : "day" })} scroll={false} className="text-vault-foreground underline underline-offset-4">
-            {by === "day" ? "Make it one for the month" : "Make it one a day"}
-          </Link>
-        </p>
-      </section>
+        </div>
+        <div className="md:justify-self-end">
+          {needed.length > 0 ? (
+            <p className="text-pretty">
+              First choose an account for {listed(needed.map((label) => label[0].toLowerCase() + label.slice(1)))}{" "}
+              <a href="#accounts" className="underline underline-offset-4">
+                below
+              </a>
+              .
+            </p>
+          ) : (
+            parts.length > 0 && (
+              <div className="flex flex-wrap gap-3 md:justify-end">
+                {parts.map((entries, i) => (
+                  <Button key={file(i)} asChild size="lg">
+                    <a href={file(i)} download>
+                      <Download aria-hidden />
+                      {parts.length === 1 ? "Download the file" : rangeText(entries[0].day, entries[entries.length - 1].day, today)}
+                    </a>
+                  </Button>
+                ))}
+              </div>
+            )
+          )}
+          <p className="text-muted-foreground mt-4 text-sm md:text-right">
+            One entry for {by === "day" ? "each day" : "the whole month"}.{" "}
+            <Link href={href({ by: by === "day" ? "month" : "day" })} scroll={false} className="text-foreground underline underline-offset-4">
+              {by === "day" ? "Make it one for the month" : "Make it one a day"}
+            </Link>
+          </p>
+        </div>
+      </Tally>
       {journal.data.length > 0 && <Totals journal={journal} name={name} accounts={books.accounts} program={books.program} />}
       <Steps program={books.program} />
       <BooksForm key={`${books.program}${JSON.stringify(books.accounts)}`} books={books} mayEdit={can(team, "account.manage")} needed={needed} />
@@ -115,7 +120,7 @@ function Totals({ journal, name, accounts, program }: { journal: Journal; name: 
   const money = (amount: number) => (amount > 0 ? restMoney(amount, journal.currency) : "");
   const all = rows.reduce((sum, { amount }) => sum + Math.max(0, amount), 0);
   return (
-    <Card className="min-w-0 gap-4 pb-2">
+    <Card className="min-w-0 gap-4">
       <CardHeader>
         <CardTitle>What goes in for {name}</CardTitle>
         <CardDescription>All entries added up. Both sides come to the same amount.</CardDescription>
@@ -123,29 +128,29 @@ function Totals({ journal, name, accounts, program }: { journal: Journal; name: 
       <Table data-testid="books">
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-6">What</TableHead>
+            <TableHead>What</TableHead>
             <TableHead className="max-md:hidden">{program === "xero" ? "Account code" : "Account"}</TableHead>
             <TableHead className="text-right">Debit</TableHead>
-            <TableHead className="pr-6 text-right">Credit</TableHead>
+            <TableHead className="text-right">Credit</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rows.map(({ label, account, amount }) => (
             <TableRow key={label}>
-              <TableCell className="py-3.5 pl-6 font-medium whitespace-normal">
+              <TableCell className="py-3.5 font-medium whitespace-normal">
                 {label}
                 <span className="text-muted-foreground block text-xs font-normal md:hidden">{account || "No account yet"}</span>
               </TableCell>
               <TableCell className={cn("text-muted-foreground max-md:hidden", !account && "italic")}>{account || "Not chosen yet"}</TableCell>
               <TableCell className="tabular text-right">{money(amount)}</TableCell>
-              <TableCell className="tabular pr-6 text-right">{money(-amount)}</TableCell>
+              <TableCell className="tabular text-right">{money(-amount)}</TableCell>
             </TableRow>
           ))}
           <TableRow className="font-semibold">
-            <TableCell className="py-3.5 pl-6">Total</TableCell>
+            <TableCell className="py-3.5">Total</TableCell>
             <TableCell className="max-md:hidden" />
             <TableCell className="tabular text-right">{money(all)}</TableCell>
-            <TableCell className="tabular pr-6 text-right">{money(all)}</TableCell>
+            <TableCell className="tabular text-right">{money(all)}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
@@ -166,8 +171,8 @@ function Steps({ program }: { program: Program }) {
       </h2>
       <ol className="grid gap-6 md:grid-cols-3">
         {STEPS[program].map((step, i) => (
-          <li key={step} className="border-foreground border-t-2 pt-3 text-sm text-pretty">
-            <span className="tabular text-muted-foreground mb-1 block">{i + 1}</span>
+          <li key={step} className="border-t pt-4 text-pretty">
+            <span aria-hidden className="text-primary mb-2 block text-3xl font-figure">{i + 1}</span>
             {step}
           </li>
         ))}

@@ -21,9 +21,9 @@ export function SalesTax({ tax, mayEdit }: { tax: TaxSettings; mayEdit: boolean 
     <>
       <CardContent className="space-y-4">
         {tax.rates.length > 0 && (
-          <ul className="divide-y rounded-2xl border">
+          <ul className="divide-y border-y">
             {tax.rates.map((rate) => (
-              <li key={rate.id} className="flex items-center gap-3 py-2.5 pr-2 pl-4">
+              <li key={rate.id} className="flex items-center gap-3 py-2.5">
                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-medium break-words">{rate.name}</span>
                   <span className="tabular text-muted-foreground">{percent(rate.percent_ppm)}</span>
@@ -103,7 +103,7 @@ function SettingsForm({ tax }: { tax: TaxSettings }) {
 function PriceChoice({ value, title, text }: { value: string; title: string; text: string }) {
   const id = `tax-inclusive-${value}`;
   return (
-    <Label htmlFor={id} className="has-[[data-state=checked]]:border-primary flex cursor-pointer items-start gap-3 rounded-2xl border p-4 font-normal">
+    <Label htmlFor={id} className="has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent flex cursor-pointer items-start gap-3 rounded-[1.25rem] border p-4 font-normal">
       <RadioGroupItem id={id} value={value} className="mt-0.5" />
       <span className="grid gap-1">
         <span className="font-medium">{title}</span>

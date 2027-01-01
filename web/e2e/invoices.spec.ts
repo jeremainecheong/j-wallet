@@ -37,7 +37,7 @@ async function payByCard(page: Page) {
   await page.getByText("Fill in a test card").click();
   await page.getByRole("menuitem").first().click();
   await page.getByRole("button", { name: /^Pay \$/ }).click();
-  await expect(page.getByText("Paid. That was it.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Paid \$/ })).toBeVisible();
 }
 
 test("a shop sends an invoice and is paid a deposit, a part and the rest", async ({ page, browser }, info) => {

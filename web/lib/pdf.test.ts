@@ -21,6 +21,24 @@ describe("Pdf", () => {
     expect(file).toContain("436166e92028803529205c20746f74616c");
   });
 
+  it("draws our own letters, with the words under them for whoever selects or listens", () => {
+    const pdf = new Pdf("Statement");
+    pdf.addPage();
+    pdf.logo(40, 40, 84);
+    pdf.panel(40, 150, 500, 60);
+    pdf.display("May 2027", 40, 110, 30);
+    const drawn = pdf.toString();
+    expect(drawn.match(/ cm .+ f Q/g)).toHaveLength(8);
+    expect(drawn).toContain("3 Tr");
+    expect(drawn).toContain("<4d61792032303237>");
+    expect(drawn).toContain("<6a77616c6c6574>");
+
+    const other = new Pdf("Statement");
+    other.addPage();
+    other.display("Zoë", 40, 110, 30);
+    expect(other.toString()).toMatch(/BT \/F2 30 Tf 0 g 40\.00 \S+ Td <5a6feb> Tj ET/);
+  });
+
   it("measures and shortens", () => {
     expect(textWidth("$10.00", 10)).toBeCloseTo(30.58, 2);
     expect(fit("Plum Harbor Ceramics", 10, 60)).toMatch(/^Plum Harb?o?…$/);

@@ -18,17 +18,17 @@ export function WhoIsIt({ shop, staff, pin }: { shop: string; staff: Person[]; p
   if (chosen) return <PinPad key={chosen.id} shop={shop} person={chosen} hint={pin} onBack={staff.length > 1 ? () => setChosen(null) : undefined} />;
   return (
     <div className="view-in mx-auto w-full max-w-4xl px-4 py-10 md:py-14">
-      <h1 className="font-display text-center text-3xl leading-[1.1]">Who is selling?</h1>
+      <h1 className="font-display text-center text-[2.1rem] leading-[0.95] md:text-[2.75rem]">Who is selling?</h1>
       <ul className="mt-8 flex flex-wrap justify-center gap-3">
         {staff.map((person, i) => (
           <li key={person.id} className="stagger-in big-text:w-full w-[calc(50%-0.375rem)] sm:w-44" style={{ "--i": i } as React.CSSProperties}>
             <button
               type="button"
               onClick={() => setChosen(person)}
-              className="surface pressable focus-visible:ring-ring/60 flex min-h-32 w-full touch-manipulation flex-col items-center justify-center gap-3 p-4 text-center outline-none select-none focus-visible:ring-[3px]"
+              className="bg-accent pressable focus-visible:ring-ring/60 flex min-h-36 w-full touch-manipulation flex-col items-center justify-center gap-3 rounded-[1.25rem] p-4 text-center outline-none select-none focus-visible:ring-[3px]"
             >
               <Coin name={person.name} className="size-14 text-xl" />
-              <span className="max-w-full font-medium break-words">{person.name}</span>
+              <span className="max-w-full font-semibold break-words">{person.name}</span>
               {person.working_since && <span className="text-muted-foreground -mt-2 text-xs">Working</span>}
             </button>
           </li>
@@ -66,11 +66,11 @@ function PinPad({ shop, person, hint, onBack }: { shop: string; person: Person; 
   return (
     <div className="view-in mx-auto flex w-full max-w-xs flex-col items-center px-4 py-8 md:py-12">
       <Coin name={person.name} className="size-16 text-2xl" />
-      <h1 className="font-display mt-4 max-w-full text-center text-2xl break-words">{person.name}</h1>
+      <h1 className="font-display mt-4 max-w-full text-center text-[2.1rem] leading-[0.95] break-words">{person.name}</h1>
       <p className="text-muted-foreground mt-1">{hint ? `In this demo, everyone’s PIN is ${hint}` : "Type your PIN"}</p>
       <div key={problem} role="img" aria-label={`${pin.length} of ${LENGTH} digits typed`} className={cn("mt-6 flex gap-4", problem && "shake")}>
         {Array.from({ length: LENGTH }, (_, i) => (
-          <span key={i} className={cn("border-foreground size-4 rounded-full border-2 transition-colors", i < pin.length && "bg-foreground", busy && "opacity-50")} />
+          <span key={i} className={cn("border-primary size-4 rounded-full border-2 transition-colors", i < pin.length && "bg-primary", busy && "opacity-50")} />
         ))}
       </div>
       <p role="alert" className="text-destructive mt-4 min-h-10 text-center text-sm text-pretty">

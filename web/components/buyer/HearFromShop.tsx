@@ -51,7 +51,7 @@ export function HearFromShop({ orderId }: { orderId: string }) {
   if (!shop || shop.asked || !shop.canAgree || state === "no") return null;
   const name = shop.merchantName ?? "this shop";
   return (
-    <section aria-label={`Hear from ${name}`} className="surface rise-in mb-8 p-5 text-left" data-testid="hear-from-shop">
+    <section aria-label={`Hear from ${name}`} className="rise-in border-t pt-6" data-testid="hear-from-shop">
       {state === "yes" ? (
         <p ref={answer} tabIndex={-1} className="text-sm text-pretty outline-none">
           <span className="font-medium">{name} can now say hello.</span> Change your mind any time in{" "}

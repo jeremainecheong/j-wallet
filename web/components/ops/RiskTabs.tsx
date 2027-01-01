@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ui as styles } from "./ui";
+import { Tabs } from "./parts";
 
 const TABS = {
   waiting: ["Waiting", "/risk"],
@@ -9,13 +8,5 @@ const TABS = {
 } as const;
 
 export function RiskTabs({ active }: { active: keyof typeof TABS }) {
-  return (
-    <nav className={styles.tabs} aria-label="Fraud views">
-      {Object.entries(TABS).map(([key, [label, href]]) => (
-        <Link key={key} href={href} className={key === active ? styles.tabActive : styles.tab} aria-current={key === active ? "page" : undefined}>
-          {label}
-        </Link>
-      ))}
-    </nav>
-  );
+  return <Tabs label="Fraud views" items={Object.entries(TABS).map(([key, [label, href]]) => ({ label, href, on: key === active }))} />;
 }

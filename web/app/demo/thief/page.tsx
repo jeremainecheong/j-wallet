@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoHeader } from "@/components/demo/DemoHeader";
+import { Page } from "@/components/motion/Page";
 import { Thief } from "@/components/thief/Thief";
 import type { Chase } from "@/lib/demo/chase";
 import recording from "@/lib/demo/chaseRecording.json";
@@ -15,11 +16,11 @@ export const metadata: Metadata = {
 export default function ThiefPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="text-vault-foreground flex min-h-dvh flex-col overflow-x-clip bg-[var(--vault)]" style={{ backgroundImage: "radial-gradient(50rem 40rem at 74% 24rem, oklch(1 0 0 / 0.07), transparent 70%)" }}>
-      <div>
-        <DemoHeader />
+    <Page>
+      <div className="flex min-h-dvh flex-col overflow-x-clip">
+        <DemoHeader wide="map" />
+        <Thief recording={recording satisfies Chase} />
       </div>
-      <Thief recording={recording satisfies Chase} />
-    </div>
+    </Page>
   );
 }

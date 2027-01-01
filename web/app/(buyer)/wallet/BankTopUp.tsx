@@ -188,7 +188,7 @@ function WhatHappens({ amount, account, arrivesOn }: { amount: Money; account: B
   const unverified = state.kind === "ready" && state.identity.tier !== "VERIFIED";
   return (
     <div>
-      <dl className="bg-foreground/4 divide-y rounded-2xl px-4" data-testid="bank-split">
+      <dl className="bg-primary/4 divide-y rounded-2xl px-4" data-testid="bank-split">
         {!isZero(now) && <Line what={formatMoney(now)} when="Right away" note="To pay shops" />}
         {!isZero(later) && <Line what={formatMoney(later)} when={dayInWords(arrivesOn)} note={isZero(now) ? "Your bank takes a few days" : "To pay shops or send to people"} />}
         {isZero(later) && <Line what={formatMoney(now)} when={dayInWords(arrivesOn)} note="You can send it to people too" />}
@@ -210,7 +210,7 @@ function OnItsWay({ topup, onClose }: { topup: BankTopup; onClose: () => void })
   const all = topup.usableNow.amountMinor === topup.amount.amountMinor;
   return (
     <div className="flex flex-col items-center gap-2 pt-2 text-center" role="status" data-testid="bank-on-its-way">
-      <ArtIcon name="bank" className="size-28" />
+      <ArtIcon name="bank" />
       <p className="font-display mt-2 text-2xl">{formatMoney(topup.amount)} is on its way</p>
       <p className="text-muted-foreground max-w-xs text-sm text-pretty">
         {isZero(topup.usableNow)

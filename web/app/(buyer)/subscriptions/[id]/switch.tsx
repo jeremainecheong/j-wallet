@@ -13,11 +13,12 @@ import { covers, formatMoney } from "@/lib/money";
 import { isZero } from "@/lib/rewards";
 import { dayText, includesOf, periodOf, planPrice, switchText, type When } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
+import { TILE_ON } from "../../checkout/[orderId]/parts";
 import { MoveError } from "../../wallet/parts";
 import { useIdempotencyKey } from "../../wallet/useIdempotencyKey";
 
-const CHOICE = "has-focus-visible:ring-ring/50 flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-sm has-focus-visible:ring-[3px]";
-const chosen = (on: boolean) => cn(CHOICE, on ? "border-primary bg-primary/5" : "hover:bg-muted/60");
+const CHOICE = "has-focus-visible:ring-ring/50 flex min-h-16 cursor-pointer items-center justify-between gap-4 rounded-[0.875rem] border border-input px-4 py-3 transition-colors has-focus-visible:ring-[3px]";
+const chosen = (on: boolean) => cn(CHOICE, on ? TILE_ON : "hover:bg-muted");
 
 // Another plan of the same shop: which, when, and exactly what that costs, all before the button.
 export function SwitchDialog({
@@ -89,7 +90,7 @@ export function SwitchDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="lg" disabled={disabled}>
+        <Button variant="outline" size="xl" disabled={disabled}>
           Switch plan
         </Button>
       </DialogTrigger>

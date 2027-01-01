@@ -19,7 +19,7 @@ export default function EventsPage() {
         {[...families].map(([family, members]) => (
           <section key={family} aria-labelledby={`${family}-events`} className="grid gap-x-12 gap-y-6 border-t pt-8 xl:grid-cols-2">
             <div className="min-w-0">
-              <h2 id={`${family}-events`} className="mb-2 text-2xl font-semibold tracking-tight capitalize">
+              <h2 id={`${family}-events`} className="font-display mb-2 text-2xl capitalize">
                 {family}
               </h2>
               <dl className="divide-y">

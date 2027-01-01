@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Headline, Tally } from "@/components/merchant/Stage";
 import { Downloads } from "@/components/reports/Downloads";
 import { Filters } from "@/components/reports/Filters";
 import { ReportNav } from "@/components/reports/ReportNav";
@@ -21,7 +22,7 @@ const PATH = "/dashboard/reports/tax";
 
 export default function TaxPage({ searchParams }: { searchParams: Promise<Asked> }) {
   return (
-    <Suspense fallback={<Skeleton className="h-112 rounded-[2rem]" />}>
+    <Suspense fallback={<Skeleton className="h-112 rounded-[1.75rem]" />}>
       <WithMerchant>{async () => TaxSummary(await searchParams)}</WithMerchant>
     </Suspense>
   );
@@ -47,15 +48,24 @@ async function TaxSummary(asked: Asked) {
       />
       <ReportNav />
       <Filters period={period} query={{ ...query, compare: undefined }} today={report.today} currencies={report.currencies} currency={report.currency} path={PATH} usual="quarter" />
-      <section aria-label="Tax to pay" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-        <h2 className="text-vault-muted text-sm">Tax to pay for {days}</h2>
-        <p data-testid="tax-due" className="tabular mt-2 big-text:text-[1.7rem] text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">
-          {money(due.tax)}
-        </p>
-        <p className="text-vault-muted mt-3 text-sm">
-          On {money(due.net)} of taxed sales before tax{due.refunded !== 0 && <>, with {money(due.refunded)} of tax already taken off for refunds</>}.{settings.number && <> Your tax number is {settings.number}.</>}
-        </p>
-      </section>
+      <Tally aria-label="Tax to pay">
+        <Headline
+          label={`Tax to pay for ${days}`}
+          value={money(due.tax)}
+          testId="tax-due"
+          note={settings.number ? `Your tax number is ${settings.number}.` : "Put this much aside for your next return."}
+        />
+        <dl className="grid gap-4">
+          <div className="flex items-baseline justify-between gap-4 border-b pb-4">
+            <dt className="text-muted-foreground">Taxed sales, before tax</dt>
+            <dd className="tabular font-semibold">{money(due.net)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">Tax taken off for refunds</dt>
+            <dd className="tabular font-semibold">{money(due.refunded)}</dd>
+          </div>
+        </dl>
+      </Tally>
       {report.taxes.length > 0 && <TaxTable taxes={report.taxes} currency={report.currency} />}
       <p className="text-muted-foreground max-w-2xl text-sm text-pretty">
         {taxed ? "A refund takes its tax off in the days it was given back. " : "No sale in these days had sales tax. "}

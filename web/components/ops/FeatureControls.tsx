@@ -116,7 +116,7 @@ export function StartFeature({ feature, who }: { feature: Switch; who: string })
     <ChangeDialog
       feature={feature}
       change="START"
-      look={{ variant: "gold", size: "lg" }}
+      look={{ variant: "default", size: "lg" }}
       button="Turn on again"
       title={`Turn on ${feature.name.toLowerCase()} again?`}
       description={`It goes back to how it was set before: ${who.toLowerCase()}. Make sure that what went wrong is mended.`}

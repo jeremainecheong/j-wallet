@@ -14,11 +14,11 @@ import { MerchantAvatar } from "./MerchantAvatar";
 type Look = { title: string; detail: string | null; icon?: Icon; coin?: string; tint?: string; card?: boolean };
 
 const TINTS = {
-  emerald: "bg-foreground text-background",
-  sky: "bg-foreground/10 text-foreground",
-  teal: "bg-foreground/10 text-foreground",
-  amber: "bg-foreground/6 text-muted-foreground",
-  slate: "bg-muted text-muted-foreground",
+  emerald: "bg-primary/5 text-foreground",
+  sky: "bg-primary/5 text-foreground",
+  teal: "bg-primary/5 text-foreground",
+  amber: "bg-primary/5 text-muted-foreground",
+  slate: "bg-primary/5 text-muted-foreground",
 } as const;
 
 const shortId = (id: string) => `${id.slice(0, 8)}…`;
@@ -157,16 +157,15 @@ export function ActivityRow({
   i?: number;
 }) {
   const look = describe(entry);
-  const credit = !entry.amount.amountMinor.startsWith("-");
   return (
     <li className="stagger-in" style={{ "--i": i } as React.CSSProperties} data-testid="activity-row">
       <button
         type="button"
         onClick={() => onOpen(entry)}
-        className="pressable hover:bg-foreground/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
+        className="pressable hover:bg-primary/4 focus-visible:ring-ring/50 -mx-2.5 flex w-[calc(100%+(var(--spacing)*5))] items-center gap-3.5 big-text:flex-wrap rounded-2xl px-2.5 py-3.5 text-left outline-none focus-visible:ring-[3px]"
       >
         <span className="relative">
-          <ActivityMark entry={entry} />
+          <ActivityMark entry={entry} className="size-11" />
           {look.card && (
             <span className="bg-card text-muted-foreground ring-card absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full ring-2">
               <CreditCard className="size-3" aria-hidden />
@@ -174,7 +173,7 @@ export function ActivityRow({
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col big-text:basis-3/5">
-          <span className="truncate text-sm font-medium">{look.title}</span>
+          <span className="truncate text-[0.95rem] font-medium">{look.title}</span>
           <span className="text-muted-foreground truncate text-sm">
             {[when(entry.createdAt, withDay), look.detail].filter(Boolean).join(" · ")}
           </span>
@@ -182,8 +181,8 @@ export function ActivityRow({
         <span className="flex flex-col items-end big-text:w-full">
           <span
             className={cn(
-              "tabular text-sm font-semibold",
-              entry.pending ? "text-muted-foreground" : credit && entry.amount.amountMinor !== "0" ? "text-success" : "text-foreground",
+              "tabular text-[0.95rem] font-semibold",
+              entry.pending ? "text-muted-foreground" : "text-foreground",
             )}
           >
             {signedAmount(entry)}
@@ -198,10 +197,10 @@ export function ActivityRow({
 // Shown when there is nothing to list.
 export function EmptyActivity({ title = "No activity yet", children }: { title?: string; children?: React.ReactNode }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-8 text-center">
-      <ArtIcon name="receipt" className="mb-3 size-28" />
-      <p className="font-medium">{title}</p>
-      <p className="text-muted-foreground mt-1 max-w-xs text-sm">
+    <div className="flex flex-col items-center px-6 py-6 text-center">
+      <ArtIcon name="receipt" className="mb-3" />
+      <p className="text-xl font-semibold tracking-tight">{title}</p>
+      <p className="text-muted-foreground mt-1.5 max-w-xs text-pretty">
         {children ?? "Add test funds or pay an order, and it shows up here."}
       </p>
     </div>

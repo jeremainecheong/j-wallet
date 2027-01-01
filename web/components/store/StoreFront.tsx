@@ -1,26 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, ShoppingCart } from "@/components/icons";
+import { AlertCircle, ArrowRight } from "@/components/icons";
 import { Photo } from "@/components/products/Photo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StoreFront } from "@/graphql/store";
 import { restMoney } from "@/lib/merchant/format";
+import { fly, type Flight } from "@/lib/motion/fly";
 import { fewLeft, sections, soldOut } from "@/lib/products/choices";
 import type { Product } from "@/lib/products/types";
 import { addMany, due, roomFor, shelf, underWay } from "@/lib/store/basket";
 import { dateIn, dayName, inline, moment } from "@/lib/store/times";
 import { useBasket, usePlaced } from "@/lib/store/useBasket";
 import { count, quantityOf, reprice } from "@/lib/till/cart";
+import { cn } from "@/lib/utils";
 import { Basket } from "./Basket";
 import { ProductSheet } from "./ProductSheet";
 import { StoreHeader } from "./StoreHeader";
 
 const REFRESH_MS = 60_000;
+// Up to this many products, headings would leave one or two alone in a row.
+const WITHOUT_HEADINGS = 16;
 
 // Prices, stock and pickup times, read again now and then while someone is looking.
 export function useFreshStore() {
@@ -55,14 +59,23 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
   const placed = underWay(usePlaced(), store.slug, new Date(now).getTime());
   const [open, setOpen] = useState<Product | null>(null);
   const [showBasket, setShowBasket] = useState(false);
+  // What was just added flies from its picture into the bag, which may only now appear.
+  const bag = useRef<HTMLImageElement>(null);
+  const flight = useRef<Flight | null>(null);
+  // The heading that is picked, or everything.
+  const [only, setOnly] = useState<string | null>(null);
   const money = (minor: number) => restMoney(minor, currency);
   const items = count(cart);
   const { total } = due(cart, tax);
+  useEffect(() => {
+    if (flight.current) fly(flight.current, bag.current);
+    flight.current = null;
+  }, [items]);
   const orders = takesOrders(store) && !store.pausedUntil;
   const groups = sections(products);
 
   const checkout = (
-    <Button asChild={orders} size="xl" className="h-14 w-full text-base" disabled={!orders}>
+    <Button asChild={orders} size="xl" className="w-full" disabled={!orders}>
       {orders ? (
         <Link href={`/s/${store.slug}/checkout`}>
           Choose a pickup time <ArrowRight />
@@ -74,72 +87,78 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
   );
   const basket = <Basket cart={cart} products={products} tax={tax} money={money} onChange={setCart} />;
 
+  const shown = groups.some(({ name }) => name === only) ? groups.filter(({ name }) => name === only) : products.length > WITHOUT_HEADINGS ? groups : [{ name: "", products: groups.flatMap((group) => group.products) }];
+  const pill = (name: string | null, text: string) => (
+    <button
+      key={text}
+      type="button"
+      aria-pressed={only === name}
+      onClick={() => setOnly(name)}
+      className="border-border hover:bg-accent focus-visible:ring-ring/50 aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:border-foreground h-11 shrink-0 rounded-full border px-5 font-medium transition-colors outline-none focus-visible:ring-[3px]"
+    >
+      {text}
+    </button>
+  );
+
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="min-w-0 space-y-8">
-        <StoreHeader store={store} now={now} />
-        {placed && (
-          <Link href={`/o/${placed.code}`} className="surface pressable flex items-center gap-4 p-4">
-            <span className="font-display tabular text-2xl">{placed.number}</span>
-            <span className="min-w-0 flex-1 text-sm">
-              <span className="block font-medium">Your last order</span>
-              <span className="text-muted-foreground">See how far it is</span>
-            </span>
-            <ArrowRight className="size-5 shrink-0" aria-hidden />
-          </Link>
+    <div className="space-y-5 md:space-y-6">
+      <StoreHeader store={store} now={now} />
+      {placed && (
+        <Link href={`/o/${placed.code}`} className="bg-vault pressable focus-visible:ring-ring/50 flex items-center gap-4 rounded-[1.25rem] px-5 py-4 outline-none focus-visible:ring-[3px]">
+          <span className="font-display tabular text-3xl">{placed.number}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Your last order</span>
+            <span className="text-vault-muted">See how far it is</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0" aria-hidden />
+        </Link>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        {groups.length > 1 && (
+          <div role="group" aria-label="What to show" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
+            {pill(null, "Everything")}
+            {groups.map(({ name }) => name && pill(name, name))}
+          </div>
         )}
-        <p className="flex items-center gap-2 px-1 font-medium text-pretty" data-testid="pickup-text">
+        <p className="flex items-center gap-2 text-pretty" data-testid="pickup-text">
           {!orders && <AlertCircle className="size-4 shrink-0" aria-hidden />}
           {pickupText(store, now)}
         </p>
-        {groups.length > 1 && (
-          <nav aria-label="Headings" className="bg-background/85 sticky top-16 z-20 -mx-4 flex gap-2 overflow-x-auto px-4 py-2 backdrop-blur [scrollbar-width:none]">
-            {groups.map(
-              ({ name }, i) =>
-                name && (
-                  <a key={name} href={`#section-${i}`} className="hover:bg-accent bg-card shrink-0 rounded-full border px-4 py-2 text-sm font-medium">
-                    {name}
-                  </a>
-                ),
-            )}
-          </nav>
-        )}
-        {groups.map(({ name, products: own }, i) => (
-          <section key={name} id={`section-${i}`} aria-label={name || "For sale"} className="scroll-mt-32">
-            {name && <h2 className="font-display mb-3 px-1 text-2xl">{name}</h2>}
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {own.map((item, n) => (
-                <li key={item.id} className="stagger-in" style={{ "--i": n } as React.CSSProperties}>
-                  <ProductCard item={item} inBasket={quantityOf(cart, item.id)} price={money(item.price)} onOpen={() => setOpen(item)} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
       </div>
-
-      <aside aria-label="Your basket" className="hidden lg:block">
-        <div className="surface sticky top-24 space-y-4 p-6">
-          <h2 className="font-display text-xl">Your basket</h2>
-          {items ? (
-            <>
-              <div className="max-h-[50dvh] overflow-y-auto">{basket}</div>
-              {checkout}
-            </>
-          ) : (
-            <p className="text-muted-foreground py-6 text-center text-sm text-pretty">Tap something you like and it lands here.</p>
-          )}
-        </div>
-      </aside>
+      {shown.map(({ name, products: own }) => (
+        <section key={name} aria-label={name || "For sale"}>
+          {name && name !== only && <h2 className="font-display mt-4 mb-4 text-3xl">{name}</h2>}
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-5 md:gap-y-9 lg:grid-cols-4">
+            {own.map((item, n) => (
+              <li key={item.id} className="stagger-in" style={{ "--i": n } as React.CSSProperties}>
+                <ProductCard item={item} eager={n < 4} inBasket={quantityOf(cart, item.id)} price={money(item.price)} onOpen={() => setOpen(item)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       {items > 0 && (
-        <div className="sticky bottom-0 z-30 -mx-4 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
-          <Button size="xl" className="h-14 w-full justify-between text-base shadow-2xl" onClick={() => setShowBasket(true)}>
-            <span className="flex items-center gap-2">
-              <ShoppingCart className="size-5" /> {items} {items === 1 ? "item" : "items"}
+        <div className="pointer-events-none sticky bottom-0 z-30 flex justify-center pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={() => setShowBasket(true)}
+            className="pressable rise-in focus-visible:ring-ring/60 pointer-events-auto relative flex min-h-17 w-full max-w-3xl items-center gap-4 rounded-full bg-[#1f2e4a] py-2.5 pr-2.5 pl-22 text-left text-[#fff] sm:pl-27 shadow-[0_24px_48px_-18px_#1f2e4a8c] outline-none focus-visible:ring-[4px] big-text:pl-7"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- small, in its one size */}
+            <img ref={bag} src="/art/objects/paper-bag.webp" width={495} height={708} alt="" draggable={false} className="big-text:hidden pointer-events-none absolute bottom-3 left-4.5 h-auto w-13 origin-bottom sm:left-7 sm:w-15 drop-shadow-[0_10px_8px_#0000004d]" />
+            {/* On a phone there is room for how many, not for the word. */}
+            <span aria-hidden className="big-text:hidden absolute top-0 left-14.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#f7e8ae] px-1.5 text-sm font-semibold text-[#161a17] sm:hidden">
+              {items}
             </span>
-            <span className="tabular">{money(total)}</span>
-          </Button>
+            <span className="min-w-0 flex-1 font-semibold max-sm:sr-only big-text:not-sr-only">
+              {items} {items === 1 ? "item" : "items"}
+              {store.soonest && orders && <span className="ml-4 font-normal text-[#c3cfe0] max-sm:hidden">Ready about {inline(moment(store.soonest, store.timeZone, now))}</span>}
+            </span>
+            <span className="flex min-h-12 items-center justify-between gap-2.5 rounded-full bg-[#fff] px-6 font-semibold text-[#161a17] max-sm:flex-1 big-text:flex-none">
+              See your basket <span className="tabular">{money(total)}</span>
+            </span>
+          </button>
         </div>
       )}
       <Dialog open={showBasket && items > 0} onOpenChange={setShowBasket}>
@@ -158,30 +177,40 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
           {checkout}
         </DialogContent>
       </Dialog>
-      <ProductSheet item={open} room={open ? roomFor(open, cart) : 0} money={money} onClose={() => setOpen(null)} onAdd={(item, choices, quantity) => setCart(addMany(cart, item, choices, quantity))} />
+      <ProductSheet
+        item={open}
+        room={open ? roomFor(open, cart) : 0}
+        money={money}
+        onClose={() => setOpen(null)}
+        onAdd={(item, choices, quantity, from) => {
+          flight.current = from;
+          setCart(addMany(cart, item, choices, quantity));
+        }}
+      />
     </div>
   );
 }
 
-function ProductCard({ item, price, inBasket, onOpen }: { item: Product; price: string; inBasket: number; onOpen: () => void }) {
+function ProductCard({ item, price, inBasket, eager, onOpen }: { item: Product; price: string; inBasket: number; eager: boolean; onOpen: () => void }) {
   const gone = soldOut(item);
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="surface pressable focus-visible:ring-ring/60 relative flex h-full min-h-32 w-full touch-manipulation overflow-hidden text-left outline-none focus-visible:ring-[3px]"
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
-        <span className="leading-snug font-medium text-balance break-words">{item.name}</span>
-        {item.description && <span className="text-muted-foreground line-clamp-2 text-sm text-pretty">{item.description}</span>}
-        <span className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-2 text-sm">
-          <span className="tabular font-medium">{price}</span>
-          {(gone || fewLeft(item)) && <span className={gone ? "text-muted-foreground" : "font-medium"}>{gone ? "Sold out" : `${item.stock} left`}</span>}
-        </span>
+    <button type="button" onClick={onOpen} className="group relative block w-full touch-manipulation rounded-[1.25rem] text-left outline-none">
+      <span className="group-focus-visible:ring-ring/60 bg-shelf block aspect-square overflow-hidden rounded-[1.25rem] group-focus-visible:ring-[4px]">
+        {item.photo ? (
+          <Photo id={item.photo} eager={eager} className={cn("ease-out-expo size-full bg-transparent transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transition-none", gone && "opacity-45")} />
+        ) : (
+          <span aria-hidden className={cn("font-display flex size-full items-end p-4 text-2xl leading-[0.95] break-words md:p-6 md:text-4xl", gone && "opacity-45")}>
+            {item.name}
+          </span>
+        )}
       </span>
-      {item.photo && <Photo id={item.photo} className={gone ? "w-32 shrink-0 self-stretch opacity-50 grayscale" : "w-32 shrink-0 self-stretch"} />}
+      <span className="mt-3 block text-[1.05rem] leading-snug font-semibold text-balance break-words">{item.name}</span>
+      <span className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="tabular text-muted-foreground">{price}</span>
+        {(gone || fewLeft(item)) && <span className="text-sm">{gone ? "Sold out" : `${item.stock} left`}</span>}
+      </span>
       {inBasket > 0 && (
-        <span key={inBasket} className="bg-primary text-primary-foreground tabular pop-in absolute top-3 right-3 grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-semibold ring-2 ring-white/70 dark:ring-black/50">
+        <span key={inBasket} className="bg-primary text-primary-foreground tabular pop-in absolute top-3 right-3 grid h-8 min-w-8 place-items-center rounded-full px-2 font-semibold">
           {inBasket}
           <span className="sr-only"> in your basket</span>
         </span>

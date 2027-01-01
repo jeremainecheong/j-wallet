@@ -2,8 +2,9 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
-import { AlertCircle, Award, Check, ExternalLink, Loader2 } from "@/components/icons";
+import { AlertCircle, Award, ExternalLink, Loader2 } from "@/components/icons";
 import { QrImage } from "@/components/links/QrImage";
+import { PaidTick } from "@/components/motion/PaidTick";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -109,18 +110,19 @@ function Showing({
   };
 
   return (
-    <section aria-label={`Payment for ${name}`} className="grid flex-1 items-center gap-8 p-4 md:p-8 lg:grid-cols-[minmax(0,30rem)_minmax(0,24rem)] lg:justify-center lg:gap-14">
-      <div className="surface view-in mx-auto w-full max-w-[min(30rem,62dvh)] overflow-hidden bg-white p-3">
+    <section aria-label={`Payment for ${name}`} className="dark bg-navy grid flex-1 items-center gap-8 p-4 md:p-8 lg:grid-cols-[minmax(0,34rem)_minmax(0,25rem)] lg:justify-center lg:gap-20">
+      <div className="view-in mx-auto w-full max-w-[min(34rem,66dvh)] overflow-hidden rounded-[1.75rem] bg-[#fff] p-2 md:p-4">
         <QrImage qr={qrFor(address)} label={`Code to pay ${restMoney(sale.subtotal, sale.currency)} to ${name}`} />
       </div>
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="max-lg:text-center">
-          <h1 className="tabular big-text:text-[14vw] text-6xl leading-none font-semibold tracking-tight">{restMoney(sale.subtotal, sale.currency)}</h1>
+          <p className="text-muted-foreground mb-2 text-lg">{name}</p>
+          <h1 className="big-text:text-[14vw] text-7xl leading-none font-figure lg:text-[6.25rem]">{restMoney(sale.subtotal, sale.currency)}</h1>
           <div role="status" className="mt-5">
             <p className="flex items-center gap-2.5 text-lg font-medium max-lg:justify-center">
               {online ? (
                 sale.status === "waiting" ? (
-                  <span className="bg-success size-2.5 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
+                  <span className="size-3 animate-pulse rounded-full bg-[#f7e8ae] motion-reduce:animate-none" aria-hidden />
                 ) : (
                   <Loader2 className="size-5 animate-spin" aria-hidden />
                 )
@@ -239,14 +241,12 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
   const reward = rewardText(sale);
   const amount = sale.status === "paid" ? sale.total : sale.subtotal;
   return (
-    <section className="bg-vault flex flex-1 flex-col items-center justify-center gap-8 [background-size:auto,auto,cover] p-6 text-center" aria-live="assertive">
-      <span className="pop-in bg-gold text-gold-foreground grid size-28 place-items-center rounded-full">
-        <Check className="size-14" aria-hidden />
-      </span>
+    <section className="bg-paid flex flex-1 flex-col items-center justify-center gap-8 p-6 text-center" aria-live="assertive">
+      <PaidTick bits={null} className="size-28 bg-[#006b3c] text-[#fff] [--success:#006b3c] md:size-33" />
       <div>
         <h1 className="font-display text-4xl">Paid</h1>
-        <p className="tabular big-text:text-[14vw] mt-3 text-6xl leading-none font-semibold tracking-tight">{restMoney(amount, sale.currency)}</p>
-        <p className="text-vault-muted mt-4 text-pretty">
+        <p className="big-text:text-[14vw] mt-3 text-7xl leading-none font-figure md:text-[8.25rem]">{restMoney(amount, sale.currency)}</p>
+        <p className="text-muted-foreground mt-4 text-pretty">
           {checked
             ? "Confirmed by the number on the customer's phone. The sale shows in your list once the till is connected again."
             : (sale.tip ?? 0) > 0
@@ -259,10 +259,10 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
           </p>
         )}
       </div>
-      <p className="text-vault-muted text-sm">
-        Number on their phone <span className="tabular text-vault-foreground ml-1.5 text-lg font-semibold tracking-[0.2em]">{sale.confirmation}</span>
+      <p className="text-muted-foreground text-sm">
+        Number on their phone <span className="tabular text-foreground ml-1.5 text-lg font-semibold tracking-[0.2em]">{sale.confirmation}</span>
       </p>
-      <Button ref={next} variant="gold" size="xl" className="h-14 w-full max-w-sm text-lg" onClick={onNext}>
+      <Button ref={next} size="xl" className="h-14 w-full max-w-sm text-lg" onClick={onNext}>
         Next customer
       </Button>
     </section>
@@ -272,7 +272,7 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
 function Ended({ title, text, onBack, onNext }: { title: string; text: string; onBack: () => void; onNext: () => void }) {
   return (
     <section role="status" className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-      <ArtIcon name="receipt" className="mb-4 size-28" />
+      <ArtIcon name="receipt" className="mb-4" />
       <h1 className="font-display text-3xl">{title}</h1>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">{text}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">

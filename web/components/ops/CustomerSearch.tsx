@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { ArtIcon } from "@/components/art-icons";
 import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { AlertCircle, ArrowRight, Loader2, Search } from "@/components/icons";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -45,9 +45,9 @@ export function CustomerSearch() {
       >
         <div className="grid min-w-0 flex-1 basis-72 gap-2">
           <Label htmlFor="customer-search">Email, name, shop or order</Label>
-          <Input ref={input} id="customer-search" type="search" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={200} enterKeyHint="search" className="h-12 px-4 md:text-base [&::-webkit-search-cancel-button]:hidden" />
+          <Input ref={input} id="customer-search" type="search" autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={200} enterKeyHint="search" className="h-14 px-5 md:text-[1.05rem] [&::-webkit-search-cancel-button]:hidden" />
         </div>
-        <Button type="submit" size="xl" className="h-12 max-sm:w-full" aria-disabled={busy}>
+        <Button type="submit" size="xl" className="max-sm:w-full" aria-disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : <Search />} Search
         </Button>
       </form>
@@ -71,10 +71,10 @@ export function CustomerSearch() {
 function Matches({ matches, more }: { matches: CustomerMatch[]; more: boolean }) {
   return (
     <section aria-label="Customers found" className="space-y-3">
-      <ul className="bg-card border-border/70 divide-y overflow-hidden rounded-3xl border">
+      <ul className="divide-y border-y">
         {matches.map((match) => (
-          <li key={match.kind + match.id} className="hover:bg-accent/40 group relative flex items-center gap-4 px-5 py-4 transition-colors md:px-6">
-            <Coin name={nameOf(match)} className="big-text:hidden" />
+          <li key={match.kind + match.id} className="hover:bg-accent/40 group relative flex items-center gap-4 px-0.5 py-3 transition-colors">
+            {match.kind === "merchant" ? <ShopMark name={nameOf(match)} className="big-text:hidden" /> : <Coin name={nameOf(match)} className="big-text:hidden" />}
             <div className="min-w-0 flex-1">
               <Link
                 href={customerPath(match.kind, match.id)}
@@ -100,10 +100,9 @@ function Matches({ matches, more }: { matches: CustomerMatch[]; more: boolean })
 
 function Nobody({ text }: { text: string }) {
   return (
-    <div className="flex flex-col items-center py-8 text-center">
-      <ArtIcon name="lost" className="mb-3 size-32" />
-      <h2 className="text-lg font-semibold">Nobody matches “{text}”</h2>
-      <p className="text-muted-foreground mt-1 max-w-sm text-sm text-pretty">
+    <div className="border-y py-9">
+      <h2 className="font-display text-[1.75rem] leading-[0.95] break-words md:text-[2.1rem]">Nobody matches “{text}”</h2>
+      <p className="text-muted-foreground mt-2.5 max-w-md text-pretty">
         Names have to be written out in full. Check the spelling, or ask for the email address or the number on their receipt.
       </p>
     </div>

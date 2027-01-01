@@ -118,7 +118,7 @@ function Viewfinder({ onFound }: { onFound: () => void }) {
       <div className="bg-vault relative isolate aspect-square overflow-hidden rounded-3xl text-white" aria-busy={camera === "starting"}>
         <video ref={video} muted playsInline aria-hidden className={camera === "on" ? "size-full object-cover" : "invisible size-full"} />
         {camera === "on" && (
-          <div aria-hidden className="absolute inset-[14%] rounded-[2rem] border-[3px] border-white/90 shadow-[0_0_0_100vmax_oklch(0_0_0/0.35)]" />
+          <div aria-hidden className="absolute inset-[14%] rounded-[2rem] border-[3px] border-[#fff]/90 shadow-[0_0_0_100vmax_oklch(0_0_0/0.35)]" />
         )}
         {camera !== "on" && (
           <div className="absolute inset-0 grid place-items-center p-6 text-center">

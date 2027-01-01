@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ActivityEntry } from "@/graphql/wallet";
@@ -25,7 +25,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
       <div className="flex items-start justify-between gap-4 big-text:flex-col">
         <div>
           <p className="text-muted-foreground text-sm">{day ? `Spent ${day.long === "Today" || day.long === "Yesterday" ? day.long.toLowerCase() : `on ${day.long}`}` : "Spent in the last 7 days"}</p>
-          <RollingMoney amount={money(day ? day.spentMinor : week.totalMinor)} className="mt-1.5 text-[2rem] leading-none font-semibold tracking-tight" />
+          <RollingMoney amount={money(day ? day.spentMinor : week.totalMinor)} className="mt-1.5 text-[2rem] leading-none font-figure" />
         </div>
         {week.topShop && (
           <div className="flex min-w-0 items-center gap-2 text-right">
@@ -33,7 +33,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
               <span className="text-muted-foreground block text-xs">Most at</span>
               <span className="block max-w-36 truncate font-medium">{week.topShop}</span>
             </span>
-            <Coin name={week.topShop} className="size-9" />
+            <ShopMark name={week.topShop} className="size-9" />
           </div>
         )}
       </div>
@@ -50,11 +50,11 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
               onClick={() => setPicked(on ? null : d.key)}
               className="focus-visible:ring-ring/50 group flex flex-col items-center gap-2 rounded-xl outline-none focus-visible:ring-[3px]"
             >
-              <span className="bg-foreground/5 relative h-24 w-full overflow-hidden rounded-xl">
+              <span className="bg-primary/5 relative h-24 w-full overflow-hidden rounded-xl">
                 <span
                   className={cn(
                     "bar-in absolute inset-0 rounded-xl transition-colors duration-200",
-                    on || (!day && i === 6) ? "bg-foreground" : "bg-foreground/30 group-hover:bg-foreground/50",
+                    on || (!day && i === 6) ? "bg-primary" : "bg-primary/30 group-hover:bg-primary/50 dark:bg-primary/55 dark:group-hover:bg-primary/75",
                   )}
                   style={{ "--fill": `${100 - Math.max(share, d.spentMinor > BigInt(0) ? 8 : 0)}%`, "--i": i } as React.CSSProperties}
                 />
@@ -66,7 +66,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
       </div>
       <div className="mt-2 flex min-h-6 items-center justify-between gap-3 text-xs big-text:flex-wrap">
         <p className="text-muted-foreground">{!week.complete ? "Counts your latest 50 movements only." : !total && "Pay a shop and it shows up here."}</p>
-        <button type="button" onClick={onMonths} className="focus-visible:ring-ring/50 shrink-0 rounded-md py-1 font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]">
+        <button type="button" onClick={onMonths} className="focus-visible:ring-ring/50 -my-2 inline-flex min-h-9 shrink-0 items-center rounded-md font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]">
           Months and budgets
         </button>
       </div>

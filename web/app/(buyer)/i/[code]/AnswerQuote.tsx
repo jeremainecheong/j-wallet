@@ -12,7 +12,7 @@ import { graphql } from "@/lib/graphql";
 import { Panel } from "./Panel";
 
 // Accepting takes a name, because it is a promise to pay, and leads straight to the invoice. Declining asks once more.
-export function AnswerQuote({ code, shop, title, total, until, deposit }: { code: string; shop: string; title: string; total: string; until: string; deposit: string | null }) {
+export function AnswerQuote({ code, title, total, until, deposit }: { code: string; title: string; total: string; until: string; deposit: string | null }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
@@ -46,9 +46,9 @@ export function AnswerQuote({ code, shop, title, total, until, deposit }: { code
     });
 
   return (
-    <Panel shop={shop} title={title} headline={total} lead={`Open until ${until}. Accept it and you get the invoice${deposit ? `, with a deposit of ${deposit} to pay first` : ""}.`}>
+    <Panel title={title} headline={total} lead={`Open until ${until}. Accept it and you get the invoice${deposit ? `, with a deposit of ${deposit} to pay first` : ""}.`}>
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           void accept();
@@ -56,7 +56,7 @@ export function AnswerQuote({ code, shop, title, total, until, deposit }: { code
       >
         <div className="space-y-2">
           <Label htmlFor="accept-name">Your name</Label>
-          <Input id="accept-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} required disabled={busy !== null} className="h-11" />
+          <Input id="accept-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={80} required disabled={busy !== null} className="h-13 text-base" />
         </div>
         {problem && (
           <Alert variant="destructive">
@@ -69,15 +69,15 @@ export function AnswerQuote({ code, shop, title, total, until, deposit }: { code
         </Button>
         {declining ? (
           <div className="flex gap-2" role="group" aria-label="Decline this quote?">
-            <Button type="button" variant="outline" className="flex-1" disabled={busy !== null} onClick={() => setDeclining(false)}>
+            <Button type="button" variant="outline" size="lg" className="flex-1" disabled={busy !== null} onClick={() => setDeclining(false)}>
               Keep it open
             </Button>
-            <Button type="button" variant="destructive" className="flex-1" disabled={busy !== null} onClick={() => void decline()}>
+            <Button type="button" variant="destructive" size="lg" className="flex-1" disabled={busy !== null} onClick={() => void decline()}>
               {busy === "decline" && <Loader2 className="animate-spin" />} Yes, decline
             </Button>
           </div>
         ) : (
-          <Button type="button" variant="ghost" className="w-full" disabled={busy !== null} onClick={() => setDeclining(true)}>
+          <Button type="button" variant="outline" size="xl" className="w-full" disabled={busy !== null} onClick={() => setDeclining(true)}>
             Decline
           </Button>
         )}

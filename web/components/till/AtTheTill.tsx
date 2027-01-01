@@ -32,7 +32,7 @@ export function AtTheTill({ shop, person, register, several, clock }: { shop: st
       >
         {person ? <Coin name={person.name} className="size-8 text-sm" /> : <Store className="mx-1.5 size-5" aria-hidden />}
         <span className="sr-only">{[person?.name, where, "change who or where"].filter(Boolean).join(", ")}</span>
-        <span aria-hidden className="hidden min-w-0 pr-2 text-left leading-tight sm:block">
+        <span aria-hidden className="hidden min-w-0 pr-2 text-left leading-tight lg:block">
           <span className="block truncate font-medium">{person?.name ?? register?.name}</span>
           {person && where && <span className="text-vault-muted hidden truncate text-xs lg:block">{where}</span>}
         </span>

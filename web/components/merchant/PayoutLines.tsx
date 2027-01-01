@@ -8,17 +8,18 @@ import { payoutLine } from "@/lib/merchant/words";
 
 // The sales, refunds and disputes in a payout. Wide screens show how the fee came off;
 // a phone gets what the line is and what it added, like the other lists (Records).
+// A tablet has room for the sums and puts the kind of line under its name.
 export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
   return (
-    <Table className="big-text:block">
+    <Table className="big-text:block lg:max-xl:[&_td]:px-1 lg:max-xl:[&_th]:px-1">
       <TableHeader className="max-md:sr-only">
         <TableRow>
-          <TableHead className="pl-6">What</TableHead>
-          <TableHead className="max-md:hidden">Type</TableHead>
+          <TableHead>What</TableHead>
+          <TableHead className="max-xl:hidden">Type</TableHead>
           <TableHead className="max-md:hidden">Date</TableHead>
           <TableHead className="text-right max-md:hidden">Amount</TableHead>
           <TableHead className="text-right max-md:hidden">Fee</TableHead>
-          <TableHead className="pr-6 text-right">In this payout</TableHead>
+          <TableHead className="text-right">In this payout</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody className="big-text:block">
@@ -28,7 +29,7 @@ export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
           const type = payoutLine(line.type);
           return (
             <TableRow key={line.id} className="relative big-text:block">
-              <TableCell className="py-3.5 pl-5 max-md:w-full max-md:max-w-0 md:pl-6 big-text:block big-text:max-w-none big-text:pb-0">
+              <TableCell className="py-3.5 max-md:w-full max-md:max-w-0 big-text:block big-text:max-w-none big-text:pb-0">
                 {href ? (
                   <Link
                     href={href}
@@ -44,14 +45,15 @@ export function PayoutLines({ lines }: { lines: PayoutTransaction[] }) {
                   {name === type ? null : `${type}, `}
                   <Time at={line.created} />
                 </span>
+                {name !== type && <span className="text-muted-foreground hidden text-xs md:max-xl:block">{type}</span>}
               </TableCell>
-              <TableCell className="text-muted-foreground max-md:hidden">{name === type ? null : type}</TableCell>
+              <TableCell className="text-muted-foreground max-xl:hidden">{name === type ? null : type}</TableCell>
               <TableCell className="text-muted-foreground max-md:hidden">
                 <Time at={line.created} />
               </TableCell>
               <TableCell className="tabular text-right max-md:hidden">{restMoney(line.amount, line.currency)}</TableCell>
               <TableCell className="text-muted-foreground tabular text-right max-md:hidden">{Number(line.fee) === 0 ? null : restMoney((-BigInt(line.fee)).toString(), line.currency)}</TableCell>
-              <TableCell className="tabular py-3.5 pr-5 text-right font-semibold md:pr-6 big-text:block big-text:pt-1 big-text:pl-5 big-text:text-left">{restMoney(line.net, line.currency)}</TableCell>
+              <TableCell className="tabular py-3.5 text-right font-semibold big-text:block big-text:pt-1 big-text:pl-0.5 big-text:text-left">{restMoney(line.net, line.currency)}</TableCell>
             </TableRow>
           );
         })}

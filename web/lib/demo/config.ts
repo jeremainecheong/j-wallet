@@ -67,7 +67,7 @@ export const demoPin = (shop: string) => (demoEnabled && shop === PERSONAS.merch
 export function roleAt(pathname: string): DemoRole | null {
   const first = pathname.split("/")[1];
   if (["dashboard", "till"].includes(first)) return "merchant";
-  if (["risk", "recon", "disputes", "ledger", "audit", "ops", "customers", "help-desk", "incidents", "personal-data"].includes(first)) return "operator";
+  if (["risk", "recon", "disputes", "ledger", "audit", "ops", "customers", "help-desk", "incidents", "features", "personal-data"].includes(first)) return "operator";
   if (["wallet", "checkout", "t", "inbox"].includes(first)) return "buyer";
   return null;
 }

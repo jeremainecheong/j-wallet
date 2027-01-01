@@ -6,7 +6,7 @@ export function RoleNotice({ children }: { children: React.ReactNode }) {
   return (
     <Card>
       <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-        <ArtIcon name="shield" className="text-foreground/80" />
+        <ArtIcon name="key" />
         <p className="font-medium text-pretty">{children}</p>
         <p className="text-muted-foreground text-sm">Ask one of them if you need something here.</p>
       </CardContent>

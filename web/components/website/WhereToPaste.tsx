@@ -11,19 +11,19 @@ const PLACES: { name: string; steps: string[]; note?: string }[] = [
 
 export function WhereToPaste() {
   return (
-    <div className="surface divide-border/60 divide-y px-6">
+    <div className="divide-y border-y">
       {PLACES.map(({ name, steps, note }) => (
         <details key={name} name="where-to-paste" className="group">
-          <summary className="focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between rounded-lg py-4 font-medium outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+          <summary className="focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between rounded-lg py-5 text-lg font-semibold tracking-tight outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
             {name}
             <ChevronDownIcon className="text-muted-foreground size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
           </summary>
-          <ol className="text-muted-foreground list-decimal space-y-1.5 pb-5 pl-5 text-sm">
+          <ol className="text-muted-foreground max-w-xl list-decimal space-y-1.5 pb-6 pl-5">
             {steps.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
-          {note && <p className="-mt-2 pb-5 text-sm">{note}</p>}
+          {note && <p className="-mt-3 max-w-xl pb-6 text-sm text-pretty">{note}</p>}
         </details>
       ))}
     </div>

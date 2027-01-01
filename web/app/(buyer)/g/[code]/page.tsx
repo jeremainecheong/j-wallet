@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { giftCard } from "@/lib/buyer/giftCard";
-import { StatusCard } from "../../checkout/[orderId]/parts";
+import { cn } from "@/lib/utils";
+import { CHECKOUT, StatusCard } from "../../checkout/[orderId]/parts";
 import { OpenCard } from "./OpenCard";
 
 type Params = Promise<{ code: string }>;
@@ -19,8 +20,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function GiftCardPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
-      <div className="mx-auto w-full max-w-md">
-        <Suspense fallback={<Skeleton className="h-[30rem] rounded-[2rem]" aria-label="Loading" />}>
+      <div className={cn(CHECKOUT, "pt-4 md:pt-10")}>
+        <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" aria-label="Loading" />}>
           <Opened params={params} />
         </Suspense>
       </div>
@@ -32,7 +33,7 @@ async function Opened({ params }: { params: Params }) {
   const card = await giftCard((await params).code);
   if (!card) {
     return (
-      <StatusCard art="lost" title="There is no gift card here">
+      <StatusCard art="gift" title="There is no gift card here">
         Check that you have the whole address, or ask whoever sent it to you.
       </StatusCard>
     );

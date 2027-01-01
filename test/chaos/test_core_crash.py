@@ -23,13 +23,16 @@ START = os.environ.get("CHAOS_CORE_START_CMD")
 @pytest.mark.skipif(not (KILL and START), reason="set CHAOS_CORE_KILL_CMD and CHAOS_CORE_START_CMD")
 def test_core_killed_mid_load_loses_and_doubles_nothing(core, db):
     result: dict[str, runner.RunResult] = {}
+    loading = threading.Event()
     load = threading.Thread(
         target=lambda: result.update(
-            run=runner.run_scenario(core, "spread", DB_URL, threads=8, duration_s=8, wallets=40)
+            run=runner.run_scenario(core, "spread", DB_URL, threads=8, duration_s=8, wallets=40, loading=loading)
         )
     )
     load.start()
-    time.sleep(3)  # setup plus a little steady load
+    # Opening the wallets takes longer on a busy machine. Killed during that, core is back before the load begins.
+    assert loading.wait(timeout=120), "the load never began"
+    time.sleep(1)
     subprocess.run(KILL, shell=True, check=True)
     time.sleep(1)
     subprocess.run(START, shell=True, check=True)

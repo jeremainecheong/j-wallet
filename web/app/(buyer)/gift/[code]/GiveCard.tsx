@@ -15,19 +15,16 @@ import { graphql } from "@/lib/graphql";
 import { formatMoney } from "@/lib/money";
 import { plainMoney } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
+import { TILE, TILE_ON } from "../../checkout/[orderId]/parts";
 import { MoveError } from "../../wallet/parts";
 import { useIdempotencyKey } from "../../wallet/useIdempotencyKey";
 
 const MESSAGE_LENGTH = 200;
 const OTHER = "other";
 
-const pick = (on: boolean) =>
-  cn(
-    "has-focus-visible:ring-ring/50 cursor-pointer rounded-2xl border has-focus-visible:ring-[3px]",
-    on ? "border-primary bg-primary/5" : "hover:bg-muted/60",
-  );
+const pick = (on: boolean) => cn(TILE, "has-focus-visible:ring-ring/50 cursor-pointer has-focus-visible:ring-[3px]", on ? TILE_ON : "hover:bg-muted");
 
-// Making a gift card: the card itself on top, filling in as they type, then paying for it like anything else.
+// Making a gift card: the card itself, filling in as they type, beside the form. Then it is paid for like anything else.
 export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
   const router = useRouter();
   const keys = useIdempotencyKey();
@@ -76,25 +73,23 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
   }
 
   return (
-    <div className="space-y-4">
-      <GiftFace
-        shop={shop.merchantName}
-        amount={"amount" in amount ? formatMoney(amount.amount) : formatMoney({ ...shop.least, amountMinor: "0" })}
-        note="They can spend it all at once or bit by bit. It never runs out."
-        {...words}
-      />
+    <div className="grid items-start gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <GiftFace shop={shop.merchantName} amount={"amount" in amount ? formatMoney(amount.amount) : formatMoney({ ...shop.least, amountMinor: "0" })} {...words} className="lg:sticky lg:top-24" />
+      <div>
+        <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance break-words md:text-[2.75rem]">Give a gift card for {shop.merchantName}</h1>
+        <p className="text-muted-foreground mt-3 mb-8 text-lg text-pretty">They can spend it all at once or bit by bit. It never runs out.</p>
       <form
-        className="surface space-y-6 p-6"
+        className="space-y-7"
         onSubmit={(event) => {
           event.preventDefault();
           void buy();
         }}
       >
         <fieldset disabled={busy} className="min-w-0">
-          <legend className="mb-2 text-sm font-medium">How much?</legend>
-          <div className="big-text:grid-cols-2 grid grid-cols-4 gap-2">
+          <legend className="mb-3 font-semibold">How much?</legend>
+          <div className="big-text:grid-cols-2 grid grid-cols-4 gap-2.5">
             {[...usual.map((money) => ({ value: money.amountMinor, label: plainMoney(money) })), { value: OTHER, label: "Other" }].map(({ value, label }) => (
-              <label key={value} className={cn(pick(chosen === value), "tabular grid min-h-12 place-items-center px-1 font-medium")}>
+              <label key={value} className={cn(pick(chosen === value), "tabular min-h-14 items-center px-1 font-semibold")}>
                 <input type="radio" name="amount" value={value} checked={chosen === value} onChange={() => setChosen(value)} className="sr-only" />
                 {label}
               </label>
@@ -114,7 +109,7 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
                 aria-invalid={wrongAmount !== null || undefined}
                 aria-describedby="gift-amount-help"
                 onChange={(event) => setTyped(event.target.value)}
-                className="h-11"
+                className="h-13 text-base"
               />
               <p id="gift-amount-help" role="status" className="text-muted-foreground text-sm">
                 {wrongAmount ?? `From ${plainMoney(shop.least)} to ${plainMoney(shop.most)}`}
@@ -125,16 +120,16 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
         <div className="big-text:grid-cols-1 grid grid-cols-2 gap-3">
           <div className="grid gap-2">
             <Label htmlFor="gift-toName">For</Label>
-            <Input {...word("toName")} maxLength={60} placeholder="Ana" className="h-11" />
+            <Input {...word("toName")} maxLength={60} placeholder="Ana" className="h-13 text-base" />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="gift-fromName">From</Label>
-            <Input {...word("fromName")} maxLength={60} placeholder="Theo" className="h-11" />
+            <Input {...word("fromName")} maxLength={60} placeholder="Theo" className="h-13 text-base" />
           </div>
         </div>
         <div className="grid gap-2">
           <Label htmlFor="gift-message">Message (optional)</Label>
-          <Textarea {...word("message")} maxLength={MESSAGE_LENGTH} rows={3} placeholder="Happy birthday!" />
+          <Textarea {...word("message")} maxLength={MESSAGE_LENGTH} rows={3} placeholder="Happy birthday!" className="text-base" />
           {words.message.length > MESSAGE_LENGTH - 40 && (
             <p className="text-muted-foreground text-sm" role="status">
               {MESSAGE_LENGTH - words.message.length} characters left
@@ -142,23 +137,23 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
           )}
         </div>
         <fieldset disabled={busy} className="min-w-0">
-          <legend className="mb-2 text-sm font-medium">How do they get it?</legend>
-          <div className="big-text:grid-cols-1 grid grid-cols-2 gap-2">
+          <legend className="mb-3 font-semibold">How do they get it?</legend>
+          <div className="big-text:grid-cols-1 grid grid-cols-2 gap-2.5">
             {[
               { value: false, label: "I pass it on", hint: "You get a link to send" },
               { value: true, label: "By email", hint: "As soon as you have paid" },
             ].map(({ value, label, hint }) => (
-              <label key={label} className={cn(pick(byEmail === value), "p-3")}>
+              <label key={label} className={pick(byEmail === value)}>
                 <input type="radio" name="delivery" checked={byEmail === value} onChange={() => setByEmail(value)} className="sr-only" />
-                <span className="block text-sm font-medium">{label}</span>
-                <span className="text-muted-foreground block text-xs">{hint}</span>
+                <span className="font-semibold">{label}</span>
+                <span className="text-muted-foreground text-sm">{hint}</span>
               </label>
             ))}
           </div>
           {byEmail && (
             <div className="mt-3 grid gap-2">
               <Label htmlFor="gift-email">Their email address</Label>
-              <Input id="gift-email" type="email" inputMode="email" autoComplete="off" required value={toEmail} onChange={(event) => setToEmail(event.target.value)} placeholder="ana@example.com" className="h-11" />
+              <Input id="gift-email" type="email" inputMode="email" autoComplete="off" required value={toEmail} onChange={(event) => setToEmail(event.target.value)} placeholder="ana@example.com" className="h-13 text-base" />
             </div>
           )}
         </fieldset>
@@ -167,8 +162,9 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
           {busy && <Loader2 className="animate-spin" />}
           {"amount" in amount ? `Continue with ${formatMoney(amount.amount)}` : "Continue"} {!busy && <ArrowRight />}
         </Button>
-        <p className="text-muted-foreground text-center text-sm text-pretty">You need no account. {shop.merchantName} can refund whatever has not been spent.</p>
+        <p className="text-muted-foreground text-pretty">You need no account. {shop.merchantName} can refund whatever has not been spent.</p>
       </form>
+      </div>
     </div>
   );
 }

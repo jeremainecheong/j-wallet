@@ -37,8 +37,8 @@ export function BlockedPeople() {
 
   if (people.length === 0) return null;
   return (
-    <section className="space-y-2.5" aria-labelledby="blocked-people">
-      <h2 id="blocked-people" className="text-muted-foreground pl-4 text-xs font-semibold tracking-[0.12em] uppercase">
+    <section className="space-y-4" aria-labelledby="blocked-people">
+      <h2 id="blocked-people" className="text-[1.05rem] font-semibold tracking-tight">
         Blocked people
       </h2>
       <ul className="surface divide-y px-4" data-testid="blocked">

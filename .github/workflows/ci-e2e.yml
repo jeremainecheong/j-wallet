@@ -35,6 +35,8 @@ jobs:
       - name: Install gems
         run: for d in core orchestrator stripe_bridge edge_api; do (cd ruby/$d && bundle install --jobs 4); done
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false # the Stripe fake still runs under uv when the job ends, and pruning would wait for it
       - name: Start the stack
         run: test/e2e/start-stack.sh
       - name: End-to-end tests

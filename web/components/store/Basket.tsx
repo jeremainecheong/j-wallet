@@ -1,5 +1,6 @@
 "use client";
 
+import { Photo } from "@/components/products/Photo";
 import type { TaxSettings } from "@/lib/tax";
 import { changeQuantity, type Cart } from "@/lib/till/cart";
 import { due, roomFor } from "@/lib/store/basket";
@@ -17,9 +18,10 @@ export function Basket({ cart, products, tax, money, onChange }: Props) {
         {cart.map((line) => {
           const product = products.find(({ id }) => id === line.item);
           return (
-            <li key={line.key} className="flex items-center gap-3 py-3">
+            <li key={line.key} className="flex items-center gap-4 py-3.5">
+              {product?.photo && <Photo id={product.photo} className="bg-shelf size-15 shrink-0 rounded-[0.875rem]" />}
               <div className="min-w-0 flex-1">
-                <p className="font-medium break-words">
+                <p className="font-semibold break-words">
                   {!onChange && <span className="tabular">{line.quantity} × </span>}
                   {line.name}
                 </p>
@@ -43,7 +45,7 @@ export function Basket({ cart, products, tax, money, onChange }: Props) {
       </ul>
       <dl className="space-y-1.5 border-t pt-4">
         {added.map(({ name, amount }) => (
-          <div key={name} className="text-muted-foreground flex justify-between gap-4 text-sm">
+          <div key={name} className="text-muted-foreground flex justify-between gap-4">
             <dt>{name}</dt>
             <dd className="tabular">{money(amount)}</dd>
           </div>

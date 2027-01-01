@@ -1,9 +1,12 @@
+import { cn } from "@/lib/utils";
+
 // Small line drawings of what there is to try.
 export const SIDE = 72;
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
 
+// Its lines are the colour of the words around it, and what is hollow shows --under, the colour of its ground.
 export const Drawing = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <svg aria-hidden viewBox={`0 0 ${SIDE} ${SIDE}`} className={className}>
+  <svg aria-hidden viewBox={`0 0 ${SIDE} ${SIDE}`} className={cn("[--under:var(--background)] [&_*]:[stroke-width:1.5]", className)}>
     {children}
   </svg>
 );
@@ -67,7 +70,7 @@ export function Trip() {
     <g {...line}>
       <path d="M10 36h26M36 14v44M36 24h26M36 48h26" opacity={0.65} />
       {parts.map(([x, y], i) => (
-        <rect key={i} x={x - 6} y={y - 6} width="12" height="12" rx="3.5" fill={i === 0 || i === 2 ? "currentColor" : "var(--vault)"} />
+        <rect key={i} x={x - 6} y={y - 6} width="12" height="12" rx="3.5" fill={i === 0 || i === 2 ? "currentColor" : "var(--under)"} />
       ))}
     </g>
   );
@@ -112,7 +115,7 @@ export function Chain() {
       <circle {...line} cx="36" cy="13" r="5.5" />
       <circle cx="36" cy="13" r="1.8" fill="currentColor" />
       {[10, 27, 44, 62].map((x) => (
-        <circle key={x} {...line} cx={x} cy="50" r="6" fill={x === 44 ? "currentColor" : "var(--vault)"} />
+        <circle key={x} {...line} cx={x} cy="50" r="6" fill={x === 44 ? "currentColor" : "var(--under)"} />
       ))}
     </>
   );
@@ -139,8 +142,8 @@ export function Islands() {
       <path d="M16 18L56 30" stroke="currentColor" fill="none" />
       <path d="M16 18L42 60M56 30L42 60" stroke="currentColor" strokeDasharray="2 3" opacity="0.6" fill="none" />
       <circle cx="16" cy="18" r="8" fill="currentColor" />
-      <circle cx="56" cy="30" r="8" fill="var(--vault)" stroke="currentColor" />
-      <circle cx="42" cy="60" r="8" fill="var(--vault)" stroke="currentColor" strokeDasharray="3 3" />
+      <circle cx="56" cy="30" r="8" fill="var(--under)" stroke="currentColor" />
+      <circle cx="42" cy="60" r="8" fill="var(--under)" stroke="currentColor" strokeDasharray="3 3" />
     </>
   );
 }

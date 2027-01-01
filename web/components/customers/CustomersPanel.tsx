@@ -1,13 +1,14 @@
 "use client";
 
 import { TrendChart } from "@/components/charts/TrendChart";
+import { Headline } from "@/components/merchant/Stage";
 import { plural, sumGroups, type CustomerPage } from "@/lib/merchant/customers";
 
 const weekLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-// Are people coming back? Customers week by week, and how many of them had been before.
-export function CustomersPanel({ page }: { page: Pick<CustomerPage, "weeks" | "month" | "groups" | "lapsed_days"> }) {
-  const { weeks, month, groups, lapsed_days } = page;
+// Customers week by week, and how many of them had been before.
+export function CustomersPanel({ page }: { page: Pick<CustomerPage, "weeks" | "month" | "groups"> }) {
+  const { weeks, month, groups } = page;
   const points = weeks.map((week) => ({
     label: weekLabel(week.starts_on),
     value: week.customers,
@@ -16,43 +17,17 @@ export function CustomersPanel({ page }: { page: Pick<CustomerPage, "weeks" | "m
   }));
   const all = sumGroups(groups, "count");
   return (
-    <section aria-label="How many customers come" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem]" data-testid="customers-panel">
-      <div className="p-6 md:p-8">
-        <TrendChart points={points} label="Customers each week, last 12 weeks" className="mt-6 h-32 cursor-crosshair md:h-40">
-          {(week) => (
-            <div>
-              <h2 className="text-vault-muted text-sm">{week ? `Customers, week of ${week.label}` : "Customers in 30 days"}</h2>
-              <p className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]" data-testid="customers-month">
-                {(week?.value ?? month).toLocaleString("en-US")}
-              </p>
-              <p className="text-vault-muted mt-3 text-sm">
-                {week ? `${week.note} of them had been before` : `${plural(all, "person", "people")} since you started, everyone who paid signed in to jwallet.`}
-              </p>
-            </div>
-          )}
-        </TrendChart>
-        <div className="text-vault-muted mt-3 flex justify-between text-xs">
-          <span>{points[0]?.label}</span>
-          <span>This week</span>
-        </div>
-      </div>
-      <dl className="grid border-t border-white/12 max-sm:divide-y sm:grid-cols-3 sm:divide-x [&>*]:border-white/12">
-        <Figure label="Regulars" value={sumGroups(groups, "count", "regular").toLocaleString("en-US")} note="Four visits or more, and still coming" />
-        <Figure label="Stopped coming" value={sumGroups(groups, "count", "lapsed").toLocaleString("en-US")} note={`No visit in ${lapsed_days} days`} />
-        <Figure label="Agreed to hear from you" value={sumGroups(groups, "agreed").toLocaleString("en-US")} note="They say so after paying" />
-      </dl>
+    <section aria-label="How many customers come" className="rise-in grid items-center gap-x-14 gap-y-6 border-y py-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" style={{ "--i": 1 } as React.CSSProperties} data-testid="customers-panel">
+      <TrendChart points={points} label="Customers each week, last 12 weeks" className="text-primary h-28 cursor-crosshair md:h-32">
+        {(week) => (
+          <Headline
+            label={week ? `Customers, week of ${week.label}` : "Customers in 30 days"}
+            value={(week?.value ?? month).toLocaleString("en-US")}
+            testId="customers-month"
+            note={week ? `${week.note} of them had been before` : `${plural(all, "person", "people")} since you started, everyone who paid signed in to jwallet.`}
+          />
+        )}
+      </TrendChart>
     </section>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="px-6 py-5 max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:gap-4 md:px-8">
-      <dt className="text-vault-muted text-sm">{label}</dt>
-      <dd className="max-sm:text-right">
-        <span className="tabular block text-xl font-semibold tracking-tight sm:mt-1 sm:text-2xl">{value}</span>
-        <span className="text-vault-muted text-xs">{note}</span>
-      </dd>
-    </div>
   );
 }

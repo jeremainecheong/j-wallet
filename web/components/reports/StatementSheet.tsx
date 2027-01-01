@@ -1,3 +1,4 @@
+import { Lockup } from "@/components/shell/Logo";
 import { restMoney } from "@/lib/merchant/format";
 import { dayText } from "@/lib/reports/days";
 import type { Statement } from "@/lib/reports/types";
@@ -12,20 +13,21 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
   const sum = steps(totals, null).filter(({ key }) => key !== "kept");
   const held = accounts.filter((account) => account.closing !== 0);
   return (
-    <section aria-label="Statement" className="surface overflow-hidden print:rounded-none print:border-0 print:shadow-none">
-      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 p-6 md:p-8">
+    <section aria-label="Statement" className="rise-in max-w-3xl">
+      <Lockup className="mb-7 hidden text-[1.7rem] text-[#455d49] print:flex" />
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 pb-7">
         <div className="min-w-0">
-          <h2 className="font-display text-2xl break-words">{shop}</h2>
+          <h2 className="font-display text-[2.1rem] leading-[0.95] break-words">{shop}</h2>
           <p className="text-muted-foreground mt-1 text-sm">{address}</p>
         </div>
-        <p className="text-sm sm:text-right">
+        <p className="sm:text-right">
           <span className="block font-medium">Statement</span>
           <span className="text-muted-foreground">
             {long(from)} to {long(to)}
           </span>
         </p>
       </header>
-      <table className="w-full border-t text-[0.95rem]" data-testid="statement">
+      <table className="w-full border-t" data-testid="statement">
         <thead className="sr-only">
           <tr>
             <th scope="col">What</th>
@@ -43,7 +45,7 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
         </tbody>
       </table>
       {held.length > 0 && (
-        <div className="text-muted-foreground space-y-1 border-t px-6 py-5 text-sm md:px-8">
+        <div className="text-muted-foreground space-y-1.5 border-t py-6">
           <p className="text-foreground font-medium">Where the {money(closing)} was</p>
           {held.map((account) => (
             <p key={account.purpose} className="flex justify-between gap-4">
@@ -54,7 +56,7 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
         </div>
       )}
       {(totals.tax !== 0 || totals.tips !== 0) && (
-        <p className="text-muted-foreground border-t px-6 py-5 text-sm md:px-8">
+        <p className="text-muted-foreground border-t py-6 text-sm">
           After refunds, sales include {[totals.tax !== 0 && `${money(totals.tax)} of sales tax`, totals.tips !== 0 && `${money(totals.tips)} of tips`].filter(Boolean).join(" and ")}.
         </p>
       )}
@@ -64,11 +66,11 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
 
 function Line({ name, amount, strong, total }: { name: string; amount: string; strong?: boolean; total?: boolean }) {
   return (
-    <tr className={cn("border-b last:border-b-0", strong && "font-semibold", total && "border-t-foreground border-t-2")}>
-      <th scope="row" className={cn("py-3.5 pr-4 pl-6 text-left md:pl-8", !strong && "font-normal")}>
+    <tr className={cn("border-b last:border-b-0", strong && "font-semibold", total && "border-t-foreground border-t-2 text-lg")}>
+      <th scope="row" className={cn("py-4 pr-4 text-left print:py-2.5", !strong && "font-normal")}>
         {name}
       </th>
-      <td className="tabular py-3.5 pr-6 text-right whitespace-nowrap md:pr-8">{amount}</td>
+      <td className="tabular py-4 text-right whitespace-nowrap print:py-2.5">{amount}</td>
     </tr>
   );
 }

@@ -106,7 +106,7 @@ function TopUp({
         </DialogDescription>
       </DialogHeader>
       {bank && !owes && (
-        <div className="bg-foreground/6 grid grid-cols-2 gap-1 rounded-full p-1" role="group" aria-label="Top up from">
+        <div className="bg-primary/6 grid grid-cols-2 gap-1 rounded-full p-1" role="group" aria-label="Top up from">
           {(["bank", "card"] as const).map((choice) => (
             <button
               key={choice}

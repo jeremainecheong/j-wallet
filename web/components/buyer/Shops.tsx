@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SET_SHOP_CONSENT_MUTATION, SHOPS_QUERY, type SetShopConsentData, type SetShopConsentVariables, type ShopConsent, type ShopsData } from "@/graphql/shops";
@@ -47,8 +47,8 @@ export function Shops() {
 
   if (!loaded) return null;
   return (
-    <section ref={section} id="shops" className="space-y-2.5" aria-labelledby="shops-title">
-      <h2 id="shops-title" className="text-muted-foreground pl-4 text-xs font-semibold tracking-[0.12em] uppercase">
+    <section ref={section} id="shops" className="space-y-4" aria-labelledby="shops-title">
+      <h2 id="shops-title" className="text-[1.05rem] font-semibold tracking-tight">
         Shops
       </h2>
       <div className="surface divide-y px-4" data-testid="shops">
@@ -57,7 +57,7 @@ export function Shops() {
           return (
             <div key={shop.merchantId} className="py-3.5">
               <label className="flex cursor-pointer items-center gap-3">
-                <Coin name={name} className="size-9 text-sm" />
+                <ShopMark name={name} className="size-9 text-sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{name}</span>
                   <span className="text-muted-foreground block text-sm">{shop.messages ? "Can write to you, at most once a week" : "Does not write to you"}</span>

@@ -1,21 +1,22 @@
-/* Fern & Field's own look, on purpose nothing like ours. */
+/* Fern & Field's own look, on purpose nothing like ours: its navy and its pale yellow, and a serif. */
 .page {
-  --paper: #f5efe2;
-  --leaf: #22392b;
+  --ink: #1f2e4a;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  color: var(--leaf);
+  background: #fff;
+  color: var(--ink);
   color-scheme: light;
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --jwallet-button-background: var(--leaf);
-  --jwallet-button-color: var(--paper);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  --jwallet-button-background: var(--ink);
+  --jwallet-button-color: #fff;
+  --jwallet-button-radius: 0.125rem;
 }
 .note {
   padding: 0.75rem 1.25rem;
-  background: var(--leaf);
-  color: var(--paper);
+  background: #f7e8ae;
   font-size: 0.9375rem;
   text-align: center;
 }
@@ -27,7 +28,7 @@
 .main,
 .foot {
   width: 100%;
-  max-width: 68rem;
+  max-width: 74rem;
   margin-inline: auto;
   padding-inline: 1.5rem;
 }
@@ -37,38 +38,67 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 0.25rem 1.5rem;
-  padding-block: 1.75rem;
+  padding-block: 1.5rem;
+  border-bottom: 1px solid rgb(31 46 74 / 0.18);
 }
 .name {
-  font-size: 1.5rem;
-  font-style: italic;
+  font-size: 1.75rem;
 }
 .main {
   flex: 1;
 }
 .hero {
-  padding-block: clamp(2.5rem, 9vw, 6.5rem);
+  display: grid;
+  align-items: end;
+  gap: 2.5rem 4rem;
+  padding-block: 2.5rem 5rem;
 }
 .hero h1 {
-  max-width: 13ch;
-  font-size: clamp(2.6rem, 9vw, 5.75rem);
-  line-height: 1;
-  letter-spacing: -0.025em;
+  max-width: 11ch;
+  font-size: clamp(2.75rem, 8.2vw, 5.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .hero p {
   max-width: 34ch;
-  margin-top: 1.75rem;
+  margin-top: 1.5rem;
   font-size: 1.25rem;
-  line-height: 1.5;
+}
+.hero img {
+  width: 100%;
+  height: auto;
 }
 .shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: 1.25rem;
+  gap: 2.5rem;
   min-height: 15rem;
-  --jwallet-card-radius: 0.25rem;
-  --jwallet-button-radius: 0.25rem;
+  --jwallet-card-radius: 0;
+}
+.shelf img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.goods {
+  margin-top: 5rem;
+}
+.goods h2,
+.tips h2 {
+  font-size: 1.875rem;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+.goods ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+.goods img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.75rem;
 }
 .tips {
   display: flex;
@@ -76,25 +106,39 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
-  margin-block: 3.5rem;
-  padding-block: 2rem;
-  border-block: 1px solid rgb(34 57 43 / 0.25);
+  margin-block: 5rem 3rem;
+  padding-block: 2.25rem;
+  border-block: 1px solid rgb(31 46 74 / 0.18);
   --jwallet-button-background: transparent;
-  --jwallet-button-color: var(--leaf);
-  --jwallet-button-radius: 0.25rem;
-}
-.tips h2 {
-  font-size: 1.75rem;
-  line-height: 1.2;
+  --jwallet-button-color: var(--ink);
 }
 .tips p {
   margin-top: 0.35rem;
 }
 .closed {
-  padding-block: 3rem;
+  padding-block: 2rem;
+  border-block: 1px solid rgb(31 46 74 / 0.18);
   font-size: 1.25rem;
 }
 .foot {
-  padding-block: 2rem;
+  padding-block: 2rem 2.5rem;
   font-size: 0.9375rem;
+}
+@media (min-width: 48rem) {
+  .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .goods ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
+    padding-block: 3rem 6rem;
+  }
+  .hero > div {
+    padding-bottom: 2rem;
+  }
 }

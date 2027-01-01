@@ -5,8 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { finishSignIn, startSignIn } from "@/app/(account)/actions";
 import { ArrowLeft, Loader2, Sparkles } from "@/components/icons";
+import { Asking } from "./AccountPage";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OtpInput } from "@/components/ui/otp-input";
@@ -91,29 +91,24 @@ export function SignInFlow({
 
   if (step) {
     return (
-      <Card>
-        <CardHeader>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground -ml-2 w-fit"
-            onClick={() => {
-              setStep(null);
-              setError(null);
-            }}
-          >
-            <ArrowLeft /> Back
-          </Button>
-          <CardTitle className="font-display text-2xl">
-            <h1>Check your email</h1>
-          </CardTitle>
-          <CardDescription>
-            Enter the code we sent to <span className="text-foreground font-medium break-all">{step.email}</span>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground mb-4 -ml-3 w-fit"
+          onClick={() => {
+            setStep(null);
+            setError(null);
+          }}
+        >
+          <ArrowLeft /> Back
+        </Button>
+        <Asking title="Check your email">
+          Enter the code we sent to <span className="text-foreground font-medium break-all">{step.email}</span>.
+        </Asking>
+        <div className="space-y-5">
           {step.devCode && (
-            <div className="bg-muted flex items-center gap-3 rounded-xl p-3 text-sm">
+            <div className="bg-accent flex items-center gap-3 rounded-[1.25rem] p-3 pl-4 text-sm">
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="flex-1">
                 Sandbox: your code is{" "}
@@ -166,53 +161,46 @@ export function SignInFlow({
             </span>
             <ResendButton resendAt={step.resendAt} busy={busy === "start"} onResend={() => void start(step.email)} />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-display text-2xl">
-          <h1>{title}</h1>
-        </CardTitle>
-        <CardDescription className="text-pretty">{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void start(email);
-          }}
-          noValidate
-          className="space-y-4"
-        >
-          <div className="grid gap-2">
-            <Label htmlFor="team-email">Work email</Label>
-            <Input
-              id="team-email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoFocus={!invite}
-              readOnly={Boolean(invite)}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@company.com"
-              className="read-only:bg-muted h-11"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errorId : undefined}
-            />
-          </div>
-          {problem}
-          <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
-            {busy === "start" && <Loader2 className="animate-spin" />}
-            {busy === "start" ? "Sending code…" : submitLabel}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <div>
+      <Asking title={title}>{description}</Asking>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void start(email);
+        }}
+        noValidate
+        className="space-y-4"
+      >
+        <div className="grid gap-2">
+          <Label htmlFor="team-email">Work email</Label>
+          <Input
+            id="team-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoFocus={!invite}
+            readOnly={Boolean(invite)}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@company.com"
+            className="read-only:bg-muted h-13 text-base"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+          />
+        </div>
+        {problem}
+        <Button type="submit" size="xl" className="w-full" disabled={busy !== null}>
+          {busy === "start" && <Loader2 className="animate-spin" />}
+          {busy === "start" ? "Sending code…" : submitLabel}
+        </Button>
+      </form>
+    </div>
   );
 }
 
@@ -235,7 +223,7 @@ function ResendButton({ resendAt, busy, onResend }: { resendAt: number; busy: bo
 export function SessionEndedNotice() {
   if (useSearchParams().get("ended") !== "1") return null;
   return (
-    <p className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-center text-sm" role="status">
+    <p className="bg-vault mb-7 rounded-[0.875rem] px-4 py-3 text-sm" role="status">
       You were signed out. Sign in again to carry on.
     </p>
   );

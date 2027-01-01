@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Inbox", robots: { index: false } };
 
 export default function InboxPage() {
   return (
-    <BuyerShell inboxLink={false}>
+    <BuyerShell inboxLink={false} wide>
       <DemoInbox />
     </BuyerShell>
   );

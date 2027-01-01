@@ -5,7 +5,7 @@ import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
 
 export const metadata: Metadata = {
-  title: { template: "%s · jwallet ops", default: "jwallet ops" },
+  title: { template: "%s · jwallet staff", default: "jwallet staff" },
 };
 
 const items: NavItem[] = [
@@ -31,7 +31,7 @@ const items: NavItem[] = [
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
   return (
     <ConsoleShell
-      area="Ops"
+      band="Staff"
       items={items}
       search="customers"
       identity={

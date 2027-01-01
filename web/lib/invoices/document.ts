@@ -44,6 +44,11 @@ const METHOD: Record<string, string> = {
 };
 export const methodText = (method: string) => METHOD[method.toLowerCase()] ?? method.toLowerCase().replace(/_/g, " ");
 
+// A good ending is stamped in green ink, any other in red.
+export const inkOf = (mark: string) => (mark === "Paid" || mark === "Accepted" ? "#33603f" : "#a8322b");
+// A long word leans less, so that the stamp keeps off what is printed above it.
+export const leanOf = (mark: string) => (mark.length > 6 ? -7 : -14);
+
 // "January 31, 2027". A day has no time zone, so it is read and written in the same one.
 export function dayText(day: string, month: "long" | "short" = "long"): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric", timeZone: "UTC" });

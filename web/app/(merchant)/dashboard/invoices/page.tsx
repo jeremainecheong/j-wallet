@@ -6,13 +6,16 @@ import { ArrowRight, Plus, Search } from "@/components/icons";
 import { InvoiceSettingsDialog } from "@/components/invoices/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
+import { FILTER } from "@/components/merchant/filter";
 import { Records } from "@/components/merchant/Records";
+import { Headline, Tally } from "@/components/merchant/Stage";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { merchantApi, type List } from "@/lib/merchant/api";
 import { restMoney } from "@/lib/merchant/format";
 import { dateLine, INVOICE_TABS, invoiceStatus, rowNote, type Invoice, type InvoiceSummary } from "@/lib/merchant/invoices";
@@ -78,14 +81,9 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       {(summary.unpaid.count > 0 || summary.collected.count > 0) && <Owed summary={summary} />}
       <section aria-label={kind === "quote" ? "Quotes" : "Invoices"} className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label="Show" className="bg-foreground/6 flex w-fit gap-1 rounded-full p-1">
+          <nav aria-label="Show" className="flex w-fit gap-1">
             {(["invoice", "quote"] as const).map((each) => (
-              <Link
-                key={each}
-                href={address({ kind: each })}
-                aria-current={each === kind ? "page" : undefined}
-                className="aria-[current]:bg-card focus-visible:ring-ring/50 rounded-full px-4 py-1.5 text-sm font-medium outline-none focus-visible:ring-[3px] aria-[current]:shadow-sm"
-              >
+              <Link key={each} href={address({ kind: each })} aria-current={each === kind ? "page" : undefined} className={cn(FILTER, "h-10 text-base")}>
                 {each === "quote" ? "Quotes" : "Invoices"}
               </Link>
             ))}
@@ -94,16 +92,16 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             {kind === "quote" && <input type="hidden" name="kind" value="quote" />}
             {status !== "all" && <input type="hidden" name="status" value={status} />}
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2" aria-hidden />
-            <Input key={view.q} type="search" name="q" defaultValue={view.q} placeholder="Customer or number" aria-label={`Search ${kind}s`} className="bg-card h-11 rounded-full pr-4 pl-11" />
+            <Input key={view.q} type="search" name="q" defaultValue={view.q} placeholder="Customer or number" aria-label={`Search ${kind}s`} className="h-11 pr-4 pl-11" />
           </form>
         </div>
-        <nav aria-label="Status" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-0">
+        <nav aria-label="Status" className="-mx-4 flex gap-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-0">
           {INVOICE_TABS[kind].map(([id, label]) => (
             <Link
               key={id}
               href={address({ kind, status: id, q: view.q })}
               aria-current={id === status ? "page" : undefined}
-              className="pressable bg-foreground/6 hover:bg-foreground/10 aria-[current]:bg-foreground aria-[current]:text-background focus-visible:ring-ring/50 flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
+              className={FILTER}
             >
               {label}
             </Link>
@@ -112,7 +110,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
         {page.data.length === 0 ? (
           <Empty kind={kind} narrowed={narrowed} />
         ) : (
-          <div className="surface overflow-hidden">
+          <div>
             <Records
               what="Customer"
               whenLabel={kind === "quote" ? "Open" : "Due"}
@@ -132,7 +130,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
               })}
             />
             {(page.has_more || view.after) && (
-              <div className="flex justify-between border-t p-3">
+              <div className="flex justify-between border-t pt-3">
                 {view.after ? (
                   <Button asChild variant="ghost">
                     <Link href={address({ ...view, after: "" })}>Newest</Link>
@@ -161,39 +159,45 @@ function Owed({ summary: { unpaid, overdue, collected } }: { summary: InvoiceSum
   const late = unpaid.amount > 0 ? (overdue.amount / unpaid.amount) * 100 : 0;
   const many = (count: number) => `${count} invoice${count === 1 ? "" : "s"}`;
   return (
-    <section aria-label="What you are owed" className="bg-vault ring-foil rise-in relative isolate grid grid-cols-1 gap-8 overflow-hidden rounded-[2rem] p-6 md:grid-cols-[1.4fr_1fr] md:p-8">
-      <div>
-        <h2 className="text-vault-muted text-sm">You are owed</h2>
-        <p className="tabular big-text:text-[12vw] mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{restMoney(unpaid.amount, unpaid.currency)}</p>
-        <div className="mt-6 h-1.5 max-w-md overflow-hidden rounded-full bg-white/12" aria-hidden>
-          <div className="bg-gold h-full rounded-full" style={{ width: `${late}%` }} />
+    <Tally aria-label="What you are owed">
+      <Headline
+        label="You are owed"
+        value={restMoney(unpaid.amount, unpaid.currency)}
+        note={overdue.count === 0 && (unpaid.count > 0 ? `${many(unpaid.count)}, none of them late.` : "Every invoice is paid.")}
+      />
+      <dl className="grid gap-5">
+        {overdue.count > 0 && (
+          <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4">
+            <dt>
+              <Link href={address({ status: "overdue" })} className="focus-visible:ring-ring/60 text-destructive rounded font-semibold underline underline-offset-4 outline-none focus-visible:ring-[3px]">
+                Overdue, on {many(overdue.count)}
+              </Link>
+            </dt>
+            <dd className="tabular font-semibold">{restMoney(overdue.amount, overdue.currency)}</dd>
+            <dd className="bg-foreground/10 col-span-2 mt-3 h-1.5 overflow-hidden rounded-full" aria-hidden>
+              <div className="bg-destructive bar-grow h-full rounded-full" style={{ width: `${late}%` }} />
+            </dd>
+          </div>
+        )}
+        <div className={cn("flex items-baseline justify-between gap-4", overdue.count > 0 && "border-t pt-5")}>
+          <dt className="text-muted-foreground">
+            Came in, last 30 days
+            <span className="block text-sm">
+              {collected.count} payment{collected.count === 1 ? "" : "s"}, before fees and refunds
+            </span>
+          </dt>
+          <dd className="tabular font-semibold">{restMoney(collected.amount, collected.currency)}</dd>
         </div>
-        <p className="mt-3 text-sm">
-          {overdue.count > 0 ? (
-            <Link href={address({ status: "overdue" })} className="focus-visible:ring-ring/60 rounded underline underline-offset-4 outline-none focus-visible:ring-[3px]">
-              {restMoney(overdue.amount, overdue.currency)} is overdue, on {many(overdue.count)}
-            </Link>
-          ) : (
-            <span className="text-vault-muted">{unpaid.count > 0 ? `${many(unpaid.count)}, none of them late` : "Every invoice is paid"}</span>
-          )}
-        </p>
-      </div>
-      <div className="self-end md:text-right">
-        <p className="text-vault-muted text-sm">Came in, last 30 days</p>
-        <p className="tabular mt-1 text-2xl font-semibold tracking-tight">{restMoney(collected.amount, collected.currency)}</p>
-        <p className="text-vault-muted mt-1 text-sm">
-          {collected.count} payment{collected.count === 1 ? "" : "s"}, before fees and refunds
-        </p>
-      </div>
-    </section>
+      </dl>
+    </Tally>
   );
 }
 
 function Empty({ kind, narrowed }: { kind: View["kind"]; narrowed: boolean }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name={narrowed ? "lost" : "receipt"} className="mb-4 size-32" />
-      <h2 className="font-display text-2xl">{narrowed ? `No ${kind}s here` : kind === "quote" ? "Agree the price first" : "Send your first invoice"}</h2>
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <ArtIcon name="envelope" className="mb-5 size-40" />
+      <h2 className="font-display text-[2.1rem] leading-[0.95]">{narrowed ? `No ${kind}s here` : kind === "quote" ? "Agree the price first" : "Send your first invoice"}</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
         {narrowed
           ? "Try another tab, or other words."
@@ -213,8 +217,8 @@ function Empty({ kind, narrowed }: { kind: View["kind"]; narrowed: boolean }) {
 function Loading() {
   return (
     <div className="space-y-8" aria-busy="true" aria-label="Loading invoices">
-      <Skeleton className="h-52 rounded-[2rem]" />
-      <Skeleton className="h-96 rounded-3xl" />
+      <Skeleton className="h-44 rounded-[1.75rem]" />
+      <Skeleton className="h-96 rounded-[1.75rem]" />
     </div>
   );
 }

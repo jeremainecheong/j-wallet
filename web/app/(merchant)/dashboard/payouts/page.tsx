@@ -5,6 +5,7 @@ import { ArtIcon } from "@/components/art-icons";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { PayOutButton, ScheduleButton } from "@/components/merchant/payOut";
 import { Records } from "@/components/merchant/Records";
+import { Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
 import { Time } from "@/components/Time";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
@@ -28,7 +29,7 @@ export default function PayoutsPage() {
         title="Balance & payouts"
         description="Where your money is, and every payout to your bank. Open one to see the orders in it."
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
       </Suspense>
     </>
@@ -48,51 +49,56 @@ async function Content() {
   return (
     <>
       {payouts.data.some(worthWatching) && <KeepFresh />}
-      <section aria-label="Balance" className="bg-vault ring-foil rise-in rounded-[2rem] p-6 md:p-8">
-        <h2 className="text-vault-muted text-sm">{view.totalOwed ? "You owe" : "Total balance"}</h2>
-        <p className="tabular mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]" data-testid="merchant-total">
-          {restMoney(view.total.toString(), balance.currency)}
-        </p>
-        {view.totalOwed && (
-          <p className="text-vault-muted mt-3 max-w-md text-sm">
-            Fees and dispute losses are bigger than your balance. Your next payments pay this down first.
-          </p>
-        )}
-        {mayPayOut && (
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <PayOutButton options={options} />
-            {options.blocked && <p className="text-vault-muted max-w-sm text-sm text-pretty">{whyBlocked(options.blocked)}</p>}
+      <Stage aria-label="Balance">
+        <div className="grid gap-x-14 gap-y-8 p-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:p-8">
+          <div>
+            <Headline
+              label={view.totalOwed ? "You owe" : "Total balance"}
+              value={restMoney(view.total.toString(), balance.currency)}
+              note={view.totalOwed && "Fees and dispute losses are bigger than your balance. Your next payments pay this down first."}
+              testId="merchant-total"
+            />
+            {mayPayOut && (
+              <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <PayOutButton options={options} />
+                {options.blocked && <p className="text-vault-muted max-w-sm text-sm text-pretty">{whyBlocked(options.blocked)}</p>}
+              </div>
+            )}
           </div>
-        )}
-        <BalanceBar buckets={view.buckets} />
-        <dl className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+          <PayoutPlan options={options} mayChange={mayPayOut} />
+          <BalanceBar buckets={view.buckets} />
+        </div>
+        <Figures>
           {view.buckets.map((bucket, i) => (
-            <div key={bucket.key} className="max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-4" data-testid={`bucket-${bucket.key}`} data-owed={bucket.owed}>
-              <dt className="text-vault-muted flex items-center gap-2 text-sm">
-                <span className={`size-2 rounded-full ${bucket.owed ? "ring-1 ring-white/70" : SWATCH[i]}`} aria-hidden />
-                {bucket.label}
-              </dt>
-              <dd className="tabular text-xl font-semibold tracking-tight sm:mt-1">{restMoney(bucket.amount.toString(), balance.currency)}</dd>
-              <dd className="text-vault-muted text-xs max-sm:col-span-2">{bucket.hint}</dd>
-            </div>
+            <Figure
+              key={bucket.key}
+              data-testid={`bucket-${bucket.key}`}
+              data-owed={bucket.owed}
+              label={
+                <span className="flex items-center gap-2">
+                  <span className={`size-2 rounded-full ${bucket.owed ? "ring-1 ring-white/70" : SWATCH[i]}`} aria-hidden />
+                  {bucket.label}
+                </span>
+              }
+              value={restMoney(bucket.amount.toString(), balance.currency)}
+              note={bucket.hint}
+            />
           ))}
-        </dl>
-      </section>
-
-      <PayoutPlan options={options} mayChange={mayPayOut} />
+        </Figures>
+      </Stage>
 
       {holds.data.length > 0 && (
-        <Card className="pb-0">
+        <Card className="rise-in">
           <CardHeader>
             <CardTitle>
               <h2>Money set aside</h2>
             </CardTitle>
             <CardDescription>Kept back for now in case a buyer needs it back. It is still yours.</CardDescription>
           </CardHeader>
-          <CardContent className="pb-6">
-            <ul className="divide-y text-sm">
+          <CardContent>
+            <ul className="divide-y border-y">
               {holds.data.map((hold) => (
-                <li key={hold.id} className="flex items-start justify-between gap-4 py-3">
+                <li key={hold.id} className="flex items-start justify-between gap-4 py-4">
                   <span className="min-w-0">
                     {hold.source_type === "dispute" && hold.source ? (
                       <Link href={`/dashboard/disputes/${hold.source}`} className="font-medium underline underline-offset-4">
@@ -101,7 +107,7 @@ async function Content() {
                     ) : (
                       <span className="font-medium">{holdReason(hold)}</span>
                     )}
-                    <span className="text-muted-foreground mt-1 block text-xs">
+                    <span className="text-muted-foreground mt-0.5 block text-sm">
                       {hold.release_after ? (
                         <>
                           Yours again <Time at={hold.release_after} />
@@ -111,7 +117,7 @@ async function Content() {
                       )}
                     </span>
                   </span>
-                  <span className="tabular shrink-0 font-medium">{restMoney(hold.amount, hold.currency)}</span>
+                  <span className="tabular shrink-0 font-semibold">{restMoney(hold.amount, hold.currency)}</span>
                 </li>
               ))}
             </ul>
@@ -119,12 +125,15 @@ async function Content() {
         </Card>
       )}
 
-      <Card className="py-0">
+      <section aria-labelledby="sent" className="rise-in" style={{ "--i": 1 } as React.CSSProperties}>
+        <h2 id="sent" className="font-display mb-3 text-2xl">
+          Sent to your bank
+        </h2>
         {payouts.data.length === 0 ? (
-          <CardContent className="text-muted-foreground flex flex-col items-center px-6 py-12 text-center text-sm text-balance">
-            <ArtIcon name="bank" className="text-foreground mb-4 size-32" />
-            No payouts yet. Once we have checked your details, your sales go to your bank from here.
-          </CardContent>
+          <div className="flex flex-col items-center border-t px-6 py-12 text-center">
+            <ArtIcon name="bank" className="mb-5 size-32" />
+            <p className="text-muted-foreground max-w-sm text-pretty">No payouts yet. Once we have checked your details, your sales go to your bank from here.</p>
+          </div>
         ) : (
           <Records
             what="Payout"
@@ -139,7 +148,7 @@ async function Content() {
             }))}
           />
         )}
-      </Card>
+      </section>
     </>
   );
 }
@@ -148,46 +157,42 @@ async function Content() {
 function PayoutPlan({ options, mayChange }: { options: PayoutOptions; mayChange: boolean }) {
   const { schedule, bank } = options;
   return (
-    <Card>
-      <CardContent>
-        <dl className="grid gap-x-8 gap-y-5 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">Payouts go out</dt>
-            <dd className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 font-medium">
-              {scheduleWords(schedule)}
-              {mayChange && <ScheduleButton schedule={schedule} />}
-            </dd>
-            {schedule.next_run && (
-              <dd className="text-muted-foreground mt-1 text-xs">
-                Next one <Time at={Date.parse(schedule.next_run) / 1000} />
-              </dd>
-            )}
-          </div>
-          <div>
-            <dt className="text-muted-foreground">To</dt>
-            <dd className="mt-1 font-medium">{bank ? bankWords(bank) : "Your bank account, once it is set up"}</dd>
-            {options.blocked_until && (
-              <dd className="text-muted-foreground mt-1 text-xs">
-                New account. Payouts start again <Time at={Date.parse(options.blocked_until) / 1000} />
-              </dd>
-            )}
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
+    <dl className="grid content-start gap-5 md:border-l md:border-white/12 md:pl-10">
+      <div>
+        <dt className="text-vault-muted text-sm">Payouts go out</dt>
+        <dd className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-lg font-semibold tracking-tight">
+          {scheduleWords(schedule)}
+          {mayChange && <ScheduleButton schedule={schedule} />}
+        </dd>
+        {schedule.next_run && (
+          <dd className="text-vault-muted text-sm">
+            Next one <Time at={Date.parse(schedule.next_run) / 1000} />
+          </dd>
+        )}
+      </div>
+      <div className="border-t border-white/12 pt-5">
+        <dt className="text-vault-muted text-sm">To</dt>
+        <dd className="mt-1 text-lg font-semibold tracking-tight">{bank ? bankWords(bank) : "Your bank account, once it is set up"}</dd>
+        {options.blocked_until && (
+          <dd className="text-vault-muted text-sm">
+            New account. Payouts start again <Time at={Date.parse(options.blocked_until) / 1000} />
+          </dd>
+        )}
+      </div>
+    </dl>
   );
 }
 
 // Brightest is the money closest to the shop's bank.
-const SWATCH = ["bg-white", "bg-white/60", "bg-white/35", "bg-white/18"];
+const SWATCH = ["bg-[#f7e8ae]", "bg-[#c3cfe0]", "bg-white/40", "bg-white/20"];
 
 // One bar split by bucket, so the shape of the balance reads at a glance.
-// Owed buckets take no room: they are shown in the legend below.
+// Owed buckets take no room: they are shown in the figures below.
 function BalanceBar({ buckets }: { buckets: BucketView[] }) {
   const shares = barShares(buckets);
-  if (shares.every((v) => v === 0)) return <div className="mt-7 h-3 rounded-full bg-white/10" aria-hidden />;
+  if (shares.every((v) => v === 0)) return <div className="h-3 rounded-full bg-white/10 md:col-span-2" aria-hidden />;
   return (
-    <div className="mt-7 flex h-3 gap-1" aria-hidden>
+    <div className="flex h-3 gap-1 md:col-span-2" aria-hidden>
       {shares.map((share, i) => (share > 0 ? <span key={buckets[i].key} className={`bar-grow min-w-1.5 rounded-full ${SWATCH[i]}`} style={{ flexGrow: share }} /> : null))}
     </div>
   );

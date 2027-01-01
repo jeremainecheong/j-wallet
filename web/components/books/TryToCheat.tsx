@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { STAGE } from "@/components/demo/Bench";
 import { AlertCircle, CheckCircle2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { treeRows } from "@/lib/books/tree";
@@ -53,7 +54,7 @@ export function TryToCheat() {
   };
 
   return (
-    <div className="bg-card rounded-[2rem] border p-5 md:p-10">
+    <div className={cn(STAGE, "max-sm:-mx-2 p-4 sm:p-8 lg:p-12")}>
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_17rem] md:gap-12">
         <div className="min-w-0">
           <Seals rows={now?.rows ?? honest ?? []} known={honest && known} />
@@ -65,7 +66,7 @@ export function TryToCheat() {
                 aria-pressed={i === at}
                 onClick={() => setChosen(i)}
                 className={cn(
-                  "hover:bg-muted flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg border border-transparent px-0.5 text-[0.65rem] sm:text-xs",
+                  "hover:bg-muted flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg border border-transparent px-0.5 text-[0.7rem] big-text:min-h-[14vw] big-text:text-[2.9vw] sm:text-sm",
                   i === at && "border-foreground",
                 )}
               >
@@ -74,7 +75,7 @@ export function TryToCheat() {
               </button>
             ))}
           </div>
-          <p className="text-muted-foreground mt-4 text-sm text-pretty">Each box is a seal made from the two under it. Black ones are not what they were.</p>
+          <p className="text-muted-foreground mt-4 text-sm text-pretty">Each box is a seal made from the two under it. The red ones are not what they were.</p>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -97,7 +98,7 @@ export function TryToCheat() {
         </div>
       </div>
 
-      <div className={cn("mt-8 flex gap-3 rounded-2xl p-5 transition-colors", caught ? "bg-foreground text-background" : "bg-muted")} aria-live="polite">
+      <div className={cn("mt-8 flex gap-3 rounded-2xl p-5 transition-colors", caught ? "bg-[#ff9a8a] text-[#1f2e4a]" : "bg-muted")} aria-live="polite">
         {caught ? <AlertCircle className="mt-0.5 size-5 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-5 shrink-0" />}
         <div className="min-w-0">
           <p className="font-medium">

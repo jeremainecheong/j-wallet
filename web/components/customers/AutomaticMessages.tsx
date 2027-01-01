@@ -21,10 +21,10 @@ const WORDS = [
 export function AutomaticMessages({ campaigns, lapsedDays, canManage }: { campaigns: Campaign[]; lapsedDays: number; canManage: boolean }) {
   return (
     <section aria-labelledby="automatic" className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
-      <h2 id="automatic" className="font-display text-xl">
+      <h2 id="automatic" className="font-display text-2xl">
         Sent for you
       </h2>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
         {WORDS.map(({ moment, title, idea }) => (
           <Moment key={moment} moment={moment} title={title} idea={idea(lapsedDays)} campaign={running(campaigns, moment)} canManage={canManage} />
         ))}
@@ -37,22 +37,24 @@ function Moment({ moment, title, idea, campaign, canManage }: { moment: When; ti
   const [stopped, stop, stopping] = useToastAction(stopAutomatic, "Turned off");
   const write = `/dashboard/customers/messages/new?automatic=${moment}`;
   return (
-    <article className="surface flex flex-col p-6" data-testid={`automatic-${moment}`}>
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-medium">{title}</h3>
-        <Badge variant={campaign ? "default" : "outline"}>{campaign ? "On" : "Off"}</Badge>
+    <article className="flex flex-col border-t pt-5" data-testid={`automatic-${moment}`}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold">{title}</h3>
+        <Badge variant={campaign ? "success" : "outline"}>{campaign ? "On" : "Off"}</Badge>
       </div>
       {campaign ? (
         <>
-          <p className="font-display mt-4 text-lg leading-snug break-words">{campaign.title}</p>
-          <p className="text-muted-foreground mt-1 line-clamp-3 text-sm break-words whitespace-pre-line">{campaign.body}</p>
-          {campaign.shows_reward && <p className="text-muted-foreground mt-1 text-sm">With the reward they have waiting.</p>}
-          <p className="mt-4 text-sm">
+          <div className="bg-accent mt-4 rounded-[1.25rem] p-5">
+            <p className="font-display text-xl leading-[1.1] break-words">{campaign.title}</p>
+            <p className="mt-2 line-clamp-4 text-sm break-words whitespace-pre-line">{campaign.body}</p>
+            {campaign.shows_reward && <p className="text-muted-foreground mt-2 text-sm">With the reward they have waiting.</p>}
+          </div>
+          <p className="text-muted-foreground mt-4 text-sm">
             {campaign.sent === 0 ? "Nobody has reached this moment yet." : `${plural(campaign.sent, "message")} sent, ${plural(campaign.came_back, "customer")} came in after, ${shortMoney(campaign.sales)} in sales.`}
           </p>
         </>
       ) : (
-        <p className="text-muted-foreground mt-2 text-sm text-pretty">{idea}</p>
+        <p className="text-muted-foreground mt-2 text-pretty">{idea}</p>
       )}
       {canManage && (
         <div className="mt-auto pt-5">

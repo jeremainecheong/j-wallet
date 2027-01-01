@@ -9,7 +9,7 @@ export function ShareStore({ url }: { url: string }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="bg-gold text-gold-foreground hover:bg-gold/90">
+        <Button size="lg">
           <QrCode /> Share
         </Button>
       </DialogTrigger>

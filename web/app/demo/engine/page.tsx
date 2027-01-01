@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { DemoHeader } from "@/components/demo/DemoHeader";
 import { Engine } from "@/components/engine/Engine";
 import { demoEnabled } from "@/lib/demo/config";
+import { Page } from "@/components/motion/Page";
 
 export const metadata: Metadata = {
   title: "The engine",
@@ -14,18 +15,16 @@ export const metadata: Metadata = {
 export default function EnginePage() {
   if (!demoEnabled) notFound();
   return (
-    <div
-      className="text-vault-foreground min-h-dvh overflow-x-clip bg-[var(--vault)]"
-      // One light, behind the ring. The engraving here is what the payments draw.
-      style={{ backgroundImage: "radial-gradient(46rem 40rem at 68% 28rem, oklch(1 0 0 / 0.09), transparent 70%)" }}
-    >
-      <DemoHeader wide />
-      <main>
-        <Engine />
-      </main>
-      <footer className="border-t border-white/12">
-        <p className="text-vault-muted mx-auto max-w-7xl px-5 py-8 text-sm">Everyone here is invented and no real money moves. The payments, the database and the figures are real. jwallet is not connected to Stripe.</p>
-      </footer>
-    </div>
+    <Page>
+      <div className="min-h-dvh overflow-x-clip">
+        <DemoHeader wide="map" />
+        <main>
+          <Engine />
+        </main>
+        <footer className="border-t">
+          <p className="text-muted-foreground mx-auto max-w-[84rem] px-5 py-8 text-sm">Everyone here is invented and no real money moves. The payments, the database and the figures are real. jwallet is not connected to Stripe.</p>
+        </footer>
+      </div>
+    </Page>
   );
 }

@@ -13,7 +13,7 @@ export const USUAL_MONTH: Month = { sales: 1_000_000, average: 800, balanceShare
 // Three questions a shop owner can answer: what you sell, what a sale is, and how much of it comes from regulars.
 export function MonthSliders({ month, onChange, className }: { month: Month; onChange: (month: Month) => void; className?: string }) {
   return (
-    <div className={cn("grid gap-7", className)}>
+    <div className={cn("grid gap-4", className)}>
       <Slider
         label="Sales in a month"
         shown={usd(month.sales)}
@@ -42,10 +42,10 @@ export function MonthSliders({ month, onChange, className }: { month: Month; onC
 function Slider({ label, shown, value, max, onChange }: { label: string; shown: string; value: number; max: number; onChange: (value: number) => void }) {
   const id = useId();
   return (
-    <div className="grid gap-1.5">
+    <div>
       <label htmlFor={id} className="flex items-baseline justify-between gap-4">
-        <span className="text-[0.95rem] opacity-75">{label}</span>
-        <output htmlFor={id} className="tabular text-2xl font-semibold tracking-tight">
+        <span>{label}</span>
+        <output htmlFor={id} className="tabular text-xl font-semibold tracking-tight">
           {shown}
         </output>
       </label>
@@ -57,7 +57,8 @@ function Slider({ label, shown, value, max, onChange }: { label: string; shown: 
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         aria-valuetext={shown}
-        className="h-8 w-full cursor-grab accent-current active:cursor-grabbing"
+        style={{ "--at": value / max } as React.CSSProperties}
+        className="slider"
       />
     </div>
   );

@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { STAGE } from "@/components/demo/Bench";
 import { Play, RotateCcw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import recording from "@/lib/demo/moveRecording.json";
 import { caught, filmLength, median, payments, phaseAt, ranAt, shownAt, soFar, speedAt, stretches, type Phase, type Recording } from "@/lib/demo/move";
+import { cn } from "@/lib/utils";
 import { Stage } from "./Stage";
 import { useFilm } from "./useFilm";
 import { Waits } from "./Waits";
@@ -53,7 +55,7 @@ export function Move() {
   const slow = speedAt(parts, shown) < 1;
 
   return (
-    <div ref={box} className="ring-foil overflow-clip rounded-[2rem] bg-white/[0.035]">
+    <div ref={box} className={cn(STAGE, "max-sm:-mx-2")}>
       <div className="relative">
         <Stage run={run} all={all} parts={parts} film={film} />
         <p className="tabular text-vault-muted absolute top-4 right-5 text-sm">
@@ -62,7 +64,7 @@ export function Move() {
       </div>
       <div className="grid gap-x-10 gap-y-6 border-t border-white/12 p-5 md:grid-cols-[1fr_auto] md:p-8">
         <div className="min-h-30 md:min-h-24">
-          <h2 className="font-display text-2xl leading-tight md:text-[1.75rem]">{SAY[phase].title}</h2>
+          <h2 className="font-display text-2xl leading-[1.02] md:text-[1.75rem]">{SAY[phase].title}</h2>
           <p className="text-vault-muted mt-2 max-w-xl text-pretty">{SAY[phase].text}</p>
         </div>
         <dl className="grid grid-cols-3 gap-6 md:gap-10">
@@ -129,9 +131,9 @@ export function Outcome() {
   return (
     <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
       {facts.map(([figure, says]) => (
-        <div key={says} className="flex flex-col-reverse justify-end border-t border-white/12 pt-5">
-          <dt className="text-vault-muted mt-2 text-pretty">{says}</dt>
-          <dd className="font-display tabular text-3xl leading-none">{figure}</dd>
+        <div key={says} className="flex flex-col-reverse justify-end border-t pt-5">
+          <dt className="text-muted-foreground mt-2 text-pretty">{says}</dt>
+          <dd className="font-display tabular text-4xl leading-none">{figure}</dd>
         </div>
       ))}
     </dl>

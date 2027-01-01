@@ -61,7 +61,7 @@ export function PayOnce({ recorded }: { recorded: TripWire }) {
               button: sending ? "Paying" : "Skip to the end",
               now: step ? (
                 <p className="flex items-baseline justify-between gap-4">
-                  <span className="text-vault-foreground font-medium">{step.title}</span>
+                  <span className="text-foreground font-medium">{step.title}</span>
                   <span className="tabular shrink-0">{timed(step.at)}</span>
                 </p>
               ) : (

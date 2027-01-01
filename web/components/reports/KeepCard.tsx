@@ -41,9 +41,9 @@ export function KeepCard({ report }: { report: SalesReport }) {
               <tr key={line.key} className={cn("align-top", line.total && "font-semibold")}>
                 <th scope="row" className={cn("py-3 pr-4 text-left", !line.total && "font-normal")}>
                   {line.label}
-                  <span className="bg-foreground/6 mt-2 block h-1.5 rounded-full" aria-hidden>
+                  <span className="bg-primary/6 mt-2 block h-1.5 rounded-full" aria-hidden>
                     <span
-                      className={cn("block h-full rounded-full", line.total ? "bg-foreground" : "bg-foreground/40")}
+                      className={cn("block h-full rounded-full", line.total ? "bg-primary" : "bg-primary/40")}
                       style={{ marginLeft: `${line.from * 100}%`, width: `${(line.to - line.from) * 100}%`, minWidth: line.amount === 0 ? 0 : 3 }}
                     />
                   </span>
@@ -56,7 +56,7 @@ export function KeepCard({ report }: { report: SalesReport }) {
         </table>
       </CardContent>
       {(inside.length > 0 || totals.payouts > 0) && (
-        <CardFooter className="text-muted-foreground mt-auto block space-y-1 border-t pt-5 text-sm">
+        <CardFooter className="text-muted-foreground block space-y-1 border-t pt-5 text-sm">
           {inside.length > 0 && <p>Your sales include {joined(inside.map(([name, amount]) => `${money(amount as number)} of ${name}`))}, after refunds.</p>}
           {totals.payouts > 0 && <p>{money(totals.payouts)} went to your bank.</p>}
         </CardFooter>

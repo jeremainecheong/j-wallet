@@ -35,8 +35,8 @@ function Share({ title, rows, names, currency }: { title: string; rows: Keyed[];
               <span className="big-text:whitespace-normal min-w-0 truncate font-medium">{names[row.key] ?? "A closed location"}</span>
               <span className="tabular shrink-0 font-medium">{restMoney(row.sales, currency)}</span>
             </div>
-            <div className="bg-foreground/6 mt-2 h-1.5 rounded-full" aria-hidden>
-              <div className="bg-foreground h-full rounded-full" style={{ width: `${(row.sales / all) * 100}%`, minWidth: 3 }} />
+            <div className="bg-primary/6 mt-2 h-1.5 rounded-full" aria-hidden>
+              <div className="bg-primary h-full rounded-full" style={{ width: `${(row.sales / all) * 100}%`, minWidth: 3 }} />
             </div>
             <div className="text-muted-foreground tabular mt-1.5 flex justify-between gap-3 text-xs">
               <span>{ordersText(row.orders)}</span>

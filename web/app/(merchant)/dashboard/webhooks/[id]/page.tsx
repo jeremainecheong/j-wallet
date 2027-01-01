@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AlertCircle, ArrowRight, ChevronLeft } from "@/components/icons";
 import { Deliveries } from "@/components/merchant/Deliveries";
+import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { DisableWebhookButton, ResendFailedButton, TestEventDialog } from "@/components/merchant/webhooks";
@@ -10,11 +11,10 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { eventChoices } from "@/lib/docs/spec";
 import { MerchantApiError, merchantApi, type List, type WebhookDelivery, type WebhookEndpoint } from "@/lib/merchant/api";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Webhook deliveries" };
 
@@ -112,24 +112,17 @@ async function Endpoint({ params, searchParams }: Props) {
             key={filter.status}
             href={here({ status: filter.status })}
             aria-current={filter.status === status ? "page" : undefined}
-            className={cn(
-              "focus-visible:ring-ring/50 rounded-full px-3.5 py-2 text-sm font-medium outline-none focus-visible:ring-[3px]",
-              filter.status === status ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-            )}
+            className={FILTER}
           >
             {filter.label}
           </Link>
         ))}
       </nav>
-      <Card className="overflow-hidden py-0">
-        {page.data.length === 0 ? (
-          <CardContent className="text-muted-foreground py-14 text-center text-sm">
-            {status || after ? "Nothing here." : "Nothing sent yet."}
-          </CardContent>
-        ) : (
-          <Deliveries deliveries={page.data} />
-        )}
-      </Card>
+      {page.data.length === 0 ? (
+        <p className="text-muted-foreground border-t py-10">{status || after ? "Nothing here." : "Nothing sent yet."}</p>
+      ) : (
+        <Deliveries deliveries={page.data} />
+      )}
       {(after || page.has_more) && (
         <div className="flex justify-between gap-2">
           {after ? (

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { acceptInvite, setUp } from "@/app/(account)/actions";
 import { Form } from "@/components/Form";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { Loader2 } from "@/components/icons";
 import { FormError, useRequestKey } from "@/components/merchant/formState";
 import { Button } from "@/components/ui/button";
@@ -20,18 +20,18 @@ export function SetUpForm({ askName, askBusiness }: { askName: boolean; askBusin
       {askName && (
         <div className="grid gap-2">
           <Label htmlFor="your-name">Your name</Label>
-          <Input id="your-name" name="name" autoComplete="name" maxLength={100} className="h-11" autoFocus required />
+          <Input id="your-name" name="name" autoComplete="name" maxLength={100} className="h-13 text-base" autoFocus required />
         </div>
       )}
       {askBusiness && (
         <div className="grid gap-2">
           <Label htmlFor="business-name">Business name</Label>
-          <Input id="business-name" name="business" autoComplete="organization" maxLength={100} className="h-11" autoFocus={!askName} required />
+          <Input id="business-name" name="business" autoComplete="organization" maxLength={100} className="h-13 text-base" autoFocus={!askName} required />
           <p className="text-muted-foreground text-xs">Buyers see this at checkout. You can change it later.</p>
         </div>
       )}
       <FormError state={state} />
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" size="xl" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         {askBusiness ? "Open my business" : "Continue"}
       </Button>
@@ -46,7 +46,7 @@ export function JoinRow({ invite }: { invite: Invite }) {
     <Form action={action} className="space-y-3">
       <input type="hidden" name="inviteId" value={invite.id} />
       <div className="flex items-center gap-3">
-        <Coin name={business} />
+        <ShopMark name={business} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{business}</p>
           <p className="text-muted-foreground truncate text-sm">
@@ -70,7 +70,7 @@ export function JoinButton({ inviteId, business }: { inviteId: string; business:
     <Form action={action} className="space-y-4">
       <input type="hidden" name="inviteId" value={inviteId} />
       <FormError state={state} />
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <Button type="submit" size="xl" className="w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />}
         Join {business}
       </Button>

@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { Search } from "@/components/icons";
+import { FILTER } from "./filter";
 import { Records } from "./Records";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,8 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
   const [tab, setTab] = useState<OrderTab>("all");
   const [search, setSearch] = useState(initialSearch);
   const [limit, setLimit] = useState(STEP);
+  // now moves on when the page is read again; what is younger than the first one came in while it was open.
+  const [opened] = useState(now);
   const query = useDeferredValue(search);
   const found = orders.filter((order) => matchesOrder(order, query));
   const shown = found.filter((order) => inTab(order, tab));
@@ -35,10 +38,10 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
                 setTab(id);
                 setLimit(STEP);
               }}
-              className="pressable bg-foreground/6 hover:bg-foreground/10 aria-pressed:bg-foreground aria-pressed:text-background focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium outline-none focus-visible:ring-[3px]"
+              className={FILTER}
             >
               {label}
-              <span className="tabular opacity-60">{found.filter((order) => inTab(order, id)).length}</span>
+              <span className="tabular font-normal">{found.filter((order) => inTab(order, id)).length}</span>
             </button>
           ))}
         </div>
@@ -61,8 +64,8 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
         {query || tab !== "all" ? `${shown.length} found` : ""}
       </p>
       {shown.length === 0 ? (
-        <div className="surface flex flex-col items-center px-6 py-12 text-center">
-          <ArtIcon name="lost" className="mb-3 size-28" />
+        <div className="flex flex-col items-center px-6 py-12 text-center">
+          <ArtIcon name="receipt" className="mb-3" />
           <p className="font-medium">No orders match</p>
           <p className="text-muted-foreground mt-1 text-sm">{more ? `This looks through your latest ${orders.length} orders.` : "Try other words, or show all orders."}</p>
           <Button
@@ -77,7 +80,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
           </Button>
         </div>
       ) : (
-        <div className="surface overflow-hidden">
+        <div>
           <Records
             what="Order"
             rows={shown.slice(0, limit).map((order) => {
@@ -90,6 +93,7 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
                 status: <StatusBadge status={status} label={label} />,
                 when: timeAgo(order.created, now),
                 amount: restMoney(order.amount, order.currency),
+                fresh: (order.created ?? 0) > opened,
               };
             })}
           />

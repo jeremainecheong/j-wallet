@@ -113,7 +113,7 @@ test("scanning a shop's code opens its page, and other codes are refused", async
   await camera(page, { theirs: qrSvg(qrFor("https://evil.example/pay/abcdefgh23")), ours: qrSvg(qrFor(`${baseURL}/checkout/${id}`)) });
   await page.goto("/wallet");
   await signInAsBuyer(page, newEmail("scan"));
-  await page.getByRole("button", { name: "Scan", exact: true }).click();
+  await page.getByRole("button", { name: "Scan to pay" }).click();
   await expect(page.getByRole("dialog")).toContainText("not from jwallet");
   await expectUsable(page);
   expect(page.url()).not.toContain("evil");

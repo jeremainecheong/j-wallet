@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { showInStrip } from "@/components/shell/ConsoleNav";
 import { useNewOrders } from "@/lib/store/useQueue";
 import { cn } from "@/lib/utils";
 
@@ -19,15 +20,16 @@ export function TillNav({ tabs, shop }: { tabs: TillTab[]; shop: string }) {
         <Link
           key={href}
           href={href}
+          ref={here ? showInStrip : undefined}
           aria-current={here ? "page" : undefined}
           className={cn(
-            "focus-visible:ring-ring/60 text-vault-muted hover:text-vault-foreground flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]",
+            "focus-visible:ring-ring/60 text-vault-muted hover:text-vault-foreground flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] sm:max-xl:px-3.5",
             here && "bg-gold text-gold-foreground hover:text-gold-foreground",
           )}
         >
           {label}
           {href === "/till/orders" && waiting > 0 && (
-            <span key={waiting} className={cn("tabular pop-in grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-semibold", here ? "bg-gold-foreground text-gold" : "bg-gold text-gold-foreground")}>
+            <span key={waiting} className={cn("tabular pop-in grid h-[1.67em] min-w-[1.67em] place-items-center rounded-full px-1.5 text-xs font-semibold", here ? "bg-gold-foreground text-gold" : "bg-gold text-gold-foreground")}>
               {waiting}
               <span className="sr-only"> to start</span>
             </span>

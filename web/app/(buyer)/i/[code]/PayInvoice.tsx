@@ -30,7 +30,7 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
 
   if (orderId) {
     return (
-      <div className="space-y-2">
+      <div className="bg-card space-y-2 rounded-[1.75rem] p-5">
         <Checkout orderId={orderId} email={invoice.customerEmail ?? undefined} />
         <Button
           variant="ghost"
@@ -74,8 +74,8 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
   const some = BigInt(invoice.paid.amountMinor) > BigInt(0);
   return (
     <Panel
-      shop={invoice.merchantName}
       title={documentTitle(invoice)}
+      late={late}
       headline={formatMoney(invoice.dueNow)}
       lead={
         <>
@@ -86,10 +86,10 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
       }
     >
       {invoice.payable ? (
-        <form onSubmit={pay} className="space-y-4">
+        <form onSubmit={pay} className="space-y-5">
           {choices.length > 1 && (
             <fieldset disabled={busy}>
-              <legend className="text-muted-foreground mb-3 text-xs font-semibold tracking-[0.12em] uppercase">Pay now</legend>
+              <legend className="mb-3 font-semibold">Pay now</legend>
               <RadioGroup
                 value={choice.id}
                 onValueChange={(id) => {
@@ -103,13 +103,13 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
                     key={each.id}
                     htmlFor={`pay-${each.id}`}
                     className={cn(
-                      "hover:bg-muted/60 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 font-normal transition-[color,background,box-shadow]",
-                      each.id === choice.id && "border-primary bg-primary/5 ring-primary/15 ring-4",
+                      "bg-card border-input flex min-h-15 cursor-pointer items-center gap-3 rounded-[0.875rem] border px-4 py-3 text-base font-normal transition-shadow",
+                      each.id === choice.id && "border-primary shadow-[inset_0_0_0_1px_var(--primary)]",
                     )}
                   >
                     <RadioGroupItem id={`pay-${each.id}`} value={each.id} />
-                    <span className="flex-1 font-medium">{each.label}</span>
-                    {each.amount && <span className="tabular text-sm">{formatMoney(each.amount)}</span>}
+                    <span className="flex-1 font-semibold">{each.label}</span>
+                    {each.amount && <span className="tabular">{formatMoney(each.amount)}</span>}
                   </Label>
                 ))}
               </RadioGroup>
@@ -130,11 +130,11 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
                   setProblem(null);
                 }}
                 placeholder="50.00"
-                className="tabular h-12 text-lg"
+                className="tabular bg-card h-13 text-lg"
                 aria-describedby="part-hint"
                 aria-invalid={problem ? true : undefined}
               />
-              <p id="part-hint" className="text-muted-foreground text-xs">
+              <p id="part-hint" className="text-muted-foreground text-sm">
                 Pay the rest whenever you like before it is due.
               </p>
             </div>
@@ -145,13 +145,13 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
               <AlertDescription>{problem}</AlertDescription>
             </Alert>
           )}
-          <Button type="submit" size="xl" className="w-full" disabled={busy} aria-busy={busy}>
+          <Button type="submit" size="xl" className="cursor-card w-full" disabled={busy} aria-busy={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <>{amount ? `Pay ${formatMoney(amount)}` : "Continue"} <ArrowRight /></>}
           </Button>
-          <p className="text-muted-foreground text-center text-xs">By card, or from a jwallet balance. No account needed.</p>
+          <p className="text-pretty">By card, or from a jwallet balance. No account needed.</p>
         </form>
       ) : (
-        <p className="text-muted-foreground text-center text-sm">{invoice.merchantName} cannot take payments online at the moment. Try again later, or ask them how to pay.</p>
+        <p className="text-pretty">{invoice.merchantName} cannot take payments online at the moment. Try again later, or ask them how to pay.</p>
       )}
     </Panel>
   );

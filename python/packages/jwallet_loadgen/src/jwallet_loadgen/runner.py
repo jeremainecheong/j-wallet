@@ -45,7 +45,9 @@ def run_scenario(
     wallets: int = 200,
     seed: int = 1,
     orders: int = 0,
+    loading: threading.Event | None = None,
 ) -> RunResult:
+    """loading is set once the setup is over and the load itself has begun."""
     actor = f"loadgen-{uuid.uuid4()}"
     scenario: Scenario = SCENARIOS[name](actor, wallets=wallets)
     scenario.orders = orders
@@ -82,6 +84,8 @@ def run_scenario(
         w.start()
     start.wait()
     t0 = time.perf_counter()
+    if loading:
+        loading.set()
     time.sleep(duration_s)
     stop.set()
     for w in workers:

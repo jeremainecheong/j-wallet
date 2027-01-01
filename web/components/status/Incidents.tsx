@@ -28,7 +28,7 @@ export function Story({ incident }: { incident: Incident }) {
 export function OpenIncident({ incident, children }: { incident: Incident; children?: React.ReactNode }) {
   const planned = incident.kind === "MAINTENANCE";
   return (
-    <article id={incident.id} aria-labelledby={`${incident.id}-title`} className="surface scroll-mt-6 p-6 md:p-8">
+    <article id={incident.id} aria-labelledby={`${incident.id}-title`} className="scroll-mt-6 border-t pt-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 id={`${incident.id}-title`} className="font-display text-2xl text-balance">
           {incident.title}

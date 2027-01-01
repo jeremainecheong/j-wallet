@@ -35,7 +35,7 @@ export function AnswerForm({ id }: { id: string }) {
   };
   const note = draft.how === "note";
   return (
-    <Form action={send} className="grid gap-3 border-t pt-5">
+    <Form action={send} className="grid gap-3">
       <input type="hidden" name="id" value={id} />
       <fieldset className="flex flex-wrap gap-x-6">
         <legend className="sr-only">Who is this for?</legend>
@@ -75,7 +75,7 @@ export function CloseButton({ id }: { id: string }) {
   return (
     <Form action={action} className="grid gap-3 border-t pt-5">
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="outline" disabled={pending}>
+      <Button type="submit" variant="outline" disabled={pending} className="justify-self-start">
         {pending && <Loader2 className="animate-spin" />} Close question
       </Button>
       <p className="text-muted-foreground text-xs text-pretty">They are not told. It opens again if they write back.</p>

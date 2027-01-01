@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ChevronRight } from "@/components/icons";
-import { DataError, Empty, JsonDetails, Loading, Pill, StatusPill } from "@/components/ops/parts";
+import { DataError, Empty, JsonDetails, Loading, OpsHead, Pill, StatusPill, Waiting } from "@/components/ops/parts";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { opsQuery } from "@/lib/ops/client";
 import { AGE_BUCKET_LABELS, formatAge, formatMoney, formatTime, humanize, isUuid, secondsBetween } from "@/lib/ops/format";
@@ -23,14 +23,28 @@ function param(params: Record<string, string | string[] | undefined>, key: strin
   return text ? text : undefined;
 }
 
+// Asked once, for the amount beside the title and for everything under it. The
+// filters come as text, because that is what makes two questions the same one.
+const load = cache((query: string) => opsQuery<ReconPageData>(RECON_PAGE, JSON.parse(query)));
+
+async function filtersOf(searchParams: SearchParams) {
+  const params = await searchParams;
+  const status = param(params, "status")?.toUpperCase();
+  return {
+    status: STATUSES.includes(status as ReconStatus) ? (status as ReconStatus) : "OPEN",
+    kind: param(params, "kind"),
+    owner: param(params, "owner"),
+    currency: param(params, "currency")?.toUpperCase(),
+  };
+}
+
 export default function ReconciliationPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className={styles.pageTitle}>Reconciliation</h1>
-      <p className={styles.lead}>
+      <OpsHead title="Reconciliation" waiting={<Unexplained searchParams={searchParams} />}>
         Our ledger against Stripe&apos;s balance transactions. Recon never moves money: an exception stays open until someone
         explains it.
-      </p>
+      </OpsHead>
       <Suspense fallback={<Loading />}>
         <ReconContent searchParams={searchParams} />
       </Suspense>
@@ -39,18 +53,10 @@ export default function ReconciliationPage({ searchParams }: { searchParams: Sea
 }
 
 async function ReconContent({ searchParams }: { searchParams: SearchParams }) {
-  const params = await searchParams;
-  const statusParam = param(params, "status")?.toUpperCase();
-  const filters = {
-    status: STATUSES.includes(statusParam as ReconStatus) ? (statusParam as ReconStatus) : "OPEN",
-    kind: param(params, "kind"),
-    owner: param(params, "owner"),
-    currency: param(params, "currency")?.toUpperCase(),
-  };
-
+  const filters = await filtersOf(searchParams);
   let data: ReconPageData;
   try {
-    data = await opsQuery<ReconPageData>(RECON_PAGE, filters);
+    data = await load(JSON.stringify(filters));
   } catch (error) {
     return <DataError error={error} />;
   }
@@ -72,63 +78,76 @@ async function ReconContent({ searchParams }: { searchParams: SearchParams }) {
 }
 
 const BUCKETS = Object.keys(AGE_BUCKET_LABELS);
-// The older the exception, the brighter its part of the bar.
-const BUCKET_TONE: Record<string, string> = { lt_1d: "bg-white/20", d1_3: "bg-white/40", d3_7: "bg-white/70", gt_7d: "bg-white" };
+// The older the exception, the darker its part of the bar.
+const BUCKET_TONE: Record<string, string> = { lt_1d: "bg-destructive/25", d1_3: "bg-destructive/45", d3_7: "bg-destructive/70", gt_7d: "bg-destructive" };
 
-function Summary({ data }: { data: ReconPageData }) {
-  const { byKind, byAge, oldestOpenedAt } = data.reconSummary;
-  const open = byKind.reduce((sum, row) => sum + row.count, 0);
+const openOf = ({ byKind }: ReconPageData["reconSummary"]) => byKind.reduce((sum, row) => sum + row.count, 0);
+
+// What nobody has explained yet. Nothing where everything adds up: the page says that itself.
+async function Unexplained({ searchParams }: { searchParams: SearchParams }) {
+  const data = await load(JSON.stringify(await filtersOf(searchParams))).catch(() => null);
+  const open = data ? openOf(data.reconSummary) : 0;
+  if (!data || open === 0) return null;
+  const { byKind, oldestOpenedAt } = data.reconSummary;
   const value = new Map<string, bigint>();
   for (const row of byKind) {
     // A balance that drifted has no amount to add up. It still counts as open.
     if (row.currency) value.set(row.currency, (value.get(row.currency) ?? BigInt(0)) + BigInt(row.valueMinor));
   }
+  return (
+    <Waiting
+      bad
+      note={
+        <>
+          Unexplained. <span className="text-foreground font-medium">{open} open</span>
+          {oldestOpenedAt && <>, the oldest for {formatAge(secondsBetween(oldestOpenedAt, new Date()))}</>}
+        </>
+      }
+    >
+      {value.size === 0
+        ? "Balances are off"
+        : [...value].map(([currency, minor]) => (
+            <span key={currency} className="block">
+              {formatMoney(minor, currency)}
+            </span>
+          ))}
+    </Waiting>
+  );
+}
 
-  if (open === 0) {
+function Summary({ data }: { data: ReconPageData }) {
+  if (openOf(data.reconSummary) === 0) {
     return (
-      <section aria-label="Open exceptions summary" className="bg-vault ring-foil flex flex-col items-center rounded-[2rem] px-6 py-12 text-center">
-        <ArtIcon name="scale" className="mb-3 size-28" />
-        <h2 className="font-display text-2xl">Everything adds up</h2>
-        <p className="text-vault-muted mt-2">No open exceptions.</p>
+      <section aria-label="Open exceptions summary" className="mb-5 flex items-center gap-5 border-t pt-5 md:gap-8">
+        <ArtIcon name="shield" className="size-24 shrink-0 md:size-[7.5rem]" />
+        <div>
+          <h2 className="font-display text-[1.75rem] leading-[0.95] md:text-[2.1rem]">Everything adds up</h2>
+          <p className="text-muted-foreground mt-1.5 text-sm">No open exceptions.</p>
+        </div>
       </section>
     );
   }
 
   const buckets = BUCKETS.map((bucket) => {
-    const rows = byAge.filter((row) => row.bucket === bucket);
+    const rows = data.reconSummary.byAge.filter((row) => row.bucket === bucket);
     return { bucket, rows, count: rows.reduce((sum, row) => sum + row.count, 0) };
   });
   return (
-    <section aria-label="Open exceptions summary" className="bg-vault ring-foil rounded-[2rem] p-6 md:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <div>
-          <h2 className="text-vault-muted text-sm">Unexplained</h2>
-          {[...value].map(([currency, minor]) => (
-            <p key={currency} className="tabular mt-1 text-[2.2rem] big-text:text-[12vw] leading-tight font-semibold tracking-tight md:text-[3rem]">
-              {formatMoney(minor, currency)}
-            </p>
-          ))}
-          {value.size === 0 && <p className="mt-1 text-[2.2rem] big-text:text-[12vw] leading-tight font-semibold tracking-tight md:text-[3rem]">Balances are off</p>}
-        </div>
-        <p className="text-vault-muted text-sm">
-          <span className="text-vault-foreground font-medium">{open} open</span>
-          {oldestOpenedAt && <>, the oldest for {formatAge(secondsBetween(oldestOpenedAt, new Date()))}</>}
-        </p>
-      </div>
-      <div aria-hidden className="mt-7 flex h-3 gap-1">
+    <section aria-label="Open exceptions summary" className="border-t pt-7">
+      <div aria-hidden className="flex h-3 gap-1">
         {buckets.map(({ bucket, count }) => count > 0 && <span key={bucket} className={`bar-grow rounded-full ${BUCKET_TONE[bucket]}`} style={{ flexGrow: count }} />)}
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
         {buckets.map(({ bucket, rows, count }) => (
           <div key={bucket}>
-            <dt className="text-vault-muted flex items-center gap-2 text-sm">
+            <dt className="text-muted-foreground flex items-center gap-2 text-sm">
               <span aria-hidden className={`size-2 rounded-full ${BUCKET_TONE[bucket]}`} />
               {AGE_BUCKET_LABELS[bucket]}
             </dt>
             <dd className="mt-1">
               <span className="font-semibold">{count === 0 ? "None" : `${count} open`}</span>
               {rows.filter((row) => row.currency).map((row) => (
-                <span key={row.currency} className="text-vault-muted tabular block text-sm">
+                <span key={row.currency} className="text-muted-foreground tabular block text-sm">
                   {formatMoney(row.valueMinor, row.currency)}
                 </span>
               ))}
@@ -195,12 +214,12 @@ function Exceptions({ rows }: { rows: ReconException[] }) {
   if (rows.length === 0) return <Empty>No exceptions match these filters.</Empty>;
   const oldestFirst = [...rows].sort((a, b) => Number(!!a.resolvedAt) - Number(!!b.resolvedAt) || a.openedAt.localeCompare(b.openedAt));
   return (
-    <ul className="border-border/60 -mx-6 -mb-6 divide-y border-t">
+    <ul className="divide-y border-y text-sm">
       {oldestFirst.map((row) => (
         <li key={row.id}>
           <details className="group">
-            <summary className="hover:bg-accent/40 focus-visible:ring-ring/60 grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-6 py-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset md:grid-cols-[1fr_9rem_8rem_7rem_1.25rem] [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0">
+            <summary className="hover:bg-accent/40 focus-visible:ring-ring/60 grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-0.5 py-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_7rem_7.5rem_4.5rem_1.25rem] [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 md:contents">
                 <span className="block font-medium">{KIND_MEANING[row.kind] ?? humanize(row.kind)}</span>
                 <span className="text-muted-foreground block truncate font-mono text-xs">{row.reference}</span>
               </span>
@@ -208,12 +227,12 @@ function Exceptions({ rows }: { rows: ReconException[] }) {
               <span className="max-md:order-last max-md:text-right">
                 {row.owner === "unassigned" ? <Pill tone="warn">Unassigned</Pill> : <Pill>{row.owner.includes(" ") ? row.owner : humanize(row.owner)}</Pill>}
               </span>
-              <span className="text-muted-foreground tabular text-sm md:text-right" title={`Opened ${formatTime(row.openedAt)}`}>
+              <span className="text-muted-foreground tabular md:text-right" title={`Opened ${formatTime(row.openedAt)}`}>
                 {row.resolvedAt ? "Resolved" : formatAge(row.ageSeconds)}
               </span>
               <ChevronRight className="text-muted-foreground size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none max-md:hidden" aria-hidden />
             </summary>
-            <dl className={`${styles.dl} bg-foreground/3 px-6 py-5`}>
+            <dl className={`${styles.dl} bg-accent/50 mt-1 mb-4 rounded-[1.25rem] p-5`}>
               <dt>Kind</dt>
               <dd>{humanize(row.kind)}</dd>
               <dt>Source</dt>

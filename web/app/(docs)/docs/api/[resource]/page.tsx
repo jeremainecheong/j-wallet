@@ -54,7 +54,7 @@ function OperationSection({ op }: { op: Operation }) {
   return (
     <section id={op.slug} aria-labelledby={`${op.slug}-title`} className="grid scroll-mt-28 gap-x-12 gap-y-8 border-t pt-10 xl:grid-cols-2">
       <div className="min-w-0">
-        <h2 id={`${op.slug}-title`} className="mb-2 text-2xl font-semibold tracking-tight">
+        <h2 id={`${op.slug}-title`} className="font-display mb-2 text-2xl">
           {op.summary}
         </h2>
         <Endpoint op={op} />

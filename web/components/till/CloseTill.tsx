@@ -47,15 +47,15 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
   }
   if (now.sales + now.refunds === 0) return <Message title="Nothing to close">{`${place} sold nothing since the last time.`}</Message>;
   return (
-    <section className="surface mx-auto w-full max-w-md p-6 md:p-8">
-      <h2 className="font-medium">{place}</h2>
+    <section className="bg-accent mx-auto w-full max-w-md rounded-[1.75rem] p-6 md:p-8">
+      <h2 className="text-[1.15rem] font-semibold tracking-tight">{place}</h2>
       {now.money && (
         <>
           <p className="text-muted-foreground mt-4 text-sm">Taken</p>
-          <p className="tabular big-text:text-[12vw] mt-1 text-[2.6rem] leading-none font-semibold tracking-tight">{restMoney(now.money.taken, now.currency)}</p>
+          <p className="big-text:text-[12vw] mt-1.5 text-[3.25rem] leading-none font-figure">{restMoney(now.money.taken, now.currency)}</p>
         </>
       )}
-      <dl className="mt-5 divide-y text-sm">
+      <dl className="divide-foreground/10 border-foreground/10 mt-6 divide-y border-y">
         {closingRows(now).map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6 py-2.5">
             <dt>{label}</dt>
@@ -64,7 +64,7 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
         ))}
       </dl>
       {(sale || working.length > 0) && (
-        <ul className="bg-muted mt-5 space-y-2 rounded-xl p-4 text-sm text-pretty">
+        <ul className="bg-background mt-5 space-y-2 rounded-[0.875rem] p-4 text-sm text-pretty">
           {sale && <li>A customer still has a sale open. If they pay after this, it counts for the next day.</li>}
           {working.length > 0 && <li>{`Still at work: ${working.join(", ")}. Their hours go on until they end work.`}</li>}
         </ul>
@@ -75,7 +75,7 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
           <AlertDescription>{problem}</AlertDescription>
         </Alert>
       )}
-      <Button size="lg" className="mt-6 h-14 w-full text-base" disabled={busy} onClick={close}>
+      <Button size="xl" className="mt-6 w-full" disabled={busy} onClick={close}>
         {busy && <Loader2 className="animate-spin" />}
         Close the day
       </Button>
@@ -86,9 +86,9 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
 
 function Message({ title, children }: { title: string; children: string }) {
   return (
-    <section className="surface mx-auto flex w-full max-w-md flex-col items-center px-6 py-12 text-center">
-      <ArtIcon name="receipt" className="mb-4 size-28" />
-      <h2 className="font-display text-2xl">{title}</h2>
+    <section className="mx-auto flex w-full max-w-md flex-col items-center px-6 py-12 text-center">
+      <ArtIcon name="receipt" className="mb-5 size-40" />
+      <h2 className="font-display text-[2.1rem] leading-[0.95]">{title}</h2>
       <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{children}</p>
       <Button asChild variant="outline" className="mt-6">
         <Link href="/till">Back to selling</Link>

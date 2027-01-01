@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { ChevronLeft } from "@/components/icons";
 import { ShareLink } from "@/components/links/ShareLink";
+import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Headline, Tally } from "@/components/merchant/Stage";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EditPlanDialog, EndPlanDialog, SwitchPlanButton } from "@/components/subscriptions/forms";
 import { Subscribers } from "@/components/subscriptions/Subscribers";
@@ -29,7 +32,7 @@ export default function PlanPage({ params, searchParams }: { params: Params; sea
           <ChevronLeft /> Subscriptions
         </Link>
       </Button>
-      <Suspense fallback={<Skeleton className="h-[36rem] rounded-[2rem]" />}>
+      <Suspense fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => PlanDetail({ params, searchParams })}</WithMerchant>
       </Suspense>
     </>
@@ -65,7 +68,7 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-3xl leading-[1.1] break-words md:text-[2.25rem]">{plan.name}</h1>
+          <h1 className="font-display text-3xl leading-[0.98] break-words md:text-[2.25rem]">{plan.name}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem]">
             <span className="text-foreground font-medium">{termsText(plan)}</span>
             {plan.includes && <span className="text-foreground font-medium">{planIncludes(plan)}</span>}
@@ -85,31 +88,28 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
           </Can>
         )}
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="min-w-0 space-y-6 max-lg:order-2">
-          <section aria-label="Members" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[2rem] p-6 md:p-8">
-            <h2 className="text-vault-muted text-sm">Members now</h2>
-            <p className="tabular mt-2 text-[2.6rem] leading-none font-semibold tracking-tight md:text-[3.4rem]">{people(headCount(plan.subscribers))}</p>
-            <p className="text-vault-muted mt-3 text-sm">{countsText(plan.subscribers)}.</p>
-          </section>
-          <nav aria-label="Show" className="flex gap-2">
+      <div className="grid items-start gap-x-14 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-8 max-xl:order-2">
+          <Tally aria-label="Members" className="md:grid-cols-1">
+            <Headline label="Members now" value={people(headCount(plan.subscribers))} note={`${countsText(plan.subscribers)}.`} />
+          </Tally>
+          <nav aria-label="Show" className="flex gap-1">
             {[
               { href: here, text: "Everyone", on: !left },
               { href: `${here}?left=1`, text: "Left", on: Boolean(left) },
             ].map(({ href, text, on }) => (
-              <Button key={text} asChild size="sm" variant={on ? "default" : "secondary"}>
-                <Link href={href} aria-current={on ? "page" : undefined} scroll={false}>
-                  {text}
-                </Link>
-              </Button>
+              <Link key={text} href={href} aria-current={on ? "page" : undefined} scroll={false} className={FILTER}>
+                {text}
+              </Link>
             ))}
           </nav>
           {subscribers.data.length > 0 ? (
             <Subscribers subscribers={subscribers.data} />
           ) : (
-            <div className="surface px-6 py-12 text-center">
-              <p className="font-medium">{left ? "Nobody has left" : "Nobody has joined yet"}</p>
-              <p className="text-muted-foreground mt-1 text-sm">{left ? "May it stay that way." : "Put the code where people wait, like next to the till."}</p>
+            <div className="flex flex-col items-center py-10 text-center">
+              <ArtIcon name="calendar" className="mb-5 size-32" />
+              <p className="font-display text-2xl">{left ? "Nobody has left" : "Nobody has joined yet"}</p>
+              <p className="text-muted-foreground mt-2">{left ? "May it stay that way." : "Put the code where people wait, like next to the till."}</p>
             </div>
           )}
           {(subscribers.has_more || after) && (
@@ -128,7 +128,7 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
           )}
         </div>
         {plan.status === "active" && (
-          <section aria-label="Share" className="surface p-6">
+          <section aria-label="Share" className="bg-accent rounded-[1.75rem] p-6">
             <ShareLink url={`${await siteOrigin()}${new URL(plan.url).pathname}`} title={plan.name} />
           </section>
         )}

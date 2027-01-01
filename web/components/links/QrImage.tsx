@@ -9,7 +9,7 @@ export function QrImage({ qr, label, className }: { qr: Qr; label: string; class
       aria-label={label}
       viewBox={`0 0 ${qr.size} ${qr.size}`}
       shapeRendering="crispEdges"
-      className={cn("block aspect-square w-full bg-white text-black", className)}
+      className={cn("block aspect-square w-full bg-[#fff] text-[#000]", className)}
     >
       <path fill="currentColor" d={qr.path} />
     </svg>

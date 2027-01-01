@@ -6,7 +6,7 @@ export function Fields({ title, fields, marks = false }: { title: string; fields
   if (fields.length === 0) return null;
   return (
     <section className="mt-8">
-      <h3 className="text-muted-foreground mb-1 text-xs font-semibold tracking-[0.12em] uppercase">{title}</h3>
+      <h3 className="text-muted-foreground mb-1 text-sm font-medium">{title}</h3>
       <FieldList fields={fields} marks={marks} />
     </section>
   );

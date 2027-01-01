@@ -54,11 +54,11 @@ async function Content() {
     <>
       {billing.status === "past_due" && <PastDue billing={billing} invoices={invoices.data} canManage={canManage} />}
       <PlanHero billing={billing} canManage={canManage} />
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-x-14 gap-y-10 xl:grid-cols-[1.6fr_1fr]">
         <UsageCard usage={usage} days={usageByDay(usage, new Date())} overagePrice={money(plan.overage_price)} />
         <Limits limits={billing.limits} />
       </div>
-      <div className="py-4">
+      <div className="border-t pt-10">
         <PlanPicker
           plans={billing.plans}
           billing={{
@@ -102,10 +102,10 @@ function PastDue({ billing, invoices, canManage }: { billing: Billing; invoices:
 function BillingSkeleton() {
   return (
     <>
-      <Skeleton className="h-72 rounded-3xl" />
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Skeleton className="h-96 rounded-2xl" />
-        <Skeleton className="h-96 rounded-2xl" />
+      <Skeleton className="h-72 rounded-[1.75rem]" />
+      <div className="grid gap-x-14 gap-y-10 xl:grid-cols-[1.6fr_1fr]">
+        <Skeleton className="h-96 rounded-[1.25rem]" />
+        <Skeleton className="h-96 rounded-[1.25rem]" />
       </div>
     </>
   );

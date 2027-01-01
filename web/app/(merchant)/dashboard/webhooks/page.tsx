@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { Deliveries } from "@/components/merchant/Deliveries";
 import { WithMerchant } from "@/components/merchant/guard";
@@ -43,15 +44,17 @@ async function Endpoints() {
   const { data: endpoints } = await merchantApi<List<WebhookEndpoint>>("/v1/webhook_endpoints");
   if (endpoints.length === 0) {
     return (
-      <Card>
-        <CardContent className="text-muted-foreground py-16 text-center text-sm">
-          No endpoints yet. Add one to receive events. The{" "}
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="key" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">No endpoints yet</h2>
+        <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
+          Add one to receive events. The{" "}
           <Link href="/docs/webhooks" className="text-foreground font-medium underline underline-offset-4">
             webhook guide
           </Link>{" "}
           shows how to handle them.
-        </CardContent>
-      </Card>
+        </p>
+      </div>
     );
   }
   const deliveries = await Promise.all(
@@ -62,10 +65,10 @@ async function Endpoints() {
     .map((endpoint, i) => ({ endpoint, latest: deliveries[i] }))
     .sort((a, b) => Number(b.endpoint.status === "enabled") - Number(a.endpoint.status === "enabled"));
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       {deliveries.some((page) => page.data.some((delivery) => delivery.status === "pending" && delivery.attempts === 0)) && <KeepFresh />}
       {cards.map(({ endpoint, latest }) => (
-        <Card key={endpoint.id} className="gap-4 pb-0">
+        <Card key={endpoint.id}>
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2 font-mono text-sm break-all">
               <h2>{endpoint.url}</h2> <StatusBadge status={endpoint.status} />
@@ -87,13 +90,13 @@ async function Endpoints() {
             )}
           </CardHeader>
           {latest.data.length === 0 ? (
-            <CardContent className="text-muted-foreground pb-6 text-sm">
+            <CardContent className="text-muted-foreground">
               Nothing sent yet. {endpoint.status === "enabled" && "Send a test to see your server answer."}
             </CardContent>
           ) : (
             <div>
               <Deliveries deliveries={latest.data} />
-              <div className="border-t px-4 py-2">
+              <div className="mt-3 -ml-3">
                 <Button asChild variant="ghost" size="sm">
                   <Link href={`/dashboard/webhooks/${endpoint.id}`}>
                     Everything sent here <ArrowRight />

@@ -15,7 +15,7 @@ import { useIdempotencyKey } from "./useIdempotencyKey";
 
 export function BankMark() {
   return (
-    <span className="bg-foreground/8 grid h-7 w-11 shrink-0 place-items-center rounded-[5px]">
+    <span className="bg-primary/8 grid h-7 w-11 shrink-0 place-items-center rounded-[5px]">
       <Landmark className="size-4" aria-hidden />
     </span>
   );

@@ -35,6 +35,8 @@ export function TrendChart({
   const y = (value: number) => H - 2 - (value / max) * (H - TOP - 2);
   const line = smooth(points.map((p, i) => [x(i), y(p.value)]));
   const index = active ? Math.min(at!, points.length - 1) : points.length - 1;
+  // Nothing came in yet: the line lies at the bottom, and the room above it would only look broken.
+  const empty = points.every((p) => p.value === 0) && !earlier.some(Boolean);
 
   const pick = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -68,7 +70,7 @@ export function TrendChart({
         onPointerCancel={() => setAt(null)}
         onKeyDown={key}
         onBlur={() => setAt(null)}
-        className={cn("focus-visible:ring-ring/60 relative touch-pan-y rounded-lg outline-none focus-visible:ring-[3px]", className)}
+        className={cn("focus-visible:ring-ring/60 relative touch-pan-y rounded-lg outline-none focus-visible:ring-[3px]", className, empty && "h-10 md:h-10")}
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="draw-line size-full overflow-visible" aria-hidden>
           <defs>

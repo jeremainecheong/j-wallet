@@ -20,10 +20,10 @@ export function Rules({ rules, manage }: { rules: StaffRules; manage: boolean })
       else toast.error(answer?.error ?? "Something went wrong.");
     });
   return (
-    <section aria-label="Hours and tips" className="surface divide-y">
-      <div className="flex items-center justify-between gap-6 p-6">
+    <section aria-label="Hours and tips" className="max-w-3xl divide-y border-y">
+      <div className="flex items-center justify-between gap-6 py-6">
         <div>
-          <h2 id="clock-title" className="font-medium">
+          <h2 id="clock-title" className="text-[1.15rem] font-semibold tracking-tight">
             Clock in and out
           </h2>
           <p id="clock-text" className="text-muted-foreground mt-1 max-w-xl text-sm text-pretty">
@@ -39,8 +39,8 @@ export function Rules({ rules, manage }: { rules: StaffRules; manage: boolean })
           onCheckedChange={(clock) => save({ clock, share_tips: clock && shown.share_tips }, clock ? "The till now keeps hours" : "The till no longer keeps hours")}
         />
       </div>
-      <div className="p-6">
-        <h2 id="tips-rule" className="font-medium">
+      <div className="py-6">
+        <h2 id="tips-rule" className="text-[1.15rem] font-semibold tracking-tight">
           Who gets the tips
         </h2>
         <RadioGroup

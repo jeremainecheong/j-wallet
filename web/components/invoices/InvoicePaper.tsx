@@ -1,5 +1,5 @@
-import { Coin } from "@/components/brand/Coin";
-import { dayText, documentTitle, dueLabel, sums, type InvoiceDocument } from "@/lib/invoices/document";
+import { ShopMark } from "@/components/brand/ShopMark";
+import { dayText, documentTitle, dueLabel, inkOf, leanOf, sums, type InvoiceDocument } from "@/lib/invoices/document";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,7 @@ export function InvoicePaper({ invoice, heading = true, className }: { invoice: 
     <article aria-label={documentTitle(invoice)} className={cn("invoice-paper rounded-3xl bg-white p-6 text-sm text-neutral-950 shadow-xl ring-1 ring-black/6 sm:p-9", className)}>
       <header className="flex items-start justify-between gap-6">
         <div className="min-w-0">
-          <Coin name={invoice.shop.name} className="mb-3 size-11 text-lg" />
+          <ShopMark name={invoice.shop.name} className="mb-3 size-11 text-lg" />
           <p className="font-semibold break-words">{invoice.shop.name}</p>
           <p className="mt-0.5 break-words whitespace-pre-line text-neutral-600">{invoice.shop.address}</p>
           {invoice.shop.taxNumber && <p className="text-neutral-600">Tax number {invoice.shop.taxNumber}</p>}
@@ -20,7 +20,14 @@ export function InvoicePaper({ invoice, heading = true, className }: { invoice: 
         <div className="shrink-0 text-right">
           <Title className="font-display text-2xl">{invoice.quote ? "Quote" : "Invoice"}</Title>
           <p className="tabular text-neutral-600">{invoice.number ?? "Draft"}</p>
-          {invoice.mark && <p className="mt-2 inline-block rounded-full border border-neutral-950 px-2.5 py-0.5 text-xs font-semibold">{invoice.mark}</p>}
+          {invoice.mark && (
+            <p
+              style={{ color: inkOf(invoice.mark), "--lean": `${leanOf(invoice.mark)}deg` } as React.CSSProperties}
+              className="stamp rubber relative mt-4 -mb-3 inline-block rounded-[0.55rem] border-[3px] border-current px-3 pt-1.5 pb-1.5 font-display text-2xl leading-none whitespace-nowrap uppercase sm:text-[2.35rem]"
+            >
+              {invoice.mark}
+            </p>
+          )}
         </div>
       </header>
       <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-neutral-950 pt-4 sm:grid-cols-[minmax(0,1.6fr)_1fr_1fr]">

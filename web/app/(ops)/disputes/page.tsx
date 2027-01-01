@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { Records } from "@/components/merchant/Records";
-import { DataError, Empty, Loading } from "@/components/ops/parts";
+import { DataError, Empty, Loading, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Card } from "@/components/ui/card";
 import { disputeReason, disputeStatus } from "@/lib/merchant/words";
 import { opsQuery } from "@/lib/ops/client";
 import { formatAge, formatMoney, formatTime, secondsBetween } from "@/lib/ops/format";
 import { DISPUTES_PAGE, type DisputeSummary } from "@/lib/ops/queries";
-import { ui as styles } from "@/components/ops/ui";
 
 export const metadata: Metadata = { title: "Disputes" };
 
@@ -22,18 +19,36 @@ const VIEWS = {
 } as const;
 type View = keyof typeof VIEWS;
 
+// Asked once, for the number beside the title and for the list under it.
+const load = cache((view: View) => opsQuery<{ disputes: DisputeSummary[] }>(DISPUTES_PAGE, VIEWS[view].variables));
+
 export default function DisputesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <h1 className={styles.pageTitle}>Disputes</h1>
-      <p className={styles.lead}>
+      <OpsHead title="Disputes" waiting={<HowMany />}>
         Payments a buyer asked their bank to take back, soonest deadline first. The shop answers from its own dashboard, so this
         page is for following along and helping them.
-      </p>
+      </OpsHead>
       <Suspense fallback={<Loading />}>
         <DisputesContent searchParams={searchParams} />
       </Suspense>
     </>
+  );
+}
+
+// Those whose shop still has to answer. The bank has the rest.
+async function HowMany() {
+  const open = await load("open").catch(() => null);
+  // The list below says what went wrong.
+  if (!open) return null;
+  const now = new Date();
+  const waiting = open.disputes.filter((dispute) => dispute.open && !dispute.status.endsWith("UNDER_REVIEW"));
+  const next = waiting.filter((dispute) => dispute.evidenceDueBy).sort((a, b) => a.evidenceDueBy!.localeCompare(b.evidenceDueBy!))[0];
+  const due = next && deadline(next, now);
+  return (
+    <Waiting bad={due?.urgent} note={due ? `The next answer: ${due.label.charAt(0).toLowerCase()}${due.label.slice(1)}.` : "No shop has to answer now."}>
+      {waiting.length || "None"} waiting
+    </Waiting>
   );
 }
 
@@ -43,23 +58,16 @@ async function DisputesContent({ searchParams }: { searchParams: SearchParams })
 
   let disputes: DisputeSummary[];
   try {
-    disputes = (await opsQuery<{ disputes: DisputeSummary[] }>(DISPUTES_PAGE, VIEWS[view].variables)).disputes;
+    disputes = (await load(view)).disputes;
   } catch (error) {
     return <DataError error={error} />;
   }
 
   return (
-    <>
-      <nav className={styles.tabs} aria-label="Dispute views">
-        {(Object.keys(VIEWS) as View[]).map((key) => (
-          <Link key={key} href={`/disputes?view=${key}`} className={key === view ? styles.tabActive : styles.tab}
-            aria-current={key === view ? "page" : undefined}>
-            {VIEWS[key].label}
-          </Link>
-        ))}
-      </nav>
+    <div className="space-y-4">
+      <Tabs label="Dispute views" items={(Object.keys(VIEWS) as View[]).map((key) => ({ label: VIEWS[key].label, href: `/disputes?view=${key}`, on: key === view }))} />
       <DisputesTable disputes={disputes} />
-    </>
+    </div>
   );
 }
 
@@ -76,8 +84,8 @@ function DisputesTable({ disputes }: { disputes: DisputeSummary[] }) {
   if (disputes.length === 0) return <Empty>No disputes in this view.</Empty>;
   const now = new Date();
   return (
-    <Card className="py-0">
       <Records
+        dense
         what="Shop"
         whenLabel="Answer due"
         rows={disputes.map((d) => {
@@ -93,6 +101,5 @@ function DisputesTable({ disputes }: { disputes: DisputeSummary[] }) {
           };
         })}
       />
-    </Card>
   );
 }

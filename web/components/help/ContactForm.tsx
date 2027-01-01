@@ -28,7 +28,7 @@ export function ContactForm({ topic }: { topic: string }) {
 
   if (state?.ok) {
     return (
-      <div className="surface rise-in self-start p-7 md:p-9">
+      <div className="bg-vault rise-in self-start rounded-[1.75rem] p-7 md:p-9">
         <h2 ref={done} tabIndex={-1} className="font-display text-2xl outline-none md:text-3xl">
           We got it
         </h2>
@@ -37,7 +37,7 @@ export function ContactForm({ topic }: { topic: string }) {
         </p>
         <dl className="mt-6 border-t pt-5">
           <dt className="text-muted-foreground text-sm">Your reference</dt>
-          <dd className="tabular mt-1 text-2xl font-semibold tracking-tight">{state.reference}</dd>
+          <dd className="font-figure mt-1 text-2xl">{state.reference}</dd>
         </dl>
         <p className="text-muted-foreground mt-6 text-sm text-pretty">No email after a few minutes? The address may have a typing mistake in it, or it is in your spam folder.</p>
       </div>
@@ -45,12 +45,12 @@ export function ContactForm({ topic }: { topic: string }) {
   }
 
   return (
-    <Form action={send} className="surface grid gap-6 p-6 md:p-9">
+    <Form action={send} className="grid gap-6">
       <Field id="help-email" label="Your email address" hint="We answer here.">
-        <Input id="help-email" name="email" type="email" autoComplete="email" inputMode="email" maxLength={254} required aria-describedby="help-email-hint" />
+        <Input id="help-email" name="email" type="email" autoComplete="email" inputMode="email" maxLength={254} className="h-13 text-base" required aria-describedby="help-email-hint" />
       </Field>
       <Field id="help-name" label="Your name (optional)">
-        <Input id="help-name" name="name" autoComplete="name" maxLength={100} />
+        <Input id="help-name" name="name" autoComplete="name" maxLength={100} className="h-13 text-base" />
       </Field>
       <Field id="help-topic" label="What is it about?">
         <select
@@ -58,7 +58,7 @@ export function ContactForm({ topic }: { topic: string }) {
           name="topic"
           defaultValue={topic}
           required
-          className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 select-chevron h-11 w-full appearance-none rounded-xl border bg-card py-1 pr-9 pl-3.5 text-base outline-none focus-visible:ring-[3px] md:text-sm"
+          className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 select-chevron h-13 w-full appearance-none rounded-[0.875rem] border bg-card py-1 pr-9 pl-3.5 text-base outline-none focus-visible:ring-[3px]"
         >
           <option value="" disabled>
             Choose one
@@ -71,7 +71,7 @@ export function ContactForm({ topic }: { topic: string }) {
         </select>
       </Field>
       <Field id="help-body" label="What happened?" hint="Dates, amounts and the shop's name help. Leave out card numbers and sign-in codes: we never need them.">
-        <Textarea id="help-body" name="body" className="min-h-36" maxLength={MAX_BODY} required aria-describedby="help-body-hint" />
+        <Textarea id="help-body" name="body" className="min-h-44 text-base" maxLength={MAX_BODY} required aria-describedby="help-body-hint" />
       </Field>
       {state && !state.ok && (
         <Alert variant="destructive">
@@ -79,7 +79,7 @@ export function ContactForm({ topic }: { topic: string }) {
           <AlertTitle className="line-clamp-none">{state.error}</AlertTitle>
         </Alert>
       )}
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="xl" className="justify-self-start px-10 max-sm:w-full" disabled={pending}>
         {pending && <Loader2 className="animate-spin" />} Send
       </Button>
     </Form>

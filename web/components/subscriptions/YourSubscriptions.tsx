@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Section, TextButton } from "@/app/(buyer)/wallet/parts";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { ChevronRight } from "@/components/icons";
 import type { Subscription } from "@/graphql/subscriptions";
 import { formatMoney } from "@/lib/money";
@@ -30,7 +30,7 @@ export function YourSubscriptions({ subscriptions }: { subscriptions: Subscripti
               href={`/subscriptions/${sub.id}`}
               className="hover:bg-accent/40 focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 px-4 py-3 outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
             >
-              <Coin name={sub.merchantName} />
+              <ShopMark name={sub.merchantName} />
               <span className="min-w-0 flex-1 text-sm">
                 <span className="block truncate font-medium">{sub.plan.name}</span>
                 <span className={cn("block truncate", sub.status === "PAST_DUE" ? "text-destructive" : "text-muted-foreground")}>{nextText(sub, now)}</span>

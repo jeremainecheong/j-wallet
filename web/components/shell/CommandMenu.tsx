@@ -36,7 +36,7 @@ export function CommandMenu({ items, search, compact }: { items: NavItem[]; sear
   return (
     <>
       {compact ? (
-        <button type="button" onClick={show} aria-label="Search and go to" className="grid size-9 place-items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-white/50">
+        <button type="button" onClick={show} aria-label="Search and go to" className="grid size-9 place-items-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <Search className="size-4.5" aria-hidden />
         </button>
       ) : (
@@ -44,10 +44,10 @@ export function CommandMenu({ items, search, compact }: { items: NavItem[]; sear
           type="button"
           onClick={show}
           aria-keyshortcuts="Meta+K Control+K"
-          className="text-sidebar-foreground/70 hover:text-sidebar-foreground flex h-10 w-full items-center gap-2.5 rounded-xl bg-white/7 px-3.5 text-sm outline-none hover:bg-white/12 focus-visible:ring-[3px] focus-visible:ring-white/50"
+          className="text-sidebar-foreground/70 hover:text-sidebar-foreground flex h-10 w-full items-center gap-2.5 rounded-xl bg-foreground/5 px-3.5 text-sm outline-none hover:bg-foreground/8 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <Search className="size-4" aria-hidden /> Search
-          <kbd className="ml-auto rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-xs">⌘K</kbd>
+          <kbd className="ml-auto rounded-md bg-foreground/8 px-1.5 py-0.5 font-sans text-xs">⌘K</kbd>
         </button>
       )}
       {used && <CommandDialog open={open} onOpenChange={setOpen} items={items} search={search} />}

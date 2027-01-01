@@ -95,7 +95,7 @@ const STYLE = `
 @font-face{font-family:H;src:url(${data(join(ROOT, "web/public/fonts/hanken-grotesk.woff2"), "font/woff2")});font-weight:100 900}
 *{box-sizing:border-box;margin:0}body{font-family:H;background:transparent;width:1600px}
 .stage{position:relative;width:1600px;overflow:hidden;border-radius:28px;background:#0c0c0c;color:#fff}
-.stage::before{content:"";position:absolute;inset:0;background:url(${data(join(ROOT, "web/public/art/guilloche.avif"), "image/avif")}) center/cover;opacity:.16}
+.stage::before{content:"";position:absolute;inset:0;background:url(${data(join(ROOT, "web/public/art/wallet/hide.webp"), "image/webp")}) center/cover;opacity:.16}
 .stage::after{content:"";position:absolute;inset:0;border-radius:28px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.09)}
 .pale{background:linear-gradient(160deg,#f1f1f0,#dcdcda);color:#0f0f0f}.pale::before{display:none}
 .phone,.screen{position:absolute;background:#050505;box-shadow:0 0 0 1.5px #4a4a4a,0 50px 90px -20px rgb(0 0 0/.65)}

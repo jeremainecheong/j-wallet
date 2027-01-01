@@ -14,7 +14,7 @@ export function Deliveries({ deliveries }: { deliveries: WebhookDelivery[] }) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="pl-6">Event</TableHead>
+          <TableHead>Event</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="hidden md:table-cell">Tries</TableHead>
           <TableHead className="hidden md:table-cell">Last answer</TableHead>
@@ -27,7 +27,7 @@ export function Deliveries({ deliveries }: { deliveries: WebhookDelivery[] }) {
       <TableBody>
         {deliveries.map((delivery) => (
           <TableRow key={delivery.event}>
-            <TableCell className="py-3 pl-6 max-md:w-full max-md:max-w-0">
+            <TableCell className="py-3 max-md:w-full max-md:max-w-0">
               <div className="flex items-center gap-2">
                 <Link
                   href={`/dashboard/webhooks/${delivery.webhook_endpoint}/${delivery.event}`}
