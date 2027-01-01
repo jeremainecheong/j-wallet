@@ -29,7 +29,7 @@ export function StartOver({ className }: { className?: string }) {
       disabled={busy}
       onClick={go}
       onBlur={() => setAsking(false)}
-      className={cn("text-vault-muted hover:text-vault-foreground inline-flex items-center gap-1.5 py-1 text-sm disabled:opacity-60", className)}
+      className={cn("text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 py-1 text-sm disabled:opacity-60", className)}
     >
       <RotateCcw className="size-4" /> {asking ? "Clear everything? Press again" : "Start over"}
     </button>

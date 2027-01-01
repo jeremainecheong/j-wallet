@@ -16,23 +16,23 @@ export function Steps() {
     <header className="mx-auto flex h-16 w-full max-w-[84rem] items-center justify-between gap-5 px-5 lg:h-20">
       <Link href="/demo" className="shrink-0 rounded-xl">
         <span className="sr-only">Demo home</span>
-        <LogoSymbol className="size-9" />
+        <LogoSymbol className="text-(--logo) size-9" />
       </Link>
       <nav aria-label="Steps" className="w-full max-w-md">
         <ol className="flex gap-1.5">
           {ACTS.map(({ slug, name }, i) => (
             <li key={slug} className="flex-1">
-              <Link href={startOf(slug)} aria-current={i === at ? "step" : undefined} className="group focus-visible:ring-gold/60 flex h-9 items-center rounded-md outline-none focus-visible:ring-[3px]">
+              <Link href={startOf(slug)} aria-current={i === at ? "step" : undefined} className="group focus-visible:ring-ring/60 flex h-9 items-center rounded-md outline-none focus-visible:ring-[3px]">
                 <span className="sr-only">
                   {i + 1}. {name}
                 </span>
-                <span aria-hidden className={cn("h-1 w-full rounded-full transition-colors duration-500", i < at ? "bg-gold" : i === at ? "bg-gold/55" : "bg-white/15 group-hover:bg-white/30")} />
+                <span aria-hidden className={cn("h-1 w-full rounded-full transition-colors duration-500", i < at ? "bg-primary" : i === at ? "bg-primary/50" : "bg-border group-hover:bg-input")} />
               </Link>
             </li>
           ))}
         </ol>
       </nav>
-      <Button asChild variant="vault" size="icon">
+      <Button asChild variant="outline" size="icon">
         <Link href="/demo" aria-label="Leave">
           <X />
         </Link>

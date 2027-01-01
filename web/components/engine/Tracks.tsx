@@ -58,7 +58,7 @@ export function Tracks({ burst }: { burst: Burst }) {
       onPointerLeave={() => setAt(null)}
       onKeyDown={key}
       onBlur={() => setAt(null)}
-      className="focus-visible:ring-gold/60 relative touch-pan-y space-y-6 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-offset-8 focus-visible:ring-offset-[var(--vault)]"
+      className="focus-visible:ring-ring/60 relative touch-pan-y space-y-6 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-offset-8 focus-visible:ring-offset-[var(--vault)]"
     >
       <Track name="Payments a second" value={then === null ? `${Math.round(most)} at its fastest` : `${Math.round(then)}`}>
         <path d={`${smooth(speed.map((v, i) => [x((i + 0.5) * WIDTH), y(v, most)]))}`} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
@@ -71,11 +71,11 @@ export function Tracks({ burst }: { burst: Burst }) {
         <line x1="0" x2={W} y1={y(bearable, top)} y2={y(bearable, top)} stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
         <path d={samples.map((s, i) => `${i === 0 ? "M" : "L"}${x(s.at).toFixed(1)} ${y(s.others, top).toFixed(1)}`).join("")} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       </Track>
-      <p className="text-vault-muted flex justify-between text-xs">
+      <p className="text-muted-foreground flex justify-between text-xs">
         <span>Above the broken line, {bearable} ms, the burst halves itself</span>
         <span className="tabular shrink-0 pl-3">{sample ? `${(sample.at / 1000).toFixed(1)} s in` : `${(elapsed / 1000).toFixed(1)} s`}</span>
       </p>
-      {sample && <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-white/40" style={{ left: `${(sample.at / span) * 100}%` }} />}
+      {sample && <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-foreground/40" style={{ left: `${(sample.at / span) * 100}%` }} />}
     </div>
   );
 }
@@ -84,10 +84,10 @@ function Track({ name, value, className, children }: { name: string; value: stri
   return (
     <div className={cn("pointer-events-none", className)}>
       <p className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="text-vault-muted">{name}</span>
+        <span className="text-muted-foreground">{name}</span>
         <span className="tabular shrink-0 font-medium">{value}</span>
       </p>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-2 h-16 w-full overflow-visible border-b border-white/15" aria-hidden>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-2 h-16 w-full overflow-visible border-b border-foreground/15" aria-hidden>
         {children}
       </svg>
     </div>

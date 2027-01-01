@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
-import { Band, PAGE } from "@/components/site/Band";
+import { PAGE } from "@/components/site/Band";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { ChevronDownIcon } from "@/components/icons";
@@ -24,14 +24,14 @@ export const metadata: Metadata = {
 export default function BooksPage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <PublicHeader over="band" />
+      <PublicHeader />
       <main className="flex-1 pb-20 md:pb-28">
-        <Band>
+        <div className={`${PAGE} pt-12 md:pt-20`}>
           <Suspense fallback={<Waiting />}>
             <Hero />
           </Suspense>
-        </Band>
-        <div className={`${PAGE} mt-16 space-y-16 md:mt-24 md:space-y-24`}>
+        </div>
+        <div className={`${PAGE} mt-14 space-y-16 md:mt-20 md:space-y-28`}>
           <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
             <TryToCheat />
           </Section>
@@ -78,20 +78,26 @@ async function Hero() {
   await connection();
   const books = await readBooks();
   return (
-    <div className="rise-in max-w-4xl">
-      <h1 className="font-display text-[2.4rem] leading-[1.06] text-balance break-words md:text-[4rem]">
-        {books ? `${count(books.size)} entries. None can change behind your back.` : "Nothing can change behind your back."}
+    <div className="rise-in">
+      <h1 className="font-display text-[2.1rem] leading-[1.04] text-balance md:text-[2.9rem]">
+        {books ? (
+          <>
+            <span className="tabular block text-[3.9rem] leading-[0.95] tracking-[-0.045em] md:text-[6.5rem]">{count(books.size)}</span> entries. None can change behind your back.
+          </>
+        ) : (
+          "Nothing can change behind your back."
+        )}
       </h1>
-      <div className="mt-5 space-y-3">
+      <div className="mt-6 space-y-2">
         {books ? (
           <>
             <OnThisDevice checkpoint={books.checkpoint} publicKey={books.public_key} />
-            <p className="text-vault-muted text-sm">
+            <p className="text-muted-foreground text-sm">
               Last sealed <Time at={seconds(books.sealed_at)} />
             </p>
           </>
         ) : (
-          <p className="text-vault-muted max-w-lg text-pretty">The record does not answer just now. Payments are not affected.</p>
+          <p className="text-muted-foreground max-w-lg text-pretty">The record does not answer just now. Payments are not affected.</p>
         )}
       </div>
     </div>
@@ -177,7 +183,7 @@ function Numbers({ books }: { books: BooksRecord }) {
 }
 
 function Section({ title, lead, folded = false, children }: { title: string; lead?: string; /** For the few who want it: only its title until it is opened. */ folded?: boolean; children: React.ReactNode }) {
-  const heading = <h2 className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">{title}</h2>;
+  const heading = <h2 className="font-display text-[2rem] leading-[1.04] md:text-[2.75rem]">{title}</h2>;
   const says = lead && <p className="text-muted-foreground max-w-prose text-pretty">{lead}</p>;
   if (folded)
     return (
@@ -207,7 +213,7 @@ function Waiting() {
   return (
     <div aria-busy="true" aria-label="Loading" className="max-w-4xl">
       <h1 className="sr-only">The sealed record</h1>
-      <Skeleton className="h-56 rounded-2xl" />
+      <Skeleton className="h-64 rounded-[1.75rem]" />
     </div>
   );
 }

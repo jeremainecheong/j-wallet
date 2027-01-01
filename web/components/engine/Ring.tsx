@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Coin } from "@/components/brand/Coin";
 import { along, bend, over, seat, type Answer, type Burst } from "@/lib/demo/burst";
-import { SAGE } from "@/lib/demo/ink";
+import { MONEY, SAGE } from "@/lib/demo/ink";
 import { usd } from "@/components/demo/LiveFeed";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +85,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
             air.beginPath();
             air.moveTo(p.x, p.y);
             air.lineTo(q.x, q.y);
-            air.strokeStyle = `rgba(${SAGE},${((i + 1) / 8) * (paid ? 0.95 : 0.4)})`;
+            air.strokeStyle = `rgba(${MONEY},${((i + 1) / 8) * (paid ? 0.95 : 0.4)})`;
             air.lineWidth = 1 + (i / 8) * 1.4;
             air.stroke();
           }
@@ -95,7 +95,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
           const age = Math.min(1, (t - 0.9) / 0.7);
           air.beginPath();
           air.arc(b.x, b.y, side * (0.035 + age * 0.035), 0, Math.PI * 2);
-          air.strokeStyle = `rgba(${SAGE},${0.7 * (1 - age)})`;
+          air.strokeStyle = `rgba(${MONEY},${0.7 * (1 - age)})`;
           air.lineWidth = 1.5;
           air.stroke();
         }
@@ -150,16 +150,16 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
   const steady = burst?.samples.every(({ balances }) => balances.reduce((sum, balance) => sum + balance, 0) === total) ?? true;
 
   return (
-    <div ref={box} className="relative mx-auto aspect-square w-full max-w-[min(46rem,calc(100dvh-6rem))] max-lg:max-w-[40rem]">
+    <div ref={box} className="relative mx-auto aspect-square w-full max-w-[min(46rem,calc(100dvh-13rem))] max-lg:max-w-[40rem]">
       <canvas ref={woven} aria-hidden className="absolute inset-0 size-full" />
       <canvas ref={live} aria-hidden className="absolute inset-0 size-full" />
       <div className="absolute inset-0 grid place-items-center">
         <div className="text-center">
-          <p className="text-vault-muted text-xs md:text-sm">In all twelve wallets</p>
+          <p className="text-vault-muted text-sm">In all twelve wallets</p>
           <p data-testid="total" className={cn("font-display tabular mt-1 text-[1.7rem] leading-none sm:text-[2.5rem] md:text-[3.1rem]", !steady && "text-destructive")}>
             {usd(held)}
           </p>
-          <p className="text-vault-muted mt-2 text-xs md:text-sm">
+          <p className="text-vault-muted mt-2 text-sm">
             {!burst || burst.samples.length === 0 ? "for now" : steady ? `the same in all ${burst.samples.length} looks` : "it moved, and it never should"}
           </p>
         </div>
@@ -171,7 +171,7 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
             <li key={name} className="absolute flex -translate-x-1/2 -translate-y-[1.05rem] flex-col items-center sm:-translate-y-6" style={{ left: `${(50 + x).toFixed(2)}%`, top: `${(50 + y).toFixed(2)}%` }}>
               <Coin name={name} className="size-8.5 text-sm shadow-[0_0_0_5px_var(--vault)] sm:size-12 sm:text-lg" />
               <span className="sr-only">{name}</span>
-              <span className="tabular mt-1.5 rounded-full bg-[oklch(0.145_0_0/0.82)] px-1.5 text-xs leading-4">{usd(latestSample?.balances[i] ?? total / people)}</span>
+              <span className="tabular mt-1.5 rounded-full bg-(--vault)/85 px-1.5 text-xs leading-4">{usd(latestSample?.balances[i] ?? total / people)}</span>
             </li>
           );
         })}

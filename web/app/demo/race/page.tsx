@@ -15,10 +15,8 @@ export const metadata: Metadata = {
 export default function RacePage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-stage">
-      <div>
-        <DemoHeader />
-      </div>
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <DemoHeader wide="map" />
       <Race recording={recording} />
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cellOf, isBroken, loadAt, needs, visits, type Run } from "@/lib/demo/cells";
-import { SAGE } from "@/lib/demo/ink";
+import { BROKEN, MONEY, SAGE } from "@/lib/demo/ink";
 import { ranAt, shownAt, type Stretch } from "@/lib/demo/move";
 
 // How long a customer is seen on the way in, and their money from there to the shop.
@@ -66,7 +66,7 @@ export function Stage({ run, parts, film }: { run: Run; parts: Stretch[]; film: 
       const dot = (x: number, y: number, size: number, light: number, hollow = false) => {
         pen.beginPath();
         pen.arc(x, y, size, 0, Math.PI * 2);
-        pen.fillStyle = pen.strokeStyle = `rgba(${SAGE},${light})`;
+        pen.fillStyle = pen.strokeStyle = `rgba(${MONEY},${light})`;
         pen.lineWidth = 1.2;
         if (hollow) pen.stroke();
         else pen.fill();
@@ -81,7 +81,7 @@ export function Stage({ run, parts, film }: { run: Run; parts: Stretch[]; film: 
         pen.fillStyle = `rgba(${SAGE},${off ? 0 : 0.045 + (load > 0.7 ? 0.08 : 0)})`;
         pen.fill();
         pen.setLineDash(off ? [4, 6] : []);
-        pen.strokeStyle = `rgba(${SAGE},${off ? 0.4 : 0.3})`;
+        pen.strokeStyle = off ? `rgb(${BROKEN})` : `rgba(${SAGE},0.45)`;
         pen.lineWidth = 1;
         pen.stroke();
         pen.setLineDash([]);

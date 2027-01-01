@@ -15,26 +15,24 @@ export const metadata: Metadata = {
   description: "Follow one payment through every part of jwallet, then see what keeps it right, fast and open: each with what we measured.",
 };
 
-const link = "text-vault-foreground underline underline-offset-4";
+const link = "text-foreground underline underline-offset-4";
 
 // The one public page that is about how jwallet works inside: the map of its parts, then a story for each thing worth telling.
 export default function EngineeringPage() {
   if (!demoEnabled) notFound();
   return (
     <div className="overflow-x-clip">
-      <div className="text-vault-foreground relative z-10 -mb-18">
-        <DemoHeader wide="map" />
-      </div>
+      <DemoHeader wide="map" />
       <main>
-      <div className="bg-stage pt-18">
+      <div>
         <Journey recorded={recorded as unknown as TripWire} />
         <div className="mx-auto max-w-[84rem] px-5 pb-16 md:pb-20">
-          <details className="group border-t border-white/12 pt-5">
-            <summary className="focus-visible:ring-gold/60 flex cursor-pointer list-none items-center justify-between gap-5 rounded-lg text-lg font-medium outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
+          <details className="group border-y py-5">
+            <summary className="focus-visible:ring-ring/60 flex cursor-pointer list-none items-center justify-between gap-5 rounded-lg text-lg font-medium outline-none focus-visible:ring-[3px] [&::-webkit-details-marker]:hidden">
               How the map knows
               <ChevronDownIcon className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
-            <div className="text-vault-muted max-w-xl space-y-4 pt-4 text-pretty">
+            <div className="text-muted-foreground max-w-xl space-y-4 pt-4 text-pretty">
               <p>
                 Your payment carries a number from the moment you press Pay. Every service writes down when it began and finished its share, under that number, and sends it here. The standard for it is{" "}
                 <a className={link} href="https://opentelemetry.io/docs/concepts/signals/traces/" rel="noreferrer">

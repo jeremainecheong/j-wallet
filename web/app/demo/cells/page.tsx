@@ -41,13 +41,13 @@ const CREDITS = [
 export default function CellsPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="min-h-dvh overflow-x-clip bg-stage">
-      <DemoHeader />
-      <main className="mx-auto max-w-6xl px-5 pt-4 pb-20 md:pt-10 md:pb-28">
-        <h1 className="font-display rise-in max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[3.75rem]">
-          Break a third of it. <em className="text-foil">The rest sells on.</em>
+    <div className="min-h-dvh overflow-x-clip">
+      <DemoHeader wide />
+      <main className="mx-auto max-w-7xl px-5 pt-4 pb-20 md:pt-10 md:pb-28">
+        <h1 className="font-display rise-in max-w-5xl text-[2.9rem] leading-[1.0] text-balance md:text-[5rem]">
+          Break a third of it. The rest sells on.
         </h1>
-        <p className="text-vault-muted rise-in mt-5 max-w-2xl text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="text-muted-foreground rise-in mt-5 max-w-2xl text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
           Here jwallet runs as three separate copies, called cells, each with its own shops, customers and database. These are two real runs, recorded on a test machine on {recorded}. Each large circle is a shop and each dot somebody paying.
         </p>
         <div className="rise-in mt-10" style={{ "--i": 2 } as React.CSSProperties}>
@@ -55,7 +55,7 @@ export default function CellsPage() {
         </div>
 
         <section aria-labelledby="outcome" className="mt-20 md:mt-28">
-          <h2 id="outcome" className="font-display text-[2rem] leading-[1.08] text-balance md:text-[2.75rem]">
+          <h2 id="outcome" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">
             What the customers noticed
           </h2>
           <div className="mt-8">
@@ -65,13 +65,13 @@ export default function CellsPage() {
 
         <section aria-labelledby="how" className="mt-20 grid gap-x-16 gap-y-8 md:mt-28 lg:grid-cols-2">
           <div>
-            <h2 id="how" className="font-display text-[2rem] leading-[1.08] text-balance md:text-[2.75rem]">
+            <h2 id="how" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">
               Nothing in the middle to break
             </h2>
-            <p className="text-vault-muted mt-4 max-w-lg text-lg text-pretty">
+            <p className="text-muted-foreground mt-4 max-w-lg text-lg text-pretty">
               Every number we give out says which cell it was made in, so whoever calls knows where to go. There is no switchboard that could take all cells down with it, and no head office that decides which shop moves.
             </p>
-            <p className="text-vault-muted mt-4 max-w-lg text-pretty">
+            <p className="text-muted-foreground mt-4 max-w-lg text-pretty">
               It has a price. If your wallet is in the broken cell, you cannot pay from it anywhere until the cell is back. And so far only shops whose customers pay from their jwallet balance can move. The live demo is a single cell.
             </p>
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
@@ -84,22 +84,22 @@ export default function CellsPage() {
             </p>
           </div>
           <div>
-            <h3 className="text-vault-muted">The ideas come from</h3>
+            <h3 className="text-muted-foreground">The ideas come from</h3>
             <ul className="mt-4 space-y-5">
               {CREDITS.map(({ href, title, by }) => (
                 <li key={href}>
                   <a href={href} rel="noreferrer" className="underline underline-offset-4">
                     {title}
                   </a>
-                  <p className="text-vault-muted mt-1 text-sm text-pretty">{by}</p>
+                  <p className="text-muted-foreground mt-1 text-sm text-pretty">{by}</p>
                 </li>
               ))}
             </ul>
           </div>
         </section>
       </main>
-      <footer className="border-t border-white/12">
-        <p className="text-vault-muted mx-auto max-w-6xl px-5 py-8 text-sm">Everyone here is invented and no real money moves. The runs and their figures are real. jwallet is not connected to any of the companies named here.</p>
+      <footer className="border-t">
+        <p className="text-muted-foreground mx-auto max-w-7xl px-5 py-8 text-sm">Everyone here is invented and no real money moves. The runs and their figures are real. jwallet is not connected to any of the companies named here.</p>
       </footer>
     </div>
   );

@@ -16,10 +16,8 @@ export const metadata: Metadata = {
 export default function RegionPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-stage">
-      <div>
-        <DemoHeader />
-      </div>
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <DemoHeader wide="map" />
       <Region recording={recording as unknown as Recording} />
     </div>
   );

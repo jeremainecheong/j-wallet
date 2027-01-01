@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { STAGE } from "@/components/demo/Bench";
 import { Play, RotateCcw } from "@/components/icons";
 import { useFilm } from "@/components/move/useFilm";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function Cells() {
     <div>
       <div className="mb-5 flex gap-2" role="group" aria-label="Which run to watch">
         {RUNS.map(({ name }, i) => (
-          <Button key={name} variant={which === i ? "gold" : "vault"} aria-pressed={which === i} onClick={() => setWhich(i)}>
+          <Button key={name} variant={which === i ? "default" : "outline"} aria-pressed={which === i} onClick={() => setWhich(i)}>
             {name}
           </Button>
         ))}
@@ -85,7 +86,7 @@ function Film({ run }: { run: Run }) {
   const { paid, waiting } = soFar(all, now);
   const since = seconds(now - starts(run));
   return (
-    <div ref={box} className="ring-foil overflow-clip rounded-[2rem] bg-white/[0.035]">
+    <div ref={box} className={cn(STAGE, "max-sm:-mx-2")}>
       <div className="relative">
         <Stage run={run} parts={parts} film={film} />
         <ul className="absolute inset-x-0 top-0 grid grid-cols-3 px-2 pt-3 text-xs sm:px-5 sm:pt-5 sm:text-sm">
@@ -156,9 +157,9 @@ export function Outcome() {
   return (
     <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
       {facts.map(([figure, says]) => (
-        <div key={says} className="flex flex-col-reverse justify-end border-t border-white/12 pt-5">
-          <dt className="text-vault-muted mt-2 text-pretty">{says}</dt>
-          <dd className="font-display tabular text-3xl leading-none">{figure}</dd>
+        <div key={says} className="flex flex-col-reverse justify-end border-t pt-5">
+          <dt className="text-muted-foreground mt-2 text-pretty">{says}</dt>
+          <dd className="font-display tabular text-4xl leading-none">{figure}</dd>
         </div>
       ))}
     </dl>

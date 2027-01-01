@@ -15,10 +15,8 @@ export const metadata: Metadata = {
 export default function ThiefPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-stage">
-      <div>
-        <DemoHeader />
-      </div>
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <DemoHeader wide="map" />
       <Thief recording={recording satisfies Chase} />
     </div>
   );

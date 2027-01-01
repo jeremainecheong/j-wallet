@@ -26,7 +26,7 @@ export function Chain({ plan, chase, running }: { /** Who they are and how much 
           })}
         </svg>
         <div className="absolute right-0 w-18 -translate-y-1/2 text-center lg:w-26" style={{ top: `${eye}%` }}>
-          <div className={cn("mx-auto grid size-15 place-items-center rounded-[28%] border transition-colors duration-500 lg:size-20", found ? "border-gold bg-gold text-gold-foreground" : "border-white/16 bg-[oklch(0.19_0.09_6)] text-white")}>
+          <div className={cn("mx-auto grid size-15 place-items-center rounded-[28%] border transition-colors duration-500 lg:size-20", found ? "border-gold bg-gold text-gold-foreground" : "border-white/16 bg-[#2a3b5b] text-white")}>
             <Face id="flink" className="size-[56%]" />
           </div>
           <p className="absolute inset-x-0 top-full mt-2 text-sm leading-tight font-medium lg:text-base">Flink</p>
@@ -36,7 +36,7 @@ export function Chain({ plan, chase, running }: { /** Who they are and how much 
             const holds = i === 0 ? hops.length === 0 : hops[i - 1]?.went && !hops[i]?.went;
             return (
               <li key={name} className="absolute left-0 flex h-14 -translate-y-1/2 items-center gap-3" style={{ top: `${(i / last) * (last / amounts.length) * 100}%` }}>
-                <Coin name={name} className={cn("z-1 size-11 text-lg transition-[filter,opacity] duration-500 lg:size-14 lg:text-2xl", !holds && "brightness-[0.42]")} />
+                <Coin name={name} className={cn("z-1 size-11 text-lg transition-[filter,opacity] duration-500 lg:size-14 lg:text-2xl", !holds && "opacity-45")} />
                 <span className={cn("transition-colors duration-500 lg:text-lg", holds ? "font-medium" : "text-vault-muted")}>{name}</span>
               </li>
             );
@@ -67,7 +67,7 @@ function Transfer({ amount, hop, stopsAt, top, next }: { amount: number; hop?: C
         <span className={cn("absolute inset-x-0 top-0 bg-gold transition-[height] duration-500 ease-out", hop ? (stopped ? "h-1/2" : "h-full") : "h-0")} />
       </span>
       {hop && (
-        <span aria-hidden className={cn("view-in absolute top-1/2 left-5.5 z-1 grid size-5 -translate-1/2 place-items-center rounded-full lg:left-7 lg:size-6", stopped ? "bg-gold text-gold-foreground" : "border border-white/40 bg-[var(--vault)] text-white")}>
+        <span aria-hidden className={cn("view-in absolute top-1/2 left-5.5 z-1 grid size-5 -translate-1/2 place-items-center rounded-full lg:left-7 lg:size-6", stopped ? "bg-gold text-gold-foreground" : "border border-white/40 bg-(--vault) text-white")}>
           {stopped ? <X className="size-3.5" /> : <Check className="size-3.5" />}
         </span>
       )}

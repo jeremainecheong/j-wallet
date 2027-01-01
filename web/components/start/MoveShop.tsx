@@ -41,7 +41,7 @@ export function MoveShop() {
               button: "Skip to the end",
               now: (
                 <>
-                  <span className="text-vault-foreground font-medium">{phase.title}.</span> {phase.text}
+                  <span className="text-foreground font-medium">{phase.title}.</span> {phase.text}
                 </>
               ),
               hurry: () => {
@@ -65,8 +65,8 @@ export function MoveShop() {
       }}
       more={{ href: "/demo/move", text: "See it come home" }}
     >
-      <figure className="ring-foil overflow-clip rounded-[2rem] bg-white/[0.035]">
-        <Stage run={run} all={all} parts={parts} film={film} className="h-[19rem] sm:h-[30rem]" />
+      <figure className="-m-4 flex flex-1 flex-col sm:-m-8">
+        <Stage run={run} all={all} parts={parts} film={film} className="h-[19rem] sm:h-[32rem] lg:h-auto lg:min-h-[28rem] lg:flex-1" />
         <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-white/12 px-5 py-4 text-sm sm:px-7">
           <span className="tabular">
             {count(paid)} paid, {waiting} waiting, {run.failed} failed

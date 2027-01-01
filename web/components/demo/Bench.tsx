@@ -1,0 +1,15 @@
+import { cn } from "@/lib/utils";
+
+/** What moves in a demo plays on a navy stage, where lines and dots read best. One a page, and the page around it is white. */
+export const STAGE = "dark bg-navy stage overflow-clip rounded-[1.75rem]";
+
+// The stage with the words and the one button beside it. On a phone the stage comes first, and the words are a card that stays at
+// the bottom.
+export function Bench({ words, className, children }: { words: React.ReactNode; className?: string; children: React.ReactNode }) {
+  return (
+    <main className="mx-auto grid w-full max-w-[84rem] flex-1 grid-rows-[1fr_auto] gap-x-12 px-3 pb-3 sm:px-5 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:grid-rows-1 lg:items-center lg:pb-8">
+      <div className="max-lg:bg-card z-10 max-lg:sticky max-lg:bottom-3 max-lg:order-2 max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66]">{words}</div>
+      <div className={cn(STAGE, "flex min-w-0 flex-col justify-center p-4 max-lg:order-1 max-lg:mb-3 sm:p-8 lg:min-h-[max(35rem,calc(100dvh-10rem))]", className)}>{children}</div>
+    </main>
+  );
+}

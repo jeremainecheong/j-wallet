@@ -40,7 +40,7 @@ export function Rush() {
               button: "Payments are running",
               now: (
                 <>
-                  <span className="text-vault-foreground tabular">{shown?.figures.paid ?? 0}</span> of {shown?.size ?? SIZE} paid. Watch the total in the middle: it must not move.
+                  <span className="text-foreground tabular">{shown?.figures.paid ?? 0}</span> of {shown?.size ?? SIZE} paid. Watch the total in the middle: it must not move.
                 </>
               ),
             }
@@ -53,7 +53,7 @@ export function Rush() {
       }}
       more={{ href: "/demo/engine", text: "Try it harder" }}
     >
-      <div className="max-lg:-mx-3">
+      <div className="max-sm:-mx-2">
         <Ring names={hall?.people ?? NAMES} burst={shown} total={total} />
       </div>
     </Frame>

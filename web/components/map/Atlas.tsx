@@ -40,11 +40,11 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
         {layout === "wide" &&
           FRAMES.map(({ zone, at: [x, y, w, h] }) => (
             <g key={zone}>
-              <rect x={x} y={y} width={w} height={h} rx="22" fill="white" fillOpacity="0.022" stroke="white" strokeOpacity="0.09" />
+              <rect x={x} y={y} width={w} height={h} rx="22" fill="white" fillOpacity="0.035" stroke="white" strokeOpacity="0.14" />
             </g>
           ))}
         {PATHS[layout].map((d, i) => (
-          <path key={i} d={d} stroke={walked.has(i) ? "var(--gold)" : "white"} strokeWidth={layout === "wide" ? 1.5 : 1.25} strokeOpacity={walked.has(i) ? 0.6 : 0.17} className="transition-[stroke-opacity] duration-500" />
+          <path key={i} d={d} stroke={walked.has(i) ? "var(--gold)" : "white"} strokeWidth={layout === "wide" ? 1.5 : 1.25} strokeOpacity={walked.has(i) ? 0.75 : 0.26} className="transition-[stroke-opacity] duration-500" />
         ))}
         {step && (
           <g key={`${step.key}-${at}`}>
@@ -90,7 +90,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
       </ul>
       {layout === "wide" &&
         FRAMES.map(({ zone, at: [, y], name }) => (
-          <p key={zone} aria-hidden className="text-vault-muted absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2b0413] px-2.5 py-0.5 text-xs whitespace-nowrap" style={{ left: `${(name / width) * 100}%`, top: `${(y / height) * 100}%` }}>
+          <p key={zone} aria-hidden className="text-vault-muted absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--vault) px-2.5 py-0.5 text-xs whitespace-nowrap" style={{ left: `${(name / width) * 100}%`, top: `${(y / height) * 100}%` }}>
             {ZONES[zone]}
           </p>
         ))}

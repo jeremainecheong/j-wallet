@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usd } from "@/components/demo/LiveFeed";
+import { STAGE } from "@/components/demo/Bench";
 import { ArrowRight, ChevronLeft, ChevronRight, Loader2, Pause, Play, RotateCcw, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { place, type PlaceId } from "@/lib/demo/map";
 import { tell, timed, type Step, type TripWire, type Way } from "@/lib/demo/trip";
+import { cn } from "@/lib/utils";
 import { Atlas, LEG } from "./Atlas";
 import { Clockwork } from "./Clockwork";
 import { useTrip, type No, type Whose } from "./useTrip";
@@ -78,11 +80,11 @@ export function Journey({ recorded }: { recorded: TripWire }) {
   const atlas = { steps, at: now, chosen, choose };
   return (
     <>
-      <section className="mx-auto max-w-[84rem] px-5 pt-4 pb-20 md:pb-28">
-        <div className="lg:grid lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
-          <div>
-            <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance lg:text-[3.1rem]">
-              What it takes to <em className="text-foil">move {usd(recorded.amount)}</em>
+      <section className="mx-auto max-w-[84rem] px-3 pt-2 pb-14 sm:px-5 md:pb-20">
+        <div className="lg:grid lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+          <div className="max-sm:px-2 lg:pt-6">
+            <h1 className="font-display rise-in text-[2.75rem] leading-[1.0] text-balance lg:text-[3.5rem]">
+              What it takes to move {usd(recorded.amount)}
             </h1>
             <form
               className="rise-in mt-6"
@@ -93,40 +95,42 @@ export function Journey({ recorded }: { recorded: TripWire }) {
               }}
             >
               <fieldset>
-                <legend className="text-vault-muted text-[0.95rem] text-pretty">Pay {usd(recorded.amount)} for real and follow it. Each part says itself when it had your payment.</legend>
-                <div className="mt-4 grid grid-cols-2 gap-1 rounded-full bg-white/8 p-1">
+                <legend className="text-muted-foreground text-[0.95rem] text-pretty">Pay {usd(recorded.amount)} for real and follow it. Each part says itself when it had your payment.</legend>
+                <div className="mt-4 bg-vault grid grid-cols-2 gap-1 rounded-full p-1">
                   {CHOICES.map(({ way: one, title }) => (
-                    <label key={one} className="has-checked:bg-white/16 has-focus-visible:ring-gold/60 grid h-10 cursor-pointer place-items-center rounded-full text-sm font-medium transition-colors has-focus-visible:ring-[3px]">
+                    <label key={one} className="has-checked:bg-background has-checked:shadow-sm has-focus-visible:ring-ring/60 grid h-10 cursor-pointer place-items-center rounded-full text-sm font-medium transition-colors has-focus-visible:ring-[3px]">
                       <input type="radio" name="way" value={one} checked={way === one} onChange={() => setWay(one)} className="sr-only" />
                       {title}
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <Button type="submit" size="xl" variant="gold" className="mt-3 w-full" aria-disabled={sending || undefined}>
+              <Button type="submit" size="xl" className="mt-3 w-full" aria-disabled={sending || undefined}>
                 {sending ? <Loader2 className="animate-spin" /> : null}
                 {sending ? "On its way" : `Pay ${usd(recorded.amount)}`}
                 {sending ? null : <ArrowRight />}
               </Button>
-              <p className="text-vault-muted mt-2.5 min-h-10 text-sm" role="status">
+              <p className="text-muted-foreground mt-2.5 min-h-10 text-sm" role="status">
                 <Say no={no} sending={sending} heard={heard} hint={CHOICES.find((one) => one.way === way)!.text} />
               </p>
             </form>
           </div>
           <div ref={stage} className="scroll-mt-4 max-lg:mt-6 lg:contents">
-            <Atlas layout="wide" {...atlas} className="col-start-2 row-span-2 row-start-1 my-auto hidden lg:block" />
-            <Atlas layout="tall" {...atlas} className="mx-auto max-w-[27rem] lg:hidden" />
-            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 lg:border-t lg:border-white/12 lg:pt-5 max-lg:sticky max-lg:bottom-3 max-lg:mx-auto max-lg:max-w-[27rem] max-lg:rounded-2xl max-lg:border max-lg:border-white/14 max-lg:bg-[#2b0413] max-lg:p-4">
+            <div className={cn(STAGE, "px-2 py-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:min-h-[max(38rem,calc(100dvh-8rem))] lg:content-center lg:px-10 lg:py-8")}>
+              <Atlas layout="wide" {...atlas} className="hidden lg:block" />
+              <Atlas layout="tall" {...atlas} className="mx-auto max-w-[27rem] lg:hidden" />
+            </div>
+            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] lg:border-t lg:pt-5">
               {chosen ? (
                 <About id={chosen} steps={steps} close={() => setChosen(null)} />
               ) : (
                 <Caption trip={trip} steps={steps} at={now} sending={sending}>
                   <div className="mt-3 flex items-center gap-1">
-                    <Button variant="vault" size="icon" aria-label="Back one step" disabled={now <= 0 || sending} onClick={() => go(now - 1)}>
+                    <Button variant="outline" size="icon" aria-label="Back one step" disabled={now <= 0 || sending} onClick={() => go(now - 1)}>
                       <ChevronLeft />
                     </Button>
                     <Button
-                      variant="vault"
+                      variant="outline"
                       size="icon"
                       aria-label={playing ? "Pause" : now === last ? "Play again" : "Play"}
                       disabled={!ready || sending}
@@ -137,10 +141,10 @@ export function Journey({ recorded }: { recorded: TripWire }) {
                     >
                       {playing ? <Pause /> : now === last ? <RotateCcw /> : <Play />}
                     </Button>
-                    <Button variant="vault" size="icon" aria-label="On one step" disabled={now >= last || sending} onClick={() => go(now + 1)}>
+                    <Button variant="outline" size="icon" aria-label="On one step" disabled={now >= last || sending} onClick={() => go(now + 1)}>
                       <ChevronRight />
                     </Button>
-                    {trip && !sending && <p className="text-vault-muted ml-2 text-xs text-pretty">{whose(trip.whose, trip.wire)}</p>}
+                    {trip && !sending && <p className="text-muted-foreground ml-2 text-xs text-pretty">{whose(trip.whose, trip.wire)}</p>}
                   </div>
                 </Caption>
               )}
@@ -164,7 +168,7 @@ function Caption({ trip, steps, at, sending, children }: { trip: { wire: TripWir
   const step = sending ? undefined : steps[at];
   return (
     <div>
-      <p className="text-vault-muted tabular text-sm">{step ? `${at + 1} of ${steps.length}` : " "}</p>
+      <p className="text-muted-foreground tabular text-sm">{step ? `${at + 1} of ${steps.length}` : " "}</p>
       <div className="min-h-[6.75rem] lg:min-h-[8rem]">
         {step ? (
           <>
@@ -172,10 +176,10 @@ function Caption({ trip, steps, at, sending, children }: { trip: { wire: TripWir
               <span className="text-lg leading-snug font-semibold text-balance">{step.title}</span>
               <span className="font-display tabular shrink-0 text-lg">{timed(step.at)}</span>
             </p>
-            <p className="text-vault-muted mt-1.5 text-[0.95rem] leading-snug text-pretty">{step.text}</p>
+            <p className="text-muted-foreground mt-1.5 text-[0.95rem] leading-snug text-pretty">{step.text}</p>
           </>
         ) : (
-          <p className="text-vault-muted mt-0.5 text-[0.95rem] text-pretty">{sending ? "Paying. Then every part is asked what it did." : trip ? "Press any part to read what it is for." : ""}</p>
+          <p className="text-muted-foreground mt-0.5 text-[0.95rem] text-pretty">{sending ? "Paying. Then every part is asked what it did." : trip ? "Press any part to read what it is for." : ""}</p>
         )}
       </div>
       {children}
@@ -192,15 +196,15 @@ function About({ id, steps, close }: { id: PlaceId; steps: Step[]; close: () => 
       <div className="flex items-start justify-between gap-3">
         <p>
           <span className="block text-lg leading-snug font-semibold">{name}</span>
-          <span className="text-vault-muted text-sm">{made}</span>
+          <span className="text-muted-foreground text-sm">{made}</span>
         </p>
-        <Button variant="vault" size="icon" aria-label="Back to the payment" onClick={close}>
+        <Button variant="outline" size="icon" aria-label="Back to the payment" onClick={close}>
           <X />
         </Button>
       </div>
       <p className="mt-2 text-[0.95rem] leading-snug text-pretty">{does}</p>
-      <p className="text-vault-muted mt-1.5 text-[0.95rem] leading-snug text-pretty">{why}</p>
-      <p className="text-vault-muted mt-2 text-sm text-pretty">{silent ?? (visits.length === 0 ? "This payment did not come by here." : `This payment came by at ${visits.map(({ at }) => timed(at)).join(", ")}.`)}</p>
+      <p className="text-muted-foreground mt-1.5 text-[0.95rem] leading-snug text-pretty">{why}</p>
+      <p className="text-muted-foreground mt-2 text-sm text-pretty">{silent ?? (visits.length === 0 ? "This payment did not come by here." : `This payment came by at ${visits.map(({ at }) => timed(at)).join(", ")}.`)}</p>
       {more && (
         <Link href={more.href} className="mt-2 inline-block text-[0.95rem] underline underline-offset-4">
           {more.text}
