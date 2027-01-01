@@ -263,5 +263,5 @@ Read it before changing a screen.
     at the foot with the words above it, and it fills the page only from 8:5 on. The till keeps one line of bar: it lets go of names first and never of a button.
     Every page is looked at in 1024 by 768 and in 820 by 1180: no words on other words, and nothing scrolls sideways.
 56. **On paper** there is no dark theme and no panel: everything is dark ink on white, and a navy block is the sheet itself with its bars and dots in
-    colour. Shop marks and people's tiles keep their colours too. What leaves our hands (a statement, a poster) has the logo on it, in sage; an invoice
+    colour. Shop marks and people's tiles keep their colours too. Buttons are left out, because nobody can press them there. What leaves our hands (a statement, a poster) has the logo on it, in sage; an invoice
     has the shop's mark instead. A statement of a month fits on one sheet.
