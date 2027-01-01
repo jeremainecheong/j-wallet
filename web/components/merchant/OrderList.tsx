@@ -61,8 +61,8 @@ export function OrderList({ orders, more, now, initialSearch }: { orders: Order[
         {query || tab !== "all" ? `${shown.length} found` : ""}
       </p>
       {shown.length === 0 ? (
-        <div className="surface flex flex-col items-center px-6 py-12 text-center">
-          <ArtIcon name="lost" className="mb-3 size-28" />
+        <div className="flex flex-col items-center px-6 py-12 text-center">
+          <ArtIcon name="receipt" className="mb-3" />
           <p className="font-medium">No orders match</p>
           <p className="text-muted-foreground mt-1 text-sm">{more ? `This looks through your latest ${orders.length} orders.` : "Try other words, or show all orders."}</p>
           <Button

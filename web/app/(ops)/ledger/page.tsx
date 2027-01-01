@@ -48,7 +48,7 @@ async function LedgerContent({ searchParams }: { searchParams: SearchParams }) {
         <Results q={q} />
       ) : (
         <div className="flex flex-col items-center py-10 text-center">
-          <ArtIcon name="scale" className="mb-3 size-32" />
+          <ArtIcon name="shield" className="mb-3" />
           <p className="text-muted-foreground max-w-xs text-sm text-pretty">Look something up to see where every cent of it went.</p>
         </div>
       )}

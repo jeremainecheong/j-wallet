@@ -34,7 +34,7 @@ async function Selling({ params }: { params: Params }) {
   const shop = await giftShop(code);
   if (!shop) {
     return (
-      <StatusCard art="lost" title="No gift cards here">
+      <StatusCard art="gift" title="No gift cards here">
         Check the address, or ask the shop whether it still sells them. Cards bought earlier go on working.
       </StatusCard>
     );

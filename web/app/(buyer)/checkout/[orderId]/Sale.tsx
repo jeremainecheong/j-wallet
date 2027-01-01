@@ -3,7 +3,7 @@
 // The parts of checkout only a sale at the counter has: what was rung up, a tip, and the number to show once it is paid.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
+import { ReceiptLines } from "@/components/buyer/ReceiptLines";
 import { ArrowRight, Check, Loader2 } from "@/components/icons";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { PrepaidHere } from "@/components/deals/PrepaidHere";
@@ -21,6 +21,7 @@ import { taxName, taxRows, taxText } from "@/lib/taxText";
 import { mostTip, tipChoices } from "@/lib/till/tip";
 import { PAID_WITH } from "@/lib/till/types";
 import { cn } from "@/lib/utils";
+import { PAID_TICK } from "./parts";
 
 const LINES_SHOWN = 4;
 
@@ -53,13 +54,13 @@ export function SaleHeader({
   const more = sale.lines.length - LINES_SHOWN;
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-white/70">Amount due</p>
-        <p className="big-text:text-[13vw] text-[3.4rem] leading-none font-semibold tracking-[-0.035em]">
+      <div>
+        <p className="text-vault-muted">Amount due</p>
+        <p className={cn("mt-1 text-[3.75rem] leading-none font-[650] tracking-[-0.045em] big-text:text-[13vw]", formatMoney(amount).length > 8 ? "@max-sm:text-5xl @3xl:text-[4.25rem]" : "@3xl:text-[5.25rem]")}>
           <RollingMoney amount={amount} testId="sale-total" />
         </p>
       </div>
-      <ul className="space-y-1 border-t border-white/15 pt-4 text-sm text-white/80">
+      <ul className="space-y-1.5 border-t border-current/15 pt-5">
         {sale.lines.slice(0, LINES_SHOWN).map((line, i) => (
           <li key={i} className="flex justify-between gap-4">
             <span className="min-w-0 truncate">{lineName(line)}</span>
@@ -74,24 +75,24 @@ export function SaleHeader({
           </li>
         )}
         {discount && (
-          <li className="flex justify-between gap-4 font-medium text-white">
+          <li className="flex justify-between gap-4 font-semibold">
             <span className="min-w-0 break-all">{discount.code}</span>
             <span className="tabular">−{formatMoney(discount.amount)}</span>
           </li>
         )}
         {prepaid && (
-          <li className="flex justify-between gap-4 font-medium text-white">
+          <li className="flex justify-between gap-4 font-semibold">
             <span>{byCard ? "Gift card" : "Paid ahead"}</span>
             <span className="tabular">−{formatMoney(prepaid)}</span>
           </li>
         )}
         {reward && (
-          <li className="flex justify-between gap-4 font-medium text-white">
+          <li className="flex justify-between gap-4 font-semibold">
             <span>Your reward</span>
             <span className="tabular">−{formatMoney(reward)}</span>
           </li>
         )}
-        {(discount || !sale.taxAdded) && taxText({ taxes }) && <li className="text-white/70">{taxText({ taxes })}</li>}
+        {(discount || !sale.taxAdded) && taxText({ taxes }) && <li className="text-vault-muted">{taxText({ taxes })}</li>}
       </ul>
       {sale.tips && <TipPicker subtotal={sale.subtotal} tip={tip} disabled={disabled} onTip={onTip} />}
     </div>
@@ -108,8 +109,8 @@ const lineTotal = ({ price, quantity }: TillSale["lines"][number]): Money => ({ 
 
 const choiceStyle = (on: boolean) =>
   cn(
-    "tabular big-text:px-2 min-h-12 rounded-2xl px-1 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-white/60 disabled:opacity-60",
-    on ? "bg-foreground text-background" : "bg-foreground/8 text-foreground hover:bg-foreground/14",
+    "tabular big-text:px-2 min-h-12 rounded-[0.875rem] px-1 text-[0.95rem] font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60 disabled:opacity-60",
+    on ? "bg-foreground text-background" : "bg-card text-foreground hover:bg-foreground/8",
   );
 
 // No tip is where everyone starts, and it is the same size as the rest.
@@ -128,7 +129,7 @@ function TipPicker({ subtotal, tip, disabled, onTip }: { subtotal: Money; tip: n
   };
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="mb-2.5 text-sm font-medium">Add a tip?</legend>
+      <legend className="mb-3 font-semibold">Add a tip?</legend>
       <div className="big-text:grid-cols-2 grid grid-cols-5 gap-1.5">
         <button type="button" aria-pressed={!other && tip === 0} className={choiceStyle(!other && tip === 0)} onClick={() => choose(0)}>
           No tip
@@ -138,7 +139,7 @@ function TipPicker({ subtotal, tip, disabled, onTip }: { subtotal: Money; tip: n
           return (
             <button key={choice.tip} type="button" aria-pressed={on} className={choiceStyle(on)} onClick={() => choose(choice.tip)}>
               {choice.label ?? money(choice.tip).replace(/\.00$/, "")}
-              {choice.label && <span className={cn("block text-xs font-normal", on ? "text-neutral-600" : "text-white/70")}>{money(choice.tip)}</span>}
+              {choice.label && <span className={cn("block text-sm font-normal", on ? "opacity-75" : "text-vault-muted")}>{money(choice.tip)}</span>}
             </button>
           );
         })}
@@ -175,9 +176,9 @@ function TipPicker({ subtotal, tip, disabled, onTip }: { subtotal: Money; tip: n
               const next = Number(parseMoney(text, subtotal.currency)?.amountMinor ?? 0);
               onTip(next <= mostTip(price) ? next : 0);
             }}
-            className="tabular h-12 w-full rounded-2xl bg-white/10 px-4 text-lg outline-none placeholder:text-white/40 focus-visible:ring-[3px] focus-visible:ring-white/60"
+            className="tabular bg-card border-input focus-visible:ring-ring/50 h-12 w-full rounded-[0.875rem] border px-4 text-lg outline-none placeholder:opacity-50 focus-visible:ring-[3px]"
           />
-          <p id="tip-problem" role="status" className="mt-1.5 min-h-5 text-sm text-white/80">
+          <p id="tip-problem" role="status" className="text-vault-muted mt-1.5 min-h-5 text-sm">
             {problem}
           </p>
         </div>
@@ -233,71 +234,72 @@ export function SalePaid({
   }, [done, first.code]);
 
   return (
-    <div className="text-center">
-      <section className="bg-brand stitched ring-foil relative isolate overflow-hidden text-white rounded-[2rem] px-6 py-8" aria-live="polite">
-        <span className="pop-in bg-gold text-gold-foreground mx-auto grid size-18 place-items-center rounded-full">
-          <Check className="size-9" aria-hidden />
-        </span>
-        <h1 ref={heading} tabIndex={-1} className="font-display mt-5 text-3xl outline-none">
-          Paid {done && (free ? "with your reward" : formatMoney(paid))}
-        </h1>
-        <p className="text-vault-muted mt-1.5 text-sm">
-          to {sale.merchantName}
-          {sale.paidAt && (
-            <>
-              , <Time at={new Date(sale.paidAt).getTime() / 1000} />
-            </>
+    <div className="@container">
+      <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr]">
+        {/* Held up to whoever is behind the counter, so the colour and the number do the talking. */}
+        <section className="bg-paid flex flex-col items-center rounded-[1.75rem] px-6 py-9 text-center" aria-live="polite">
+          <span aria-hidden className={PAID_TICK}>
+            <Check />
+          </span>
+          <h1 ref={heading} tabIndex={-1} className="font-display mt-5 text-[2.75rem] leading-[1.04] outline-none">
+            Paid {done && (free ? "with your reward" : formatMoney(paid))}
+          </h1>
+          <p className="mt-2">
+            to {sale.merchantName}
+            {sale.paidAt && (
+              <>
+                , <Time at={new Date(sale.paidAt).getTime() / 1000} />
+              </>
+            )}
+          </p>
+          {sale.confirmation ? (
+            <div className="mt-6 w-full border-t border-current/20 pt-5">
+              <p>If they ask, show them this number</p>
+              <p data-testid="confirmation" className="tabular mt-1 text-7xl font-[650] tracking-[0.08em] [text-indent:0.08em] big-text:text-[14vw]">
+                {sale.confirmation}
+              </p>
+            </div>
+          ) : (
+            <Loader2 className="mx-auto mt-6 size-6 animate-spin" aria-label="Getting your receipt" />
           )}
-        </p>
-        {sale.confirmation ? (
-          <div className="mt-6 border-t border-white/12 pt-5">
-            <p className="text-vault-muted text-sm">If they ask, show them this number</p>
-            <p data-testid="confirmation" className="tabular big-text:text-[14vw] mt-1 text-6xl font-semibold tracking-[0.12em] [text-indent:0.12em]">
-              {sale.confirmation}
-            </p>
-          </div>
-        ) : (
-          <Loader2 className="text-vault-muted mx-auto mt-6 size-6 animate-spin" aria-label="Getting your receipt" />
-        )}
-      </section>
-      <div className="mt-6 -mb-2 empty:hidden">
-        <PaidReward orderId={sale.orderId} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
+        </section>
+        <div className="min-w-0 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
+          <PaidReward orderId={sale.orderId} name={sale.merchantName} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
+        </div>
+        <div className="min-w-0 space-y-6">
+          {done && (
+            <ReceiptLines
+              rows={[
+                ...(sale.soldAt ? [["At", sale.soldAt] as [string, string]] : []),
+                ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
+                ...(sale.discount
+                  ? [
+                      ...(sale.taxAdded ? [[taxName(sale.taxes), formatMoney(taxOnTop(sale))] as [string, string]] : []),
+                      [sale.discount.code, `−${formatMoney(sale.discount.amount)}`] as [string, string],
+                      ...taxRows(sale),
+                    ]
+                  : taxRows(sale, sale.taxAdded)),
+                ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
+                ...(ahead ? [[guest ? "Gift card" : "Paid ahead", `−${formatMoney(ahead)}`] as [string, string]] : []),
+                ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
+                ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
+              ]}
+              total={["Paid", formatMoney(paid)]}
+              reference={sale.orderId ?? sale.code}
+            />
+          )}
+          <p className="text-muted-foreground text-pretty">
+            {guest?.email ? `Your receipt is on its way to ${guest.email}. This page keeps it too.` : "This page is your receipt. Keep the address to see it again."}
+          </p>
+          <Button asChild size="xl" className="h-auto min-h-14 w-full whitespace-normal">
+            <Link href="/wallet">
+              {guest ? "Get a wallet and pay in one tap next time" : "Back to your wallet"} <ArrowRight />
+            </Link>
+          </Button>
+          {done && sale.orderId && !guest && <PrepaidHere orderId={sale.orderId} name={sale.merchantName} />}
+          {done && !guest && sale.orderId && <HearFromShop orderId={sale.orderId} />}
+        </div>
       </div>
-      {done && (
-        <ReceiptPaper
-          className="mx-4 mt-8 mb-6 text-left"
-          name={sale.merchantName}
-          coin={<ReceiptCoin name={sale.merchantName} />}
-          amount={formatMoney(paid)}
-          rows={[
-            ...(sale.soldAt ? [["At", sale.soldAt] as [string, string]] : []),
-            ...sale.lines.map((line): [string, string] => [lineName(line), formatMoney(lineTotal(line))]),
-            ...(sale.discount
-              ? [
-                  ...(sale.taxAdded ? [[taxName(sale.taxes), formatMoney(taxOnTop(sale))] as [string, string]] : []),
-                  [sale.discount.code, `−${formatMoney(sale.discount.amount)}`] as [string, string],
-                  ...taxRows(sale),
-                ]
-              : taxRows(sale, sale.taxAdded)),
-            ...(sale.tip && sale.tip.amountMinor !== "0" ? [["Tip", formatMoney(sale.tip)] as [string, string]] : []),
-            ...(ahead ? [[guest ? "Gift card" : "Paid ahead", `−${formatMoney(ahead)}`] as [string, string]] : []),
-            ...(used ? [["Your reward", `−${formatMoney(used)}`] as [string, string]] : []),
-            ...(sale.paidWith && !free ? [["Paid with", PAID_WITH[sale.paidWith.toLowerCase() as keyof typeof PAID_WITH]] as [string, string]] : []),
-          ]}
-          reference={sale.orderId ?? sale.code}
-          stamp={free ? "On us" : "Paid"}
-        />
-      )}
-      {done && sale.orderId && !guest && <PrepaidHere orderId={sale.orderId} name={sale.merchantName} />}
-      {done && !guest && sale.orderId && <HearFromShop orderId={sale.orderId} />}
-      <p className="text-muted-foreground mx-auto mb-5 max-w-xs text-sm text-pretty">
-        {guest?.email ? `Your receipt is on its way to ${guest.email}. This page keeps it too.` : "This page is your receipt. Keep the address to see it again."}
-      </p>
-      <Button asChild size="xl" className="w-full">
-        <Link href="/wallet">
-          {guest ? "Get a wallet and pay in one tap next time" : "Back to your wallet"} <ArrowRight />
-        </Link>
-      </Button>
     </div>
   );
 }

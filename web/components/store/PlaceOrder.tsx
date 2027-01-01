@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, Loader2 } from "@/components/icons";
+import { ArtIcon } from "@/components/art-icons";
+import { ShopMark } from "@/components/brand/ShopMark";
+import { AlertCircle, ArrowLeft, Loader2 } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,9 +64,10 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
 
   if (ready && cart.length === 0 && !busy) {
     return (
-      <div className="surface space-y-4 p-8 text-center">
-        <h1 className="font-display text-2xl">Your basket is empty</h1>
-        <p className="text-muted-foreground text-pretty">Choose something first, then come back here.</p>
+      <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-10 text-center">
+        <ArtIcon name="bag" className="mb-3" />
+        <h1 className="font-display text-3xl">Your basket is empty</h1>
+        <p className="text-muted-foreground mb-4 text-pretty">Choose something first, then come back here.</p>
         <Button asChild>
           <Link href={`/s/${store.slug}`}>See what {store.merchantName} sells</Link>
         </Button>
@@ -108,107 +111,124 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
   }
 
   return (
-    <form onSubmit={place} className="space-y-4" aria-labelledby={`${id}-title`}>
-      <Link href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 text-sm font-medium">
-        <ArrowLeft className="size-4" aria-hidden /> {store.merchantName}
-      </Link>
-      <h1 id={`${id}-title`} className="font-display text-3xl">
-        When do you want it?
-      </h1>
+    <form onSubmit={place} className="@container" aria-labelledby={`${id}-title`}>
+      <div className="grid items-start gap-x-16 gap-y-8 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @3xl:grid-rows-[auto_1fr]">
+        <div className="min-w-0 space-y-8 @3xl:col-start-2">
+          <div>
+            <Link href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 font-medium @3xl:hidden">
+              <ArrowLeft className="size-4" aria-hidden /> {store.merchantName}
+            </Link>
+            <h1 id={`${id}-title`} className="font-display text-[2rem] leading-tight">
+              When do you want it?
+            </h1>
+          </div>
 
-      <section className="surface space-y-4 p-5" aria-label="Pickup time">
-        {!orders ? (
-          <p className="text-pretty">{store.pausedUntil ? "The shop is busy and takes no new orders right now. Your basket stays here." : "There are no free pickup times. Your basket stays here."}</p>
-        ) : (
-          <>
-            {store.soonest && store.days.length > 0 && (
-              <div role="radiogroup" aria-label="When" className="big-text:grid-cols-1 grid grid-cols-2 gap-2">
-                <Choice name={`${id}-when`} on={!later} onChoose={() => setLater(false)} title="As soon as possible" hint={`About ${inline(moment(store.soonest, store.timeZone, now))}`} />
-                <Choice name={`${id}-when`} on={later} onChoose={() => setLater(true)} title="Later" hint="Choose a time" />
-              </div>
-            )}
-            {wantsTime && picked && (
-              <div className="grid gap-3">
-                {store.days.length > 1 && (
-                  <div role="radiogroup" aria-label="Day" className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none]">
-                    {store.days.map(({ date }) => (
-                      <label
-                        key={date}
-                        className={cn(
-                          "has-focus-visible:ring-ring/60 flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-medium has-focus-visible:ring-[3px]",
-                          date === picked.date ? "bg-primary text-primary-foreground border-primary" : "hover:bg-accent",
-                        )}
-                      >
-                        <input type="radio" name={`${id}-day`} className="sr-only" checked={date === picked.date} onChange={() => setDay(date)} />
-                        {dayName(date, today)}
-                      </label>
-                    ))}
+          <section className="space-y-4" aria-label="Pickup time">
+            {!orders ? (
+              <p className="text-pretty">{store.pausedUntil ? "The shop is busy and takes no new orders right now. Your basket stays here." : "There are no free pickup times. Your basket stays here."}</p>
+            ) : (
+              <>
+                {store.soonest && store.days.length > 0 && (
+                  <div role="radiogroup" aria-label="When" className="big-text:grid-cols-1 grid grid-cols-2 gap-3">
+                    <Choice name={`${id}-when`} on={!later} onChoose={() => setLater(false)} title="As soon as possible" hint={`About ${inline(moment(store.soonest, store.timeZone, now))}`} />
+                    <Choice name={`${id}-when`} on={later} onChoose={() => setLater(true)} title="Later" hint="Choose a time" />
                   </div>
                 )}
-                <div className="grid gap-2">
-                  <Label htmlFor={`${id}-time`}>Time</Label>
-                  <select id={`${id}-time`} value={time ?? ""} onChange={(event) => setChosen(event.target.value)} className="select-chevron border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 tabular h-12 w-full appearance-none rounded-xl border px-3 text-base outline-none focus-visible:ring-[3px]">
-                    {picked.times.map((one) => (
-                      <option key={one} value={one}>
-                        {clock(one, store.timeZone)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {wantsTime && picked && (
+                  <div className="grid gap-3">
+                    {store.days.length > 1 && (
+                      <div role="radiogroup" aria-label="Day" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] @3xl:mx-0 @3xl:flex-wrap @3xl:px-0">
+                        {store.days.map(({ date }) => (
+                          <label
+                            key={date}
+                            className={cn(
+                              "has-focus-visible:ring-ring/60 flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border px-5 font-medium has-focus-visible:ring-[3px]",
+                              date === picked.date ? "bg-foreground text-background border-foreground" : "hover:bg-accent",
+                            )}
+                          >
+                            <input type="radio" name={`${id}-day`} className="sr-only" checked={date === picked.date} onChange={() => setDay(date)} />
+                            {dayName(date, today)}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    <div className="grid gap-2">
+                      <Label htmlFor={`${id}-time`}>Time</Label>
+                      <select id={`${id}-time`} value={time ?? ""} onChange={(event) => setChosen(event.target.value)} className="select-chevron border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 tabular h-12 w-full appearance-none rounded-[0.875rem] border px-3.5 text-base outline-none focus-visible:ring-[3px]">
+                        {picked.times.map((one) => (
+                          <option key={one} value={one}>
+                            {clock(one, store.timeZone)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+            <p className="text-muted-foreground text-pretty">
+              Pick up at {store.address}.{store.pickupNote && ` ${store.pickupNote}`}
+            </p>
+          </section>
+
+          <section className="grid gap-5" aria-label="About you">
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-name`}>Name to call</Label>
+              <Input id={`${id}-name`} value={name ?? remembered} onChange={(event) => setName(event.target.value)} maxLength={40} autoComplete="given-name" className="h-12" required />
+            </div>
+            {!signedIn && (
+              <div className="grid gap-2">
+                <Label htmlFor={`${id}-email`}>Email (optional)</Label>
+                <Input id={`${id}-email`} type="email" value={email ?? knownEmail} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" inputMode="email" className="h-12" aria-describedby={`${id}-email-hint`} />
+                <p id={`${id}-email-hint`} className="text-muted-foreground text-sm">
+                  We write once, when it is ready.
+                </p>
               </div>
             )}
-          </>
-        )}
-        <p className="text-muted-foreground text-sm text-pretty">
-          Pick up at {store.address}.{store.pickupNote && ` ${store.pickupNote}`}
-        </p>
-      </section>
-
-      <section className="surface grid gap-4 p-5" aria-label="About you">
-        <div className="grid gap-2">
-          <Label htmlFor={`${id}-name`}>Name to call</Label>
-          <Input id={`${id}-name`} value={name ?? remembered} onChange={(event) => setName(event.target.value)} maxLength={40} autoComplete="given-name" className="h-12 text-base" required />
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-note`}>Note for the shop (optional)</Label>
+              <Textarea id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} rows={2} className="text-base" />
+            </div>
+          </section>
         </div>
-        {!signedIn && (
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-email`}>Email (optional)</Label>
-            <Input id={`${id}-email`} type="email" value={email ?? knownEmail} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" inputMode="email" className="h-12 text-base" aria-describedby={`${id}-email-hint`} />
-            <p id={`${id}-email-hint`} className="text-muted-foreground text-sm">
-              We write once, when it is ready.
+
+        <section className="bg-vault min-w-0 rounded-[1.75rem] p-5 @md:p-7 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1 @3xl:p-9" aria-label="Your order">
+          <div className="mb-4 flex items-center gap-3.5">
+            <ShopMark name={store.merchantName} className="size-13 text-2xl" />
+            <p className="min-w-0 flex-1">
+              <span className="block truncate text-[1.05rem] font-semibold">{store.merchantName}</span>
+              <Link href={`/s/${store.slug}`} className="text-vault-muted underline underline-offset-4">
+                Change your basket
+              </Link>
             </p>
           </div>
-        )}
-        <div className="grid gap-2">
-          <Label htmlFor={`${id}-note`}>Note for the shop (optional)</Label>
-          <Textarea id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} rows={2} className="text-base" />
+          <Basket cart={cart} products={products} tax={tax} money={money} />
+        </section>
+
+        <div className="min-w-0 space-y-4 @3xl:col-start-2">
+          {total > 0 && total < MIN_TOTAL && <p className="text-muted-foreground text-center">Orders start at {money(MIN_TOTAL)}.</p>}
+          {problem && (
+            <Alert variant="destructive" role="alert">
+              <AlertCircle />
+              <AlertDescription>{problem}</AlertDescription>
+            </Alert>
+          )}
+          <Button type="submit" size="xl" className="w-full" disabled={busy || !ready || !orders || total < MIN_TOTAL} aria-busy={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            Continue to pay <span className="tabular">{money(total)}</span>
+          </Button>
+          <p className="text-muted-foreground text-center text-sm text-pretty">Your time is held for 15 minutes while you pay.</p>
         </div>
-      </section>
-
-      <section className="surface p-5" aria-label="Your order">
-        <Basket cart={cart} products={products} tax={tax} money={money} />
-      </section>
-
-      {total > 0 && total < MIN_TOTAL && <p className="text-muted-foreground text-center text-sm">Orders start at {money(MIN_TOTAL)}.</p>}
-      {problem && (
-        <Alert variant="destructive" role="alert">
-          <AlertCircle />
-          <AlertDescription>{problem}</AlertDescription>
-        </Alert>
-      )}
-      <Button type="submit" size="xl" className="h-14 w-full text-lg" disabled={busy || !ready || !orders || total < MIN_TOTAL} aria-busy={busy}>
-        {busy && <Loader2 className="animate-spin" />}
-        Continue to pay <span className="tabular">{money(total)}</span> {!busy && <ArrowRight />}
-      </Button>
-      <p className="text-muted-foreground text-center text-sm text-pretty">Your time is held for 15 minutes while you pay.</p>
+      </div>
     </form>
   );
 }
 
 function Choice({ name, on, onChoose, title, hint }: { name: string; on: boolean; onChoose: () => void; title: string; hint: string }) {
   return (
-    <label className={cn("has-focus-visible:ring-ring/60 flex min-h-18 cursor-pointer flex-col justify-center rounded-2xl border p-3.5 has-focus-visible:ring-[3px]", on ? "border-primary bg-primary/5 ring-primary/15 ring-4" : "hover:bg-accent")}>
+    <label className={cn("has-focus-visible:ring-ring/60 flex min-h-18 cursor-pointer flex-col justify-center rounded-[0.875rem] border px-4 py-3 has-focus-visible:ring-[3px]", on ? "border-primary bg-vault shadow-[inset_0_0_0_1px_var(--primary)]" : "border-input hover:bg-muted")}>
       <input type="radio" name={name} className="sr-only" checked={on} onChange={onChoose} />
-      <span className="leading-tight font-medium">{title}</span>
+      <span className="leading-tight font-semibold">{title}</span>
       <span className="text-muted-foreground tabular mt-0.5 text-sm">{hint}</span>
     </label>
   );

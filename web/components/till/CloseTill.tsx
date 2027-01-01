@@ -86,8 +86,8 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
 
 function Message({ title, children }: { title: string; children: string }) {
   return (
-    <section className="surface mx-auto flex w-full max-w-md flex-col items-center px-6 py-12 text-center">
-      <ArtIcon name="receipt" className="mb-4 size-28" />
+    <section className="mx-auto flex w-full max-w-md flex-col items-center px-6 py-12 text-center">
+      <ArtIcon name="receipt" className="mb-4" />
       <h2 className="font-display text-2xl">{title}</h2>
       <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{children}</p>
       <Button asChild variant="outline" className="mt-6">

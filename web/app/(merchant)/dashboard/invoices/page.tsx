@@ -191,8 +191,8 @@ function Owed({ summary: { unpaid, overdue, collected } }: { summary: InvoiceSum
 
 function Empty({ kind, narrowed }: { kind: View["kind"]; narrowed: boolean }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name={narrowed ? "lost" : "receipt"} className="mb-4 size-32" />
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <ArtIcon name="envelope" className="mb-4" />
       <h2 className="font-display text-2xl">{narrowed ? `No ${kind}s here` : kind === "quote" ? "Agree the price first" : "Send your first invoice"}</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
         {narrowed

@@ -89,8 +89,8 @@ async function Customers(searchParams: SearchParams) {
         {page.customers.length > 0 ? (
           <CustomerList customers={page.customers} now={now} />
         ) : (
-          <div className="surface flex flex-col items-center px-6 py-12 text-center">
-            <ArtIcon name="lost" className="mb-3 size-28" />
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <ArtIcon name="card" className="mb-3" />
             <p className="font-medium">{view.q ? "No customers match" : "Nobody here at the moment"}</p>
             <p className="text-muted-foreground mt-1 max-w-sm text-sm text-pretty">
               {view.q && page.contacts ? "Names and emails can only be found for customers who share them with you." : "People move between groups as they come and go."}
@@ -137,8 +137,8 @@ function Counting() {
 
 function NoneYet() {
   return (
-    <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name="id" className="mb-4 size-32" />
+    <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+      <ArtIcon name="wallet" className="mb-4" />
       <h2 className="font-display text-2xl">Your customers show up here</h2>
       <p className="text-muted-foreground mt-2 max-w-md text-pretty">
         Anyone who pays you while signed in to jwallet is counted: how often they come, what they spend and when you last saw them. People who pay by card without an account are not.

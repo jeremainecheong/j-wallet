@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Check, Loader2 } from "@/components/icons";
+import { Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,20 +18,24 @@ import {
 } from "@/graphql/rewards";
 import { rememberEmail, rememberedAttempt, rememberedEmail } from "@/lib/buyerSession";
 import { graphql } from "@/lib/graphql";
-import { claimText } from "@/lib/rewards";
+import { claimText, offerText } from "@/lib/rewards";
 import { RewardOutcomePanel } from "./CheckoutReward";
+import { ShopPanel } from "./ShopPanel";
 import { StampCard } from "./StampCard";
 
-// On the paid screen: what paying earned. A payment from the balance says so in its answer (outcome). One by card is asked
+// On the paid screen: the shop's card, with what paying earned. A payment from the balance says so in its answer (outcome). One by card is asked
 // for here, in the tab that paid; without an account it can be kept in one step.
 export function PaidReward({
   orderId,
+  name,
   ask = false,
   offer,
   outcome,
   email,
 }: {
   orderId: string | null;
+  // The shop.
+  name: string;
   // Paid by a signed-in buyer without a card, and without an answer that says.
   ask?: boolean;
   offer: OrderReward | null;
@@ -61,7 +65,8 @@ export function PaidReward({
 
   if (earned?.claimUntil && token) return <KeepReward earned={earned} token={token} email={email} />;
   const known = outcome ?? earned;
-  return known && <RewardOutcomePanel name={earned?.merchantName ?? offer?.shop.merchantName ?? null} program={earned?.program ?? offer?.shop.program ?? null} outcome={known} />;
+  if (!known) return <ShopPanel name={name} words="See you next time." />;
+  return <RewardOutcomePanel name={name} program={earned?.program ?? offer?.shop.program ?? null} outcome={known} />;
 }
 
 function KeepReward({ earned, token, email: receipt }: { earned: EarnedReward; token: string; email?: string }) {
@@ -94,18 +99,14 @@ function KeepReward({ earned, token, email: receipt }: { earned: EarnedReward; t
   };
 
   return (
-    <section aria-label="Rewards" className="surface rise-in mb-8 space-y-4 p-5 text-left" style={{ "--i": 9 } as React.CSSProperties} data-testid="keep-reward">
-      {every && <StampCard name={name} every={every} stamps={earned.stampsEarned} />}
-      <div className="flex items-start gap-2.5" role="status">
-        {kept ? <Check className="mt-0.5 size-5 shrink-0" aria-hidden /> : <Award className="mt-0.5 size-5 shrink-0" aria-hidden />}
-        <div className="min-w-0 text-sm text-pretty">
-          <p className="font-medium">{kept ? "It is yours" : title}</p>
-          <p className="text-muted-foreground mt-0.5 break-words">{kept ? `It is waiting under ${email.trim()}. Sign in with that address within 30 days to use it. No password needed.` : body}</p>
-        </div>
-      </div>
+    <ShopPanel name={name ?? "This shop"} aria-label="Rewards" words={kept ? "It is yours." : title} line={offerText(program)} data-testid="keep-reward">
+      {every && <StampCard name={name} every={every} stamps={earned.stampsEarned} size="large" fresh />}
+      <p className="text-[1.05rem] text-pretty break-words" role="status">
+        {kept ? `It is waiting under ${email.trim()}. Sign in with that address within 30 days to use it. No password needed.` : body}
+      </p>
       {!kept && (
         <form
-          className="space-y-2"
+          className="order-last space-y-2"
           onSubmit={(event) => {
             event.preventDefault();
             void keep();
@@ -125,9 +126,9 @@ function KeepReward({ earned, token, email: receipt }: { earned: EarnedReward; t
               aria-describedby={error ? "keep-problem" : undefined}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
-              className="h-11 min-w-40 flex-1"
+              className="h-12 min-w-40 flex-1 bg-[#fff] text-[#161a17]"
             />
-            <Button type="submit" size="lg" className="h-11" disabled={state === "saving"} aria-busy={state === "saving"}>
+            <Button type="submit" size="lg" className="h-12 px-7" disabled={state === "saving"} aria-busy={state === "saving"}>
               {state === "saving" && <Loader2 className="animate-spin" />} Keep it
             </Button>
           </div>
@@ -138,6 +139,6 @@ function KeepReward({ earned, token, email: receipt }: { earned: EarnedReward; t
           )}
         </form>
       )}
-    </section>
+    </ShopPanel>
   );
 }

@@ -20,9 +20,9 @@ export function PrepaidHere({ orderId, name }: { orderId: string; name: string }
   const has = shop && !isZero(shop.held);
   if (!shop || (!has && !shop.deals.length)) return null;
   return (
-    <section className="surface rise-in mb-6 space-y-3 p-4 text-left" data-testid="prepaid-here">
+    <section className="rise-in space-y-3 border-t pt-6" data-testid="prepaid-here">
       {has ? (
-        <div className="flex items-center justify-between gap-4 px-1">
+        <div className="flex items-center justify-between gap-4">
           <p className="min-w-0 text-sm">
             <span className="block font-medium">To spend at {name}</span>
             <span className="text-muted-foreground block text-pretty">
@@ -33,7 +33,7 @@ export function PrepaidHere({ orderId, name }: { orderId: string; name: string }
         </div>
       ) : (
         <>
-          <h2 className="px-1 text-sm font-medium">Come here often?</h2>
+          <h2 className="font-semibold">Come here often?</h2>
           <DealButtons name={name} deals={shop.deals} />
         </>
       )}

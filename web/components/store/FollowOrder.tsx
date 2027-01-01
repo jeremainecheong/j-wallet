@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { ArrowRight, Check, Loader2, MapPin, Repeat } from "@/components/icons";
+import { shopColours } from "@/components/rewards/ShopPanel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CANCEL_STORE_ORDER_MUTATION, STORE_ORDER_QUERY, type CancelStoreOrderData, type CancelStoreOrderVariables, type StoreOrder, type StoreOrderData } from "@/graphql/store";
@@ -63,87 +65,96 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
   const done = stepsDone(order);
   const ready = state === "READY";
   return (
-    <div className="space-y-4">
+    <div className="@container">
       {ready && <title>{`Ready: ${number}`}</title>}
-      <section className="bg-brand stitched relative isolate overflow-hidden rounded-[2rem] p-6 text-center text-white" aria-label="Your order">
-        <p className="text-sm text-white/75">
-          {merchantName} · {customer}
-        </p>
-        <p className="font-display tabular mt-3 text-[5.5rem] leading-none tracking-tight" data-testid="pickup-number">
-          {number}
-        </p>
-        <div aria-live="polite" className="mt-4">
-          <h1 className="font-display text-2xl text-balance" data-testid="order-state">
-            {title}
-          </h1>
-          <p className="mt-1 text-pretty text-white/80">{text}</p>
-        </div>
-        {done > 0 && state !== "COLLECTED" && <Steps done={done} />}
-        {(state === "UNPAID" || state === "PAYING") && (
-          <Button asChild size="xl" className="mt-6 w-full">
-            <Link href={`/checkout/${order.orderId}`}>
-              {state === "UNPAID" ? `Pay ${formatMoney(order.total)}` : "See the payment"} <ArrowRight />
-            </Link>
-          </Button>
-        )}
-      </section>
-
-      {!over(order) && (
-        <a href={mapLink(address)} target="_blank" rel="noreferrer" className="surface pressable flex items-center gap-4 p-5">
-          <MapPin className="size-6 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium break-words">{address}</span>
-            {pickupNote && <span className="text-muted-foreground block text-sm text-pretty">{pickupNote}</span>}
-          </span>
-          <ArrowRight className="size-5 shrink-0" aria-hidden />
-        </a>
-      )}
-
-      <section className="surface p-5" aria-label="What you ordered">
-        <ul className="divide-y">
-          {order.lines.map((line, i) => (
-            <li key={i} className="flex justify-between gap-4 py-2.5 first:pt-0">
-              <span className="min-w-0">
-                <span className="block break-words">
-                  <span className="tabular">{line.quantity} × </span>
-                  {line.name}
-                </span>
-                {line.detail && <span className="text-muted-foreground block text-sm break-words">{line.detail}</span>}
-              </span>
-              <span className="tabular shrink-0">{formatMoney({ ...line.price, amountMinor: String(BigInt(line.price.amountMinor) * BigInt(line.quantity)) })}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="space-y-1.5 border-t pt-3">
-          {order.discount && <Row label={order.discount.code} value={`−${formatMoney(order.discount.amount)}`} />}
-          {taxRows(order, order.taxAdded).map(([label, value]) => (
-            <Row key={label} label={label} value={value} />
-          ))}
-          <div className="flex justify-between gap-4 text-lg font-semibold">
-            <dt>Total</dt>
-            <dd className="tabular">{formatMoney(order.total)}</dd>
+      <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        {/* The shop's colour, and the two things to know from a step away: the number and how far it is. */}
+        <section className="flex flex-col gap-8 rounded-[1.75rem] p-6 @3xl:min-h-130 @3xl:p-10" style={shopColours(merchantName)} aria-label="Your order">
+          <div className="flex items-center gap-3.5">
+            <ShopMark name={merchantName} className="size-13 text-2xl" />
+            <p className="min-w-0 flex-1">
+              <span className="block truncate text-[1.05rem] font-semibold">{merchantName}</span>
+              <span className="block truncate">{customer}</span>
+            </p>
+            <p className="font-display tabular text-[3.5rem] leading-none @3xl:text-[5rem]" data-testid="pickup-number">
+              {number}
+            </p>
           </div>
-          {!isZero(order.refunded) && <Row label="Given back" value={formatMoney(order.refunded)} />}
-        </dl>
-        {note && <p className="bg-muted mt-4 rounded-xl p-3 text-sm break-words">{note}</p>}
-      </section>
+          <div aria-live="polite" className="mt-auto">
+            <h1 className="font-display text-[2.5rem] leading-[1.04] text-balance @3xl:text-[3.5rem]" data-testid="order-state">
+              {title}
+            </h1>
+            <p className="mt-3 text-[1.05rem] text-pretty">{text}</p>
+          </div>
+          {done > 0 && state !== "COLLECTED" && <Steps done={done} />}
+          {(state === "UNPAID" || state === "PAYING") && (
+            <Button asChild size="xl" className="w-full">
+              <Link href={`/checkout/${order.orderId}`}>
+                {state === "UNPAID" ? `Pay ${formatMoney(order.total)}` : "See the payment"} <ArrowRight />
+              </Link>
+            </Button>
+          )}
+        </section>
 
-      <div className="grid gap-2">
-        {storeSlug && (
-          <Button asChild size="xl" variant={over(order) ? "default" : "outline"}>
-            <Link href={`/s/${storeSlug}`}>
-              <Repeat /> Order again
-            </Link>
-          </Button>
-        )}
-        {state === "NEW" && <CancelOrder order={order} onCancelled={setOrder} />}
+        <div className="min-w-0 space-y-7">
+          {!over(order) && (
+            <a href={mapLink(address)} target="_blank" rel="noreferrer" className="pressable focus-visible:ring-ring/50 flex items-center gap-4 rounded-[1.25rem] border p-5 outline-none focus-visible:ring-[3px]">
+              <MapPin className="size-6 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold break-words">{address}</span>
+                {pickupNote && <span className="text-muted-foreground block text-pretty">{pickupNote}</span>}
+              </span>
+              <ArrowRight className="size-5 shrink-0" aria-hidden />
+            </a>
+          )}
+
+          <section aria-label="What you ordered">
+            <ul className="divide-y">
+              {order.lines.map((line, i) => (
+                <li key={i} className="flex justify-between gap-4 py-3 first:pt-0">
+                  <span className="min-w-0">
+                    <span className="block font-semibold break-words">
+                      <span className="tabular">{line.quantity} × </span>
+                      {line.name}
+                    </span>
+                    {line.detail && <span className="text-muted-foreground block break-words">{line.detail}</span>}
+                  </span>
+                  <span className="tabular shrink-0">{formatMoney({ ...line.price, amountMinor: String(BigInt(line.price.amountMinor) * BigInt(line.quantity)) })}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="space-y-1.5 border-t pt-4">
+              {order.discount && <Row label={order.discount.code} value={`−${formatMoney(order.discount.amount)}`} />}
+              {taxRows(order, order.taxAdded).map(([label, value]) => (
+                <Row key={label} label={label} value={value} />
+              ))}
+              <div className="flex justify-between gap-4 text-lg font-semibold">
+                <dt>Total</dt>
+                <dd className="tabular">{formatMoney(order.total)}</dd>
+              </div>
+              {!isZero(order.refunded) && <Row label="Given back" value={formatMoney(order.refunded)} />}
+            </dl>
+            {note && <p className="bg-vault mt-5 rounded-[0.875rem] p-4 break-words">{note}</p>}
+          </section>
+
+          <div className="grid gap-2">
+            {storeSlug && (
+              <Button asChild size="xl" variant={over(order) ? "default" : "outline"}>
+                <Link href={`/s/${storeSlug}`}>
+                  <Repeat /> Order again
+                </Link>
+              </Button>
+            )}
+            {state === "NEW" && <CancelOrder order={order} onCancelled={setOrder} />}
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
 const Row = ({ label, value }: { label: string; value: string }) => (
-  <div className="text-muted-foreground flex justify-between gap-4 text-sm">
+  <div className="text-muted-foreground flex justify-between gap-4">
     <dt className="break-words">{label}</dt>
     <dd className="tabular shrink-0">{value}</dd>
   </div>
@@ -151,16 +162,16 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 
 function Steps({ done }: { done: number }) {
   return (
-    <ol className="mt-7 grid grid-cols-3 gap-2">
+    <ol className="grid grid-cols-3 gap-2">
       {STEPS.map((step, i) => {
         const here = i === done - 1;
         return (
           <li key={step} aria-current={here ? "step" : undefined} className="grid gap-2">
-            <span aria-hidden className="h-1.5 overflow-hidden rounded-full bg-white/20">
-              <span className={cn("ease-out-expo block h-full origin-left rounded-full bg-white transition-transform duration-700 motion-reduce:transition-none", i >= done && "scale-x-0")} />
+            <span aria-hidden className="h-2 overflow-hidden rounded-full bg-current/20">
+              <span className={cn("ease-out-expo block h-full origin-left rounded-full bg-current transition-transform duration-700 motion-reduce:transition-none", i >= done && "scale-x-0")} />
             </span>
-            <span className={cn("flex items-center justify-center gap-1 text-xs", here ? "font-semibold" : "text-white/70")}>
-              {i < done && !here && <Check className="size-3" aria-hidden />}
+            <span className={cn("flex items-center gap-1", here && "font-semibold")}>
+              {i < done && !here && <Check className="size-4" aria-hidden />}
               {step}
             </span>
           </li>

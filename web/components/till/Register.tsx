@@ -322,8 +322,8 @@ function Lines({ cart, money, onChange }: { cart: Cart; money: (minor: number) =
 
 function NoItems({ mayEdit }: { mayEdit: boolean }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name="coin" className="mb-4 size-28" />
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <ArtIcon name="bag" className="mb-4" />
       <h2 className="font-display text-2xl">Put your items here</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
         {mayEdit ? "Add what you sell most and ring it up with a tap. Until then, type an amount." : "A manager can add what you sell. Until then, type an amount."}

@@ -210,7 +210,7 @@ function OnItsWay({ topup, onClose }: { topup: BankTopup; onClose: () => void })
   const all = topup.usableNow.amountMinor === topup.amount.amountMinor;
   return (
     <div className="flex flex-col items-center gap-2 pt-2 text-center" role="status" data-testid="bank-on-its-way">
-      <ArtIcon name="bank" className="size-28" />
+      <ArtIcon name="bank" />
       <p className="font-display mt-2 text-2xl">{formatMoney(topup.amount)} is on its way</p>
       <p className="text-muted-foreground max-w-xs text-sm text-pretty">
         {isZero(topup.usableNow)

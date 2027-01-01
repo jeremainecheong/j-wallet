@@ -74,8 +74,8 @@ async function Reports(asked: Asked) {
         <ClockHint timeZone={report.time_zone} />
       </Can>
       {quiet ? (
-        <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-          <ArtIcon name="receipt" className="mb-4 size-32" />
+        <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+          <ArtIcon name="calendar" className="mb-4" />
           <h2 className="font-display text-2xl">Nothing sold in these days</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Choose other days, or come back after your next sale. It shows up here right away.</p>
         </div>

@@ -109,8 +109,8 @@ export function SpendingView({ currency, version }: { currency: string; version:
       )}
       <Section title="Shops">
         {month.shops.length + quiet.length === 0 ? (
-          <div className="surface flex flex-col items-center px-6 py-8 text-center">
-            <ArtIcon name="receipt" className="mb-3 size-28" />
+          <div className="flex flex-col items-center px-6 py-8 text-center">
+            <ArtIcon name="receipt" className="mb-3" />
             <p className="font-medium">Nothing spent in {monthName(month.month)}</p>
           </div>
         ) : (

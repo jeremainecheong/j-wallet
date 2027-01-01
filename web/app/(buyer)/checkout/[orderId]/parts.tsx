@@ -1,18 +1,19 @@
 "use client";
 
 // What the checkout shows. The steps between them are in Checkout.tsx.
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import handingOver from "@/public/art/photos/handing-over.webp";
 import { ArtIcon, type ArtIconName } from "@/components/art-icons";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { GiftReady } from "@/components/gifts/GiftReady";
 import { PrepaidHere } from "@/components/deals/PrepaidHere";
-import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
-import { ArrowRight, Award, CreditCard, Layers, Wallet } from "@/components/icons";
+import { ReceiptLines } from "@/components/buyer/ReceiptLines";
+import { ArrowRight, Check, CreditCard, Layers, Wallet } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,18 +22,30 @@ import { backTo } from "@/lib/deals";
 import { covers, formatMoney, type Money } from "@/lib/money";
 import { returnLink } from "@/lib/returnUrl";
 import { scannedPath } from "@/lib/scan";
-import { afterReward, isZero, offerText } from "@/lib/rewards";
+import { afterReward, isZero } from "@/lib/rewards";
 import { taxRows, taxText } from "@/lib/taxText";
 import { cn } from "@/lib/utils";
-import { PutAway } from "@/components/wallet/PutAway";
 import { HearFromShop } from "@/components/buyer/HearFromShop";
 import { CheckYours } from "@/components/books/CheckYours";
 import { rememberedAttempt } from "@/lib/buyerSession";
 import { PaidReward } from "@/components/rewards/PaidReward";
-import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
+import type { OrderReward, RewardOutcome } from "@/graphql/rewards";
 
-// Buyer surfaces sit on space, not borders (DESIGN.md).
-export const SURFACE = "surface border-0";
+// How wide a checkout may get: one column on a phone, two beside each other on a computer.
+export const CHECKOUT = "mx-auto w-full max-w-md lg:max-w-none";
+
+// What is bought on the left and paying for it on the right, as soon as there is room for both. In a window on a shop's own
+// page there never is.
+export function Sides({ panel, children }: { panel: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="@container">
+      <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        {panel}
+        <div className="min-w-0">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 // Before the code took anything off.
 export function fullPrice({ amount, discount }: Order): Money {
@@ -55,13 +68,13 @@ export const STATUS_LABEL = { CREATED: "Awaiting payment", APPROVED: "Processing
 
 export function Payee({ name, order }: { name: string | null; order: Order }) {
   return (
-    <div className="flex items-center gap-3">
-      <MerchantAvatar name={name} />
+    <div className="flex items-center gap-3.5">
+      <MerchantAvatar name={name} className="size-13 text-2xl" />
       <div className="min-w-0">
-        <h1 id="checkout-title" tabIndex={-1} className="truncate font-medium outline-none">
+        <h1 id="checkout-title" tabIndex={-1} className="truncate text-[1.05rem] font-semibold outline-none">
           {name ? `Pay ${name}` : "Pay this order"}
         </h1>
-        <p className="truncate text-sm text-white/70">{orderLine(order)}</p>
+        <p className="text-vault-muted truncate">{orderLine(order)}</p>
       </div>
     </div>
   );
@@ -70,25 +83,39 @@ export function Payee({ name, order }: { name: string | null; order: Order }) {
 // payee is what is known before the rest has loaded, so nothing already on screen changes.
 export function CheckoutSkeleton({ payee }: { payee?: React.ReactNode }) {
   return (
-    <Card aria-busy="true" aria-label="Loading order" className={cn(SURFACE, "overflow-hidden pt-0")}>
-      <div className="bg-brand space-y-7 p-6 pb-7 text-white">
-        {payee ?? (
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-10 rounded-full bg-white/15" />
-            <Skeleton className="h-5 w-40 bg-white/15" />
+    <div aria-busy="true" aria-label="Loading order">
+      <Sides
+        panel={
+          <div className={PANEL}>
+            <PanelPhoto />
+            <div className={cn(PANEL_INSIDE, "space-y-7")}>
+              {payee ?? (
+                <div className="flex items-center gap-3.5">
+                  <Skeleton className="size-13 rounded-[28%] bg-white/10" />
+                  <Skeleton className="h-5 w-40 bg-white/10" />
+                </div>
+              )}
+              <Skeleton className="h-16 w-56 bg-white/10 @3xl:h-20" />
+            </div>
           </div>
-        )}
-        <Skeleton className="h-14 w-48 bg-white/15" />
-      </div>
-      <CardContent className="space-y-3">
-        <Skeleton className="h-4 w-20" />
-        <Skeleton className="h-18 w-full rounded-2xl" />
-        <Skeleton className="h-18 w-full rounded-2xl" />
-        <Skeleton className="mt-6 h-13 w-full rounded-full" />
-      </CardContent>
-    </Card>
+        }
+      >
+        <Skeleton className="h-8 w-64" />
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Skeleton className="h-18 rounded-[0.875rem]" />
+          <Skeleton className="h-18 rounded-[0.875rem]" />
+        </div>
+        <Skeleton className="mt-6 h-14 w-full rounded-full" />
+      </Sides>
+    </div>
   );
 }
+
+const PANEL = "bg-vault overflow-hidden rounded-[1.75rem]";
+const PANEL_INSIDE = "p-5 @md:p-7 @3xl:px-9 @3xl:py-8";
+
+// Only beside the form. On a phone the amount and the button matter more.
+const PanelPhoto = () => <Image src={handingOver} alt="" sizes="35rem" className="hidden h-68 w-full object-cover object-[50%_58%] @3xl:block" />;
 
 export function StatusCard({
   art,
@@ -104,23 +131,21 @@ export function StatusCard({
   role?: string;
 }) {
   return (
-    <Card role={role} className={SURFACE}>
-      <CardHeader className="items-center text-center">
-        <ArtIcon name={art} className="mx-auto mb-2 size-32" />
-        <CardTitle className="font-display text-2xl">
-          <h1>{title}</h1>
-        </CardTitle>
-        <CardDescription>{children}</CardDescription>
-      </CardHeader>
-      {action && <CardFooter className="justify-center">{action}</CardFooter>}
-    </Card>
+    <div role={role} className="mx-auto flex max-w-md flex-col items-center px-4 py-8 text-center md:py-14">
+      <ArtIcon name={art} className="mb-5" />
+      <h1 className="font-display text-3xl text-balance">{title}</h1>
+      <p className="text-muted-foreground mt-2.5 text-pretty">{children}</p>
+      {action && <div className="mt-7">{action}</div>}
+    </div>
   );
 }
 
 // Opened by a checkout on a shop's website, to pay from a balance. That page is waiting.
 export const isPaymentWindow = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("window");
 
-// Paid: the shop's card drops into the wallet, then the receipt feeds out under it.
+export const PAID_TICK = "pop-in bg-success text-success-foreground grid size-16 place-items-center rounded-full [&_svg]:size-8";
+
+// Paid: what it was, and the shop's own card with the stamp it just left.
 export function Paid({
   name,
   order,
@@ -175,78 +200,71 @@ export function Paid({
   if (off) priced.push([off.code, `−${formatMoney(off.amount)}`]);
   if (ahead && !allAhead) priced.push([guest ? "Gift card" : "Paid ahead", `−${formatMoney(ahead)}`]);
   if (used) priced.push(["Your reward", `−${formatMoney(used)}`]);
-  const paidWith: [string, string][] =
+  const split: [string, string][] =
     plan && attempt
       ? [
           ["From your balance", formatMoney(plan.walletAmount)],
           ["On your card", formatMoney(plan.cardAmount)],
         ]
-      : [
-          // Paid in another window, or before this page was opened: how is not known here.
-          ...(allAhead ? ([["Paid with", guest ? "Gift card" : "What you paid ahead"]] as [string, string][]) : free || (!payment && !attempt) ? [] : ([["Paid with", payment ? "jwallet balance" : "Card"]] as [string, string][])),
-        ];
+      : [];
+  // Paid in another window, or before this page was opened: how is not known here.
+  const how = allAhead ? (guest ? "with a gift card" : "with what you paid ahead") : free || split.length || (!payment && !attempt) ? "" : payment ? "from your balance" : "by card";
+  const main = follow ?? back;
   return (
-    <div className={cn("text-center", onDone && "px-5 pt-5 pb-3")}>
-      <PutAway shop={name}>
-        <h1 ref={heading} tabIndex={-1} className="font-display rise-in text-[2.5rem] big-text:text-4xl leading-[1.1] text-balance outline-none" style={{ "--i": 6 } as React.CSSProperties}>
-          {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : "Paid. That was it."}
-        </h1>
-        <p className="rise-in mx-auto mt-3 max-w-xs text-vault-muted text-pretty" style={{ "--i": 7 } as React.CSSProperties}>
-          {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `${amount} is with ${name}.`}
-          {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
-          {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
-        </p>
-      </PutAway>
-      {order.prepaidKind === "GIFT_CARD" && (
-        <div className="mt-7">
-          <GiftReady orderId={order.id} />
+    <div className={cn("@container", onDone && "px-1 pt-1 pb-3")}>
+      <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr]">
+        <div className="min-w-0 @3xl:pt-6">
+          <span aria-hidden className={PAID_TICK}>
+            <Check />
+          </span>
+          <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[1.04] text-balance outline-none big-text:text-4xl @3xl:text-[3.75rem]">
+            {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : `Paid ${amount}`}
+          </h1>
+          <p className="rise-in text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
+            {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `It is with ${name}.`}
+            {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
+            {guest?.email && ` Your receipt is on its way to ${guest.email}.`}
+          </p>
         </div>
-      )}
-      <div className="mt-7 -mb-3 empty:hidden">
-        <PaidReward orderId={order.id} ask={allAhead && !guest} offer={offer} outcome={outcome} email={guest?.email} />
-      </div>
-      <div className="relative mt-7">
-        <div aria-hidden className="relative z-10 mx-2 h-3 rounded-full bg-gradient-to-b from-neutral-950 to-neutral-700 ring-1 ring-black/10 dark:ring-white/15" />
-        <div className="-mt-1.5 overflow-hidden px-6 pb-8">
-          <div className="print [--stamp-delay:2.15s]">
-            <ReceiptPaper
-              className="text-left"
-              name={name}
-              coin={<ReceiptCoin name={name} />}
-              amount={amount}
-              rows={[[order.paymentLinkId || order.prepaidKind ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...paidWith, ["Status", authorized ? "Authorized" : "Paid"]]}
-              reference={payment?.id ?? attempt?.id ?? order.id}
-              stamp={authorized ? undefined : free ? "On us" : "Paid"}
-            />
+        <div className="min-w-0 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
+          <PaidReward orderId={order.id} ask={allAhead && !guest} name={name} offer={offer} outcome={outcome} email={guest?.email} />
+        </div>
+        <div className="min-w-0 space-y-6">
+          {order.prepaidKind === "GIFT_CARD" && <GiftReady orderId={order.id} />}
+          <ReceiptLines
+            rows={[[order.paymentLinkId || order.prepaidKind ? "For" : "Order", orderRef(order).replace(/^order\s+/i, "")], ...priced, ...taxRows(order), ...split]}
+            total={[authorized ? "Authorized" : `Paid ${how}`.trim(), amount]}
+            reference={payment?.id ?? attempt?.id ?? order.id}
+          />
+          {!authorized && (!guest || guestToken) && <CheckYours of={guest ? { guestToken } : { orderId: order.id }} />}
+          <div className="space-y-2">
+            {finish ? (
+              <Button size="xl" className={cn("w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
+                {onDone ? "Done" : `Back to ${name}`}
+              </Button>
+            ) : follow ? (
+              <Button asChild size="xl" className="w-full">
+                <Link href={follow}>
+                  Follow your order <ArrowRight />
+                </Link>
+              </Button>
+            ) : back ? (
+              <Button asChild size="xl" className="w-full">
+                <a href={back}>
+                  {onward ? "Back to what you were paying for" : `Back to ${name}`} <ArrowRight />
+                </a>
+              </Button>
+            ) : null}
+            <Button asChild size="xl" variant={main || finish ? "ghost" : guest ? "outline" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
+              <Link href="/wallet" target={onDone && "_blank"}>
+                {guest ? "Get a wallet and pay in one tap next time" : main ? "View your wallet" : "Back to your wallet"} {!main && !finish && <ArrowRight />}
+              </Link>
+            </Button>
           </div>
+          {!guest && !onDone && order.prepaidKind !== "GIFT_CARD" && <PrepaidHere orderId={order.id} name={name} />}
+          {!guest && <HearFromShop orderId={order.id} />}
         </div>
       </div>
-      {!authorized && (!guest || guestToken) && <CheckYours of={guest ? { guestToken } : { orderId: order.id }} className="mb-6" />}
-      {!guest && !onDone && order.prepaidKind !== "GIFT_CARD" && <PrepaidHere orderId={order.id} name={name} />}
-      {!finish && follow && (
-        <Button asChild size="xl" className="mb-2 w-full">
-          <Link href={follow}>
-            Follow your order <ArrowRight />
-          </Link>
-        </Button>
-      )}
-      {!guest && <HearFromShop orderId={order.id} />}
-      {finish ? (
-        <Button size="xl" className={cn("mb-2 w-full", onDone && "sticky bottom-3 z-20")} onClick={finish}>
-          {onDone ? "Done" : `Back to ${name}`}
-        </Button>
-      ) : back ? (
-        <Button asChild size="xl" className="mb-2 w-full">
-          <a href={back}>
-            {onward ? "Back to what you were paying for" : `Back to ${name}`} <ArrowRight />
-          </a>
-        </Button>
-      ) : null}
-      <Button asChild size="xl" variant={back || follow || finish ? "ghost" : "default"} className="h-auto min-h-13 w-full whitespace-normal">
-        <Link href="/wallet" target={onDone && "_blank"}>
-          {guest ? "Get a wallet and pay in one tap next time" : back || follow ? "View your wallet" : "Back to your wallet"} {!back && !follow && !finish && <ArrowRight />}
-        </Link>
-      </Button>
     </div>
   );
 }
@@ -282,6 +300,10 @@ export function OrderSummary({ order }: { order: Order }) {
   );
 }
 
+// A way of paying, beside the others.
+export const TILE = "flex min-h-18 flex-col items-start justify-center gap-0.5 rounded-[0.875rem] border border-input px-4 py-3 text-left text-base leading-snug transition-colors";
+export const TILE_ON = "border-primary bg-vault shadow-[inset_0_0_0_1px_var(--primary)]";
+
 // note replaces the usual hint, where nothing is paid right now.
 export function FundingOptionRow({ option, amount, checked, note }: { option: FundingOption; amount: Order["amount"]; checked: boolean; note?: string }) {
   const id = `funding-${option.kind.toLowerCase()}`;
@@ -296,36 +318,33 @@ export function FundingOptionRow({ option, amount, checked, note }: { option: Fu
       : wallet
         ? option.available && covers(option.available, amount)
           ? `Leaves ${formatMoney({ ...amount, amountMinor: String(BigInt(option.available.amountMinor) - BigInt(amount.amountMinor)) })}`
-          : null
-        : "A saved card or a new one");
+          : option.available && `${formatMoney(option.available)} there`
+        : "Saved or new");
   return (
     <Label
       htmlFor={id}
       className={cn(
-        "hover:bg-muted/60 flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border p-4 font-normal transition-[color,background,box-shadow]",
-        checked && "border-primary bg-primary/5 ring-primary/15 ring-4 hover:bg-primary/5",
+        TILE,
+        "has-focus-visible:ring-ring/50 relative cursor-pointer font-normal has-focus-visible:ring-[3px]",
+        checked ? TILE_ON : "hover:bg-muted",
         !option.enabled && "cursor-not-allowed opacity-60 hover:bg-transparent",
       )}
     >
-      <RadioGroupItem id={id} value={option.kind} disabled={!option.enabled} aria-label={label} />
-      <Icon className="text-muted-foreground size-5" aria-hidden />
-      <span className="flex flex-1 flex-col gap-0.5">
-        <span className="font-medium">{label}</span>
-        {!option.enabled && option.disabledReason ? (
-          <span className="text-muted-foreground text-xs">{option.disabledReason}</span>
-        ) : (
-          hint && <span className="text-muted-foreground text-xs">{hint}</span>
-        )}
+      {/* The filled tile is the choice, so the dot is only there for a keyboard and a screen reader. */}
+      <RadioGroupItem id={id} value={option.kind} disabled={!option.enabled} aria-label={label} className="absolute opacity-0" />
+      <span className="flex w-full items-center justify-between gap-2 font-semibold">
+        {label} <Icon className="text-muted-foreground hidden size-5 shrink-0 @md:block" aria-hidden />
       </span>
-      {wallet && option.available && <span className="tabular text-muted-foreground text-sm">{formatMoney(option.available)}</span>}
+      <span className="text-muted-foreground text-sm">{!option.enabled && option.disabledReason ? option.disabledReason : hint}</span>
     </Label>
   );
 }
 
 const listed = (parts: (string | null | undefined | false)[]) => new Intl.ListFormat("en-US").format(parts.filter((part): part is string => Boolean(part)));
 
-// Who is paid, for what and how much. children replaces the amount, for a link where the buyer types it.
-export function PayHeader({
+// Who is paid, for what and how much. children replaces the amount, for a link where the buyer types it; below belongs to the
+// amount because it changes it, and strip is the shop's own card along the bottom.
+export function PayPanel({
   name,
   order,
   description,
@@ -333,8 +352,10 @@ export function PayHeader({
   prepaid,
   byCard = false,
   reward,
-  offer,
+  below,
+  strip,
   children,
+  testId,
 }: {
   name: string | null;
   order: Order;
@@ -345,38 +366,41 @@ export function PayHeader({
   // That is from gift cards, by someone without an account.
   byCard?: boolean;
   reward?: Money | null;
-  // Named before sign-in, when there is nothing to choose yet.
-  offer?: RewardProgram | null;
+  below?: React.ReactNode;
+  strip?: React.ReactNode;
   children?: React.ReactNode;
+  testId?: string;
 }) {
+  // $12,345.00 has to fit as well.
+  const long = formatMoney(due).length > 8;
   return (
-    <CardHeader className="bg-brand stitched relative gap-6 px-7 pt-7 pb-8 text-white">
-      <Payee name={name} order={order} />
-      {description && <p className="text-[0.95rem] text-pretty text-white/80">{description}</p>}
-      {children ?? (
-        <div className="space-y-2">
-          <CardDescription className="text-sm font-medium text-white/70">Amount due</CardDescription>
-          <CardTitle className="text-[3.4rem] big-text:text-[13vw] leading-none font-semibold tracking-[-0.035em]">
-            <RollingMoney amount={due} testId="amount-due" />
-          </CardTitle>
-          {(reward || prepaid || order.discount) && (
-            <p className="text-sm text-white/75">
-              {formatMoney(fullPrice(order))} less{" "}
-              {listed([
-                order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`,
-                prepaid && `${formatMoney(prepaid)} ${byCard ? "from your gift card" : "you paid ahead"}`,
-                reward && `your ${formatMoney(reward)} reward`,
-              ])}
+    <section aria-labelledby="checkout-title" className={PANEL} data-testid={testId}>
+      <PanelPhoto />
+      <div className={cn(PANEL_INSIDE, "space-y-6")}>
+        <Payee name={name} order={order} />
+        {description && <p className="text-pretty">{description}</p>}
+        {children ?? (
+          <div>
+            <p className="text-vault-muted">Amount due</p>
+            <p className={cn("mt-1 text-[3.75rem] leading-none font-[650] tracking-[-0.045em] big-text:text-[13vw]", long ? "@max-sm:text-5xl @3xl:text-[4.25rem]" : "@3xl:text-[5.25rem]")}>
+              <RollingMoney amount={due} testId="amount-due" />
             </p>
-          )}
-          {taxText(order) && <p className="text-sm text-white/75">{taxText(order)}</p>}
-        </div>
-      )}
-      {offer && (
-        <p className="flex items-center gap-2 border-t border-white/15 pt-4 text-sm font-medium" data-testid="preview-reward">
-          <Award className="size-5 shrink-0" aria-hidden /> {offerText(offer)}
-        </p>
-      )}
-    </CardHeader>
+            {(reward || prepaid || order.discount) && (
+              <p className="text-vault-muted mt-3">
+                {formatMoney(fullPrice(order))} less{" "}
+                {listed([
+                  order.discount && `${formatMoney(order.discount.amount)} with ${order.discount.code}`,
+                  prepaid && `${formatMoney(prepaid)} ${byCard ? "from your gift card" : "you paid ahead"}`,
+                  reward && `your ${formatMoney(reward)} reward`,
+                ])}
+              </p>
+            )}
+            {taxText(order) && <p className="text-vault-muted mt-3">{taxText(order)}</p>}
+          </div>
+        )}
+        {below && <div className="-mt-2 empty:hidden">{below}</div>}
+      </div>
+      {strip}
+    </section>
   );
 }

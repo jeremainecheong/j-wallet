@@ -57,8 +57,8 @@ async function Content() {
   ]);
   if (plans.data.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="coin" className="mb-4 size-32" />
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="calendar" className="mb-4" />
         <h2 className="font-display text-2xl">Money that comes back every month</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Name a plan, set a price and how often it is paid, and put its code on the counter. We take the payments, try again when one fails, and write the emails.

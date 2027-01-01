@@ -28,7 +28,7 @@ export function Invoices({ invoices, action }: { invoices: Invoice[]; action?: R
       </CardHeader>
       {invoices.length === 0 ? (
         <CardContent className="text-muted-foreground flex flex-col items-center gap-3 pt-4 pb-10 text-center text-sm">
-          <ArtIcon name="receipt" className="text-foreground/80" />
+          <ArtIcon name="receipt" />
           No invoices yet. The free plan never sends one.
         </CardContent>
       ) : (

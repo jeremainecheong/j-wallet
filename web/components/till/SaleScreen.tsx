@@ -273,7 +273,7 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
 function Ended({ title, text, onBack, onNext }: { title: string; text: string; onBack: () => void; onNext: () => void }) {
   return (
     <section role="status" className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-      <ArtIcon name="receipt" className="mb-4 size-28" />
+      <ArtIcon name="receipt" className="mb-4" />
       <h1 className="font-display text-3xl">{title}</h1>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">{text}</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">

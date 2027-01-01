@@ -122,7 +122,7 @@ async function Content() {
       <Card className="py-0">
         {payouts.data.length === 0 ? (
           <CardContent className="text-muted-foreground flex flex-col items-center px-6 py-12 text-center text-sm text-balance">
-            <ArtIcon name="bank" className="text-foreground mb-4 size-32" />
+            <ArtIcon name="bank" className="mb-4" />
             No payouts yet. Once we have checked your details, your sales go to your bank from here.
           </CardContent>
         ) : (

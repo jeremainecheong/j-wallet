@@ -5,7 +5,7 @@ import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { TILL_BUYER_QUERY } from "@/graphql/tillSales";
 import { tillSale } from "@/lib/buyer/tillSale";
 import { SalePaid } from "../../checkout/[orderId]/Sale";
-import { CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
+import { CHECKOUT, CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
 import { PaySale } from "./PaySale";
 
 export const metadata: Metadata = { title: "Pay at the counter", robots: { index: false } };
@@ -16,7 +16,7 @@ type Params = Promise<{ code: string }>;
 export default function CounterPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
-      <div className="mx-auto w-full max-w-md">
+      <div className={CHECKOUT}>
         <Suspense fallback={<CheckoutSkeleton />}>
           <Sale params={params} />
         </Suspense>
@@ -29,7 +29,7 @@ async function Sale({ params }: { params: Params }) {
   const sale = await tillSale((await params).code);
   if (!sale) {
     return (
-      <StatusCard art="lost" title="No sale here">
+      <StatusCard art="receipt" title="No sale here">
         Scan the code on the till again, or ask the shop for a new one.
       </StatusCard>
     );

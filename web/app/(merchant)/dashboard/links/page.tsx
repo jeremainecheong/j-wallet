@@ -39,8 +39,8 @@ async function Links() {
   const { data: links, has_more: more } = await merchantApi<List<PaymentLink>>("/v1/payment_links?limit=100");
   if (links.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="coin" className="mb-4 size-32" />
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="card" className="mb-4" />
         <h2 className="font-display text-2xl">Put something on sale</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           A class, a cake, a tip jar. Name it, set a price, and send the link or print its code. Buyers need no app and no account.

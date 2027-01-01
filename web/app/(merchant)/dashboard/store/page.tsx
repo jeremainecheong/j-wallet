@@ -43,8 +43,8 @@ async function Store() {
   const mayEdit = can(team, "payments.manage");
   if (!store && !mayEdit) {
     return (
-      <div className="surface flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="pocket" className="mb-4 size-32" />
+      <div className="flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="bag" className="mb-4" />
         <h2 className="font-display text-2xl">No online store yet</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">An owner or admin can open one here.</p>
       </div>

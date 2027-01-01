@@ -275,8 +275,8 @@ body:has([data-dock]) {
 
 /* Display type: the same family, semibold and set tight, for hero headlines and page titles. */
 @utility font-display {
-  font-weight: 600;
-  letter-spacing: -0.04em;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 
 /* Pale sage on text: the accent clause inside a headline. */
@@ -997,6 +997,13 @@ body:has(.poster) {
   from {
     opacity: 0;
     transform: rotate(-4deg) scale(1.7);
+  }
+}
+/* The stamp a visit just left, landing on the shop's card. */
+@utility stamp-in {
+  animation: stamp 0.45s 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade 0.16s ease-out both;
   }
 }
 @utility stamp {

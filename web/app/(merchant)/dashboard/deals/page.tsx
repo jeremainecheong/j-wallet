@@ -40,8 +40,8 @@ async function Deals() {
   const { data } = await teamApi<{ data: Deal[] }>(`/app/organisations/${team.organisation.id}/deals?merchant_id=${team.merchantId}`);
   if (data.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="wallet" className="mb-4 size-32" />
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="wallet" className="mb-4" />
         <h2 className="font-display text-2xl">Give regulars a reason to stay</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Offer $55 for $50. Customers buy it with one tap when they pay, and it is used first on every visit after.

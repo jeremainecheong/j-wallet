@@ -40,8 +40,8 @@ async function Locations() {
   const [{ data }, { data: tills }] = await Promise.all([read<Location>("locations"), read<Register>("tills")]);
   if (data.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4 size-32" />
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="key" className="mb-4" />
         <h2 className="font-display text-2xl">Selling from one place?</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Then there is nothing to set up here. Once you open a second one, add them both to keep their sales apart.

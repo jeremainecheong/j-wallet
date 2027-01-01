@@ -10,7 +10,7 @@ const WHY = {
 export function NotForSale({ link, action }: { link: PaymentLink; action?: React.ReactNode }) {
   const [title, reason] = WHY[link.availability as keyof typeof WHY];
   return (
-    <StatusCard art="receipt" title={title} action={action}>
+    <StatusCard art="bag" title={title} action={action}>
       <span className="text-foreground font-medium">{link.title}</span>. {link.merchantName} {reason}
     </StatusCard>
   );

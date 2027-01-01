@@ -36,8 +36,8 @@ async function Orders({ team }: { team: Team }) {
 function NoStore({ mayOpen }: { mayOpen: boolean }) {
   return (
     <TillPage title="Online orders">
-      <div className="surface flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="pocket" className="mb-4 size-32" />
+      <div className="flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="bag" className="mb-4" />
         <h2 className="font-display text-2xl">Let customers order ahead</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           {mayOpen

@@ -4,24 +4,28 @@ import { AppLock } from "@/components/app/AppLock";
 import { AppRuntime } from "@/components/app/AppRuntime";
 import { BankStep } from "@/components/buyer/BankStep";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { SiteHeader } from "./SiteHeader";
 
-// What a customer sees: the wallet, and paying with it. The leather is the one burgundy thing on it.
+// What a customer sees: the wallet, and paying with it. The wallet lies on a pale ground; everything else is on white.
 // walletLink is off on the wallet itself, which has its own tab bar. The inbox
 // holds the demo's emails; beside the wallet link there is no room for it on a phone.
 export function BuyerShell({
   children,
   walletLink = true,
   inboxLink = true,
+  wide = false,
 }: {
   children: React.ReactNode;
   walletLink?: boolean;
   inboxLink?: boolean;
+  // A page with a lot beside each other, such as a shop's shelves.
+  wide?: boolean;
 }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <div aria-hidden className="wallet-ground fixed inset-0 -z-10 print:hidden" />
-      <SiteHeader>
+      {!walletLink && <div aria-hidden className="wallet-ground fixed inset-0 -z-10 print:hidden" />}
+      <SiteHeader wide={wide}>
         {inboxLink && (
           <Button asChild variant="ghost" size="sm" className={walletLink ? "max-sm:hidden" : undefined}>
             <Link href="/inbox">
@@ -38,7 +42,7 @@ export function BuyerShell({
         )}
       </SiteHeader>
       <AppRuntime />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-10">{children}</main>
+      <main className={cn("mx-auto w-full flex-1 px-4 pt-4 pb-6 md:pt-2 md:pb-14", wide ? "max-w-7xl" : "max-w-5xl")}>{children}</main>
       <BankStep />
       <AppLock />
     </div>

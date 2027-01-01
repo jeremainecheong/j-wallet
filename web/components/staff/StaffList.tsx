@@ -26,8 +26,8 @@ export async function StaffList() {
   const [staff, locations, rules, team] = await Promise.all([read<StaffMember>("staff"), read<Location>("locations"), ask<StaffRules>("staff_settings"), currentTeam()]);
   if (staff.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4 size-32" />
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="key" className="mb-4" />
         <h2 className="font-display text-2xl">More than one person at the till?</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Add them here and the till asks who is selling. They need no email address, only a name and a PIN.

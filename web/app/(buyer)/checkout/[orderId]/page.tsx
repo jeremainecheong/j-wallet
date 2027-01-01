@@ -5,6 +5,7 @@ import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { CHECKOUT_QUERY } from "@/graphql/checkout";
 import { ORDER_ID } from "@/lib/earlyFetch";
 import { Checkout } from "./Checkout";
+import { CHECKOUT } from "./parts";
 
 export const metadata: Metadata = { title: "Checkout" };
 
@@ -17,7 +18,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ orderId: st
   return (
     <BuyerShell>
       <EarlyFetch requests={[{ query: CHECKOUT_QUERY, variables: { orderId: ORDER_ID } }]} />
-      <div className="mx-auto w-full max-w-md">
+      <div className={CHECKOUT}>
         <Suspense fallback={null}>
           <CheckoutForOrder params={params} />
         </Suspense>

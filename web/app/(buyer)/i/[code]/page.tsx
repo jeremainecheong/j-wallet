@@ -37,7 +37,7 @@ async function Sent({ params }: { params: Params }) {
   if (!invoice) {
     return (
       <div className="mx-auto max-w-md">
-        <StatusCard art="lost" title="Nothing here">
+        <StatusCard art="envelope" title="Nothing here">
           Check the address, or ask the shop to send it again.
         </StatusCard>
       </div>

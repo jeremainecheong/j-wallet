@@ -36,7 +36,7 @@ async function OfferOnSale({ params }: { params: Params }) {
   const offer = await subscriptionOffer((await params).code);
   if (!offer) {
     return (
-      <StatusCard art="lost" title="Nothing to join here">
+      <StatusCard art="calendar" title="Nothing to join here">
         Check the address, or ask the shop for a new link.
       </StatusCard>
     );

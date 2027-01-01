@@ -47,8 +47,8 @@ export function PlannedView({ schedules, failed, currency, onChanged, onNew }: P
         )}
       </div>
       {schedules.length === 0 ? (
-        <div className="surface flex flex-col items-center px-6 py-8 text-center">
-          <ArtIcon name="receipt" className="mb-3 size-28" />
+        <div className="flex flex-col items-center px-6 py-8 text-center">
+          <ArtIcon name="calendar" className="mb-3" />
           <p className="font-medium">Nothing planned</p>
           <p className="text-muted-foreground mt-1 max-w-xs text-sm text-pretty">Rent on the 1st, or an allowance every Friday. Set it once and it goes by itself.</p>
           <Button className="mt-5" onClick={onNew}>

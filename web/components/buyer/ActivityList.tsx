@@ -197,8 +197,8 @@ export function ActivityRow({
 // Shown when there is nothing to list.
 export function EmptyActivity({ title = "No activity yet", children }: { title?: string; children?: React.ReactNode }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-8 text-center">
-      <ArtIcon name="receipt" className="mb-3 size-28" />
+    <div className="flex flex-col items-center px-6 py-8 text-center">
+      <ArtIcon name="receipt" className="mb-3" />
       <p className="font-medium">{title}</p>
       <p className="text-muted-foreground mt-1 max-w-xs text-sm">
         {children ?? "Add test funds or pay an order, and it shows up here."}

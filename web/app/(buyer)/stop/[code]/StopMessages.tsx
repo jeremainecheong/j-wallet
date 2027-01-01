@@ -44,7 +44,7 @@ export function StopMessages({ code }: { code: string }) {
         <Loader2 className="text-muted-foreground size-8 animate-spin" aria-label="Saving" />
       ) : state.kind === "failed" ? (
         <>
-          <ArtIcon name="lost" className="mb-4 size-28" />
+          <ArtIcon name="envelope" className="mb-4" />
           <h1 className="font-display text-2xl">{state.again ? "That did not work" : "This link has ended"}</h1>
           <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{state.message}</p>
           {state.again ? (
@@ -59,7 +59,7 @@ export function StopMessages({ code }: { code: string }) {
         </>
       ) : (
         <>
-          <ArtIcon name="mail" className="mb-4 size-28" />
+          <ArtIcon name="envelope" className="mb-4" />
           <h1 className="font-display text-2xl text-balance">
             {state.messages ? `${state.shop} can write to you again` : `No more messages from ${state.shop}`}
           </h1>

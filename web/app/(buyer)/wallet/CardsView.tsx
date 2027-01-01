@@ -87,8 +87,8 @@ export function CardsView({
 }
 
 const Empty = ({ children }: { children: React.ReactNode }) => (
-  <div className="surface flex flex-col items-center px-10 py-9 text-center">
-    <ArtIcon name="cards" className="mb-3 size-28" />
+  <div className="flex flex-col items-center px-10 py-9 text-center">
+    <ArtIcon name="card" className="mb-3" />
     <p className="text-muted-foreground text-sm text-balance">{children}</p>
   </div>
 );

@@ -26,8 +26,8 @@ async function Passes(team: Team) {
   const passes = await passesToday(team.merchantId);
   if (passes.offered || passes.uses.length > 0) return <PassesList shop={team.merchantId} first={passes} sells={can(team, "till.sell")} />;
   return (
-    <div className="surface flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name="coin" className="mb-4 size-28" />
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <ArtIcon name="card" className="mb-4" />
       <h2 className="font-display text-2xl">Sell a pass</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Make a subscription that includes something, such as eight classes a month. Members use it here with one tap on their phone.</p>
       {can(team, "payments.manage") && (

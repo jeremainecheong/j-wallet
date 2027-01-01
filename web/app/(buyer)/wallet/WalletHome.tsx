@@ -174,8 +174,8 @@ export function WalletHome() {
       );
     }
     return (
-      <div role="alert" className="surface mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
-        <ArtIcon name="cracked" className="mb-4 size-32" />
+      <div role="alert" className="mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
+        <ArtIcon name="wallet" className="mb-4" />
         <h1 className="font-display text-2xl">Could not load your wallet</h1>
         <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{state.message}</p>
         <Button size="lg" className="mt-6" onClick={reload}>

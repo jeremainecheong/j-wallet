@@ -66,8 +66,8 @@ function AllPots({ savings, wallet, onMoved, onOpen }: { savings: Savings; walle
         )}
       </div>
       {pots.length === 0 ? (
-        <div className="surface flex flex-col items-center px-6 py-8 text-center">
-          <ArtIcon name="coin" className="mb-3 size-28" />
+        <div className="flex flex-col items-center px-6 py-8 text-center">
+          <ArtIcon name="wallet" className="mb-3" />
           <p className="font-medium">What are you saving for?</p>
           <p className="text-muted-foreground mt-1 max-w-xs text-sm text-pretty">
             A trip, a rainy day, a new bike. Money in a pot stays yours, and stays out of what you spend.

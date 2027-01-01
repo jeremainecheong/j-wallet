@@ -58,8 +58,8 @@ async function Website({ searchParams }: Props) {
   if (links.length === 0) {
     return (
       <div className="space-y-10">
-        <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-          <ArtIcon name="coin" className="mb-4 size-32" />
+        <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+          <ArtIcon name="bag" className="mb-4" />
           <h2 className="font-display text-2xl">First, something to sell</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
             A button sells one thing at one price, or whatever people like to give. Make a payment link for it, and the button appears here.

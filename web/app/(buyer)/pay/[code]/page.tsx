@@ -8,7 +8,7 @@ import { LINK_BUYER_QUERY } from "@/graphql/paymentLinks";
 import { paymentLink } from "@/lib/buyer/paymentLink";
 import { formatMoney } from "@/lib/money";
 import { Checkout } from "../../checkout/[orderId]/Checkout";
-import { CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
+import { CHECKOUT, CheckoutSkeleton, StatusCard } from "../../checkout/[orderId]/parts";
 import { NotForSale } from "./NotForSale";
 
 type Params = Promise<{ code: string }>;
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function PaymentLinkPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
-      <div className="mx-auto w-full max-w-md">
+      <div className={CHECKOUT}>
         <Suspense fallback={<CheckoutSkeleton />}>
           <BuyFromLink params={params} />
         </Suspense>
@@ -38,7 +38,7 @@ async function BuyFromLink({ params }: { params: Params }) {
   const link = await paymentLink((await params).code);
   if (!link) {
     return (
-      <StatusCard art="lost" title="Nothing for sale here">
+      <StatusCard art="bag" title="Nothing for sale here">
         Check the address, or ask the shop for a new link.
       </StatusCard>
     );

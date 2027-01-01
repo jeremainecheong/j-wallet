@@ -32,7 +32,7 @@ async function Opened({ params }: { params: Params }) {
   const card = await giftCard((await params).code);
   if (!card) {
     return (
-      <StatusCard art="lost" title="There is no gift card here">
+      <StatusCard art="gift" title="There is no gift card here">
         Check that you have the whole address, or ask whoever sent it to you.
       </StatusCard>
     );

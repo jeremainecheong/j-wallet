@@ -1,22 +1,13 @@
 import { cn } from "@/lib/utils";
 
-// Large engraved drawings for big moments: empty states, results and sign-in. Use them at 80 px and up; below that the lines
-// close up, so use the matching small icon from icons.tsx. The drawing is a mask, so it takes the text colour.
-export type ArtIconName =
-  | "bank"
-  | "cards"
-  | "coin"
-  | "cracked"
-  | "id"
-  | "lost"
-  | "mail"
-  | "pocket"
-  | "receipt"
-  | "scale"
-  | "shield"
-  | "wallet";
+// Leather objects for big moments: an empty list, a result, a question. One to a page, and never beside a row of text; there
+// the small icons from icons.tsx belong. They are photographs without a ground, so they lie on a light page or a dark one.
+export type ArtIconName = "bag" | "bank" | "calendar" | "card" | "envelope" | "gift" | "key" | "receipt" | "shield" | "wallet";
 
 export function ArtIcon({ name, className }: { name: ArtIconName; className?: string }) {
-  const mask = `url(/art/icons/${name}.svg) center / contain no-repeat`;
-  return <span aria-hidden data-art-icon={name} className={cn("block size-24 shrink-0 bg-current", className)} style={{ mask, WebkitMask: mask }} />;
+  return (
+    // Already small, and the same size everywhere, so it is shown as it is.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/art/objects/${name}.webp`} alt="" width={560} height={560} decoding="async" data-art-icon={name} className={cn("size-36 shrink-0 select-none md:size-44", className)} />
+  );
 }

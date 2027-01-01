@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fewLeft, fits, priceWith, soldOut, startingChoices } from "@/lib/products/choices";
 import type { Product } from "@/lib/products/types";
+import { cn } from "@/lib/utils";
 import { Stepper } from "./Stepper";
 
 type Props = {
@@ -25,7 +26,7 @@ export function ProductSheet({ item, onClose, ...rest }: Props) {
   if (item && item !== last) setLast(item);
   return (
     <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">{last && <Sheet key={last.id} item={last} onClose={onClose} {...rest} />}</DialogContent>
+      <DialogContent className={cn("gap-0 p-0 pt-0 pb-0 sm:p-0", last?.photo ? "md:max-w-[61rem] md:grid-cols-2" : "sm:max-w-lg")}>{last && <Sheet key={last.id} item={last} onClose={onClose} {...rest} />}</DialogContent>
     </Dialog>
   );
 }
@@ -36,37 +37,39 @@ function Sheet({ item, room, money, onClose, onAdd }: Props & { item: Product })
   const gone = soldOut(item);
   return (
     <>
-      {item.photo && <Photo id={item.photo} alt="" eager className="aspect-[4/3] w-full rounded-2xl" />}
-      <DialogHeader>
-        <DialogTitle className="text-2xl">{item.name}</DialogTitle>
-        <DialogDescription className={item.description ? "text-base" : "sr-only"}>{item.description || "Choose how you want it."}</DialogDescription>
-        {!gone && fewLeft(item) && <p className="text-sm font-medium">{item.stock} left</p>}
-      </DialogHeader>
-      {gone ? (
-        <p className="bg-muted rounded-2xl p-4 text-center font-medium">Sold out for now</p>
-      ) : (
-        <>
-          <OptionPicker options={item.options} chosen={chosen} onChange={setChosen} money={money} />
-          {room > 0 ? (
-            <div className="big-text:flex-col mt-2 flex items-center gap-3">
-              <Stepper value={quantity} onChange={setQuantity} max={room} what={item.name} />
-              <Button
-                size="xl"
-                className="h-14 min-w-0 flex-1 text-base"
-                disabled={!fits(item, chosen)}
-                onClick={() => {
-                  onAdd(item, chosen, quantity);
-                  onClose();
-                }}
-              >
-                Add <span className="tabular">{money(priceWith(item, chosen) * quantity)}</span>
-              </Button>
-            </div>
-          ) : (
-            <p className="bg-muted rounded-2xl p-4 text-center font-medium">{item.stock === null ? "That is as many as one order takes." : "The last ones are in your basket."}</p>
-          )}
-        </>
-      )}
+      {item.photo && <Photo id={item.photo} alt="" eager className="bg-shelf aspect-[5/4] w-full md:aspect-auto md:h-full" />}
+      <div className="flex min-w-0 flex-col gap-6 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:min-h-122 md:p-10">
+        <DialogHeader className="text-left">
+          <DialogTitle className="font-display pr-8 text-[2rem] leading-[1.06] text-balance md:text-[2.5rem]">{item.name}</DialogTitle>
+          <DialogDescription className={item.description ? "text-base text-pretty" : "sr-only"}>{item.description || "Choose how you want it."}</DialogDescription>
+        </DialogHeader>
+        {gone ? (
+          <p className="bg-vault mt-auto rounded-[0.875rem] p-4 text-center font-semibold">Sold out for now</p>
+        ) : (
+          <>
+            <OptionPicker options={item.options} chosen={chosen} onChange={setChosen} money={money} />
+            {fewLeft(item) && <p className="text-muted-foreground font-semibold">{item.stock} left</p>}
+            {room > 0 ? (
+              <div className="big-text:flex-col mt-auto flex items-center gap-3">
+                <Stepper value={quantity} onChange={setQuantity} max={room} what={item.name} />
+                <Button
+                  size="xl"
+                  className="min-w-0 flex-1 max-sm:px-4"
+                  disabled={!fits(item, chosen)}
+                  onClick={() => {
+                    onAdd(item, chosen, quantity);
+                    onClose();
+                  }}
+                >
+                  Add <span className="tabular">{money(priceWith(item, chosen) * quantity)}</span>
+                </Button>
+              </div>
+            ) : (
+              <p className="bg-vault mt-auto rounded-[0.875rem] p-4 text-center font-semibold">{item.stock === null ? "That is as many as one order takes." : "The last ones are in your basket."}</p>
+            )}
+          </>
+        )}
+      </div>
     </>
   );
 }

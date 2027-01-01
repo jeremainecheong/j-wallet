@@ -303,8 +303,8 @@ function Decline({ request, onChange, disabled = false }: { request: MoneyReques
 
 function Message({ title, body, children, testId }: { title: string; body: string; children: React.ReactNode; testId?: string }) {
   return (
-    <div className="surface flex flex-col items-center px-6 py-9 text-center" data-testid={testId} role="status">
-      <ArtIcon name="receipt" className="mb-3 size-24" />
+    <div className="flex flex-col items-center px-6 py-9 text-center" data-testid={testId} role="status">
+      <ArtIcon name="envelope" className="mb-3" />
       <h2 className="font-display text-2xl">{title}</h2>
       <p className="text-muted-foreground mt-2 mb-6 max-w-xs text-sm text-pretty">{body}</p>
       {children}

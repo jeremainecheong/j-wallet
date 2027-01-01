@@ -28,7 +28,7 @@ export function ProductList({ products, currency, tax, mayEdit, mayCount }: { pr
       </div>
       {products.length === 0 ? (
         <div className="flex flex-col items-center px-6 pt-4 pb-12 text-center">
-          <ArtIcon name="coin" className="mb-4 size-28" />
+          <ArtIcon name="bag" className="mb-4" />
           <p className="text-muted-foreground max-w-sm text-pretty">
             {mayEdit ? "Start with the five things you sell most. Anything else can be typed as an amount." : "A manager can add what this shop sells."}
           </p>

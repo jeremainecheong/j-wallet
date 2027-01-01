@@ -71,8 +71,8 @@ export function RequestsView({
           {buyerId && asks.some((ask) => askProgress(ask).waiting > 0) && <RequestSuggestion buyerId={buyerId} />}
           <Section title="You asked for">
             {asks.length === 0 ? (
-              <div className="surface flex flex-col items-center px-6 py-8 text-center">
-                <ArtIcon name="receipt" className="mb-3 size-28" />
+              <div className="flex flex-col items-center px-6 py-8 text-center">
+                <ArtIcon name="envelope" className="mb-3" />
                 <p className="font-medium">Nothing to collect</p>
                 <p className="text-muted-foreground mt-1 max-w-xs text-sm">
                   Ask a friend for their half, or split a payment with a whole table. You see here who has paid.

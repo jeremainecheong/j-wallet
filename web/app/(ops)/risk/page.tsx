@@ -59,7 +59,7 @@ function Summary({ summary }: { summary: RiskSummary }) {
     <section aria-label="Waiting for a decision" className="bg-vault ring-foil rounded-[2rem] p-6 md:p-8">
       {waiting === 0 ? (
         <div className="flex flex-wrap items-center gap-5">
-          <ArtIcon name="shield" className="size-24" />
+          <ArtIcon name="shield" />
           <div>
             <h2 className="font-display text-2xl">Nobody is waiting</h2>
             <p className="text-vault-muted mt-1">Every review has an answer.</p>

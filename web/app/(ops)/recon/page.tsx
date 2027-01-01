@@ -87,7 +87,7 @@ function Summary({ data }: { data: ReconPageData }) {
   if (open === 0) {
     return (
       <section aria-label="Open exceptions summary" className="bg-vault ring-foil flex flex-col items-center rounded-[2rem] px-6 py-12 text-center">
-        <ArtIcon name="scale" className="mb-3 size-28" />
+        <ArtIcon name="shield" className="mb-3" />
         <h2 className="font-display text-2xl">Everything adds up</h2>
         <p className="text-vault-muted mt-2">No open exceptions.</p>
       </section>

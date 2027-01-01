@@ -41,8 +41,8 @@ async function Discounts() {
   const { data } = await teamApi<{ data: Discount[] }>(`/app/organisations/${team.organisation.id}/discounts?merchant_id=${team.merchantId}`);
   if (data.length === 0) {
     return (
-      <div className="surface rise-in flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4 size-32" />
+      <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="receipt" className="mb-4" />
         <h2 className="font-display text-2xl">Fill a slow Tuesday</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Make a code, say what it takes off, and put it on a flyer or a post. You see what it sold and what it cost you.

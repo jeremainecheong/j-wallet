@@ -55,8 +55,8 @@ async function Sales(merchantId: string, searchParams: SearchParams) {
   const { data: sales, has_more: more } = await tillApi<List<Sale>>(`/sales?${query}`, merchantId);
   if (sales.length === 0) {
     return (
-      <div className="surface flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4 size-28" />
+      <div className="flex flex-col items-center px-6 py-14 text-center">
+        <ArtIcon name="receipt" className="mb-4" />
         <h2 className="font-display text-2xl">{after ? "That was all of them" : "No sales yet"}</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Sales show here the moment a customer pays.</p>
       </div>

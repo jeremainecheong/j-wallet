@@ -101,7 +101,7 @@ function Matches({ matches, more }: { matches: CustomerMatch[]; more: boolean })
 function Nobody({ text }: { text: string }) {
   return (
     <div className="flex flex-col items-center py-8 text-center">
-      <ArtIcon name="lost" className="mb-3 size-32" />
+      <ArtIcon name="card" className="mb-3" />
       <h2 className="text-lg font-semibold">Nobody matches “{text}”</h2>
       <p className="text-muted-foreground mt-1 max-w-sm text-sm text-pretty">
         Names have to be written out in full. Check the spelling, or ask for the email address or the number on their receipt.

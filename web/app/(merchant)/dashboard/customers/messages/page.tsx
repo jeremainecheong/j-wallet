@@ -66,8 +66,8 @@ async function Messages() {
             ))}
           </ul>
         ) : (
-          <div className="surface flex flex-col items-center px-6 py-12 text-center">
-            <ArtIcon name="mail" className="mb-3 size-28" />
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <ArtIcon name="envelope" className="mb-3" />
             <p className="font-medium">Nothing sent yet</p>
             <p className="text-muted-foreground mt-1 max-w-sm text-sm text-pretty">Each message shows up here with how many people came in after it, and what they spent.</p>
           </div>
