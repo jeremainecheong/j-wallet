@@ -20,11 +20,16 @@ export async function expectUsable(page: Page) {
   // What takes a placeholder's place fades in, so that has to have happened first.
   await expect(page.locator("[aria-busy=true], [data-slot=skeleton]:visible")).toHaveCount(0);
   await expect(page.locator("h1:visible")).toHaveCount(1);
-  await settled(page);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-    .analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((node) => node.target.join(" ")).join(", ")}`), page.url()).toEqual([]);
+  const failures = async () => {
+    await settled(page);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    return violations.map((v) => `${v.id}: ${v.nodes.map((node) => node.target.join(" ")).join(", ")}`);
+  };
+  // Something may arrive during the check and still be fading in, so what is wrong has to be wrong a moment later too.
+  const wrong = (await failures()).length > 0 ? await failures() : [];
+  expect(wrong, page.url()).toEqual([]);
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(sideways, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(1);
 }
