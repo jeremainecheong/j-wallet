@@ -263,6 +263,29 @@
   }
 }
 
+/* The next page takes longer than most: a thin line along the top, quick at first and then ever slower, so it is never there
+   before the page is (components/shell/Going). Its sage shows on white and on black. */
+@utility going {
+  background: #7f9c85;
+  animation: going 9s cubic-bezier(0.05, 0.75, 0.1, 1) 0.25s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: going-still 1ms 0.25s both;
+  }
+}
+@keyframes going {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 0.94 1;
+  }
+}
+@keyframes going-still {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* From one page to the next: the old one leaves quickly, the new one comes up into place, and the header does not move. What is
    on both pages travels from one place to the other ("morph"). */
 ::view-transition {
