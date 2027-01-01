@@ -1,0 +1,40 @@
+name: lake
+
+# Apart from the other Python, because it takes half an hour and little can break it: only what is named here.
+on:
+  push:
+    branches: [main]
+    paths: ["python/lake/**", "test/lake/**", "db/migrations/**", "db/migrate.sh", "ruby/gems/jwallet-shared/events/**", ".github/workflows/ci-lake.yml"]
+  pull_request:
+    paths: ["python/lake/**", "test/lake/**", "db/migrations/**", "db/migrate.sh", "ruby/gems/jwallet-shared/events/**", ".github/workflows/ci-lake.yml"]
+
+# A newer push to the same pull request ends the run of the older one.
+concurrency:
+  group: lake-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Its own project: Spark has no Python 3.14 yet.
+  lake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      # One database for both steps. Making it takes four minutes there.
+      KEEP: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      # The machine's own Java is newer than Spark can run on. 21 is what Dockerfile.lake has.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Lint
+        working-directory: python/lake
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Test against a real database and storage
+        run: make test-lake
+      - name: Kill it, its storage and its feeds while shops sell
+        run: test/lake/run.sh drill --rounds 1
