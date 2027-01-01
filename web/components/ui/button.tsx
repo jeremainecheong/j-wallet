@@ -4,8 +4,9 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
+// Not on paper: nobody can press it there.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out-expo active:scale-[0.97] motion-reduce:transition-[color,background-color,opacity] motion-reduce:active:scale-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive big-text:max-w-full big-text:shrink big-text:text-center big-text:whitespace-normal",
+  "inline-flex items-center print:hidden justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 ease-out-expo active:scale-[0.97] motion-reduce:transition-[color,background-color,opacity] motion-reduce:active:scale-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive big-text:max-w-full big-text:shrink big-text:text-center big-text:whitespace-normal",
   {
     variants: {
       variant: {

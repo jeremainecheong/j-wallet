@@ -62,7 +62,7 @@ export function DayView({ shop, registers, all }: { shop: string; registers: Reg
   const day = found?.asked === which ? found.day : null;
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 print:justify-center">
         <Button variant="outline" size="icon" className="size-11" aria-label="The day before" onClick={() => setAgo(ago + 1)}>
           <ChevronLeft />
         </Button>
