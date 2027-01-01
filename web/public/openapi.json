@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "J-Wallet API",
+    "title": "jwallet API",
     "version": "2026-12-06",
     "description": "Take payments, refund them, answer disputes and follow your money to your bank. Amounts are integers in the smallest currency unit (cents). Sandbox only: no real money moves."
   },
@@ -50,7 +50,7 @@
     },
     {
       "name": "Payouts",
-      "description": "Transfers of your available balance to your bank. J-Wallet creates them daily."
+      "description": "Transfers of your available balance to your bank. jwallet creates them daily."
     },
     {
       "name": "Disputes",
@@ -3654,7 +3654,7 @@
       }
     },
     "subscription.payment_failed": {
-      "description": "A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.",
+      "description": "A renewal could not be charged. jwallet tries again at next_try_at and has told the customer.",
       "data": "SubscriptionEventData",
       "example": {
         "merchant_id": "c0bae089-faf3-48b8-bb10-d58f36610a5c",
@@ -7076,7 +7076,7 @@
           },
           "fees": {
             "type": "integer",
-            "description": "J-Wallet's fees on those payments, and the fee of an instant payout."
+            "description": "jwallet's fees on those payments, and the fee of an instant payout."
           },
           "refunds": {
             "type": "integer",
@@ -7177,7 +7177,7 @@
           },
           "fee": {
             "type": "integer",
-            "description": "The J-Wallet fee",
+            "description": "The jwallet fee",
             "for a payment or an instant payout.": null
           },
           "net": {
@@ -7628,7 +7628,7 @@
       },
       "Account": {
         "type": "object",
-        "description": "Your J-Wallet account.",
+        "description": "Your jwallet account.",
         "required": [
           "id",
           "object",
@@ -7682,7 +7682,7 @@
             "items": {
               "$ref": "#/components/schemas/AccountRestriction"
             },
-            "description": "What J-Wallet has paused on your account."
+            "description": "What jwallet has paused on your account."
           }
         },
         "example": {
@@ -8556,7 +8556,7 @@
           },
           "fee_minor": {
             "type": "integer",
-            "description": "The J-Wallet fee taken from the amount."
+            "description": "The jwallet fee taken from the amount."
           },
           "currency": {
             "type": "string",

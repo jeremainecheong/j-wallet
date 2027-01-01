@@ -81,9 +81,9 @@ export function stepFor(plan: Plan, plans: Plan[], averagePayment: number): numb
   return fits < 0 ? typical : fits;
 }
 
-// "1 x J-Wallet Growth (at $49.00 / month)" on the invoice is "Growth" here.
+// "1 x jwallet Growth (at $49.00 / month)" on the invoice is "Growth" here. Older invoices say "J-Wallet".
 export const invoiceTitle = (description: string) =>
-  description.replace(/^\d+ [x×] /, "").replace(/ \(at .*\)$/, "").replace(/J-Wallet /g, "");
+  description.replace(/^\d+ [x×] /, "").replace(/ \(at .*\)$/, "").replace(/j-?wallet /gi, "");
 
 // The step nearest to what the shop sells, in whole currency.
 export function salesStep(volumeMinor: number): number {

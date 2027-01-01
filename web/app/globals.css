@@ -15,7 +15,7 @@
 /* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
 @custom-variant big-text (@media (max-width: 18rem));
 
-/* J-Wallet theme: neutral paper and ink, so that the few coloured things count (DESIGN.md). Sage is the brand: a deep one for
+/* jwallet theme: neutral paper and ink, so that the few coloured things count (DESIGN.md). Sage is the brand: a deep one for
    the logo and the main button, the leather of the wallet, and a pale one for panels. Navy is the second colour: charts and the
    one dark block of a page. The rest of the colour is the shops' own. */
 :root {
