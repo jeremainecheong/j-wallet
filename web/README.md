@@ -2,7 +2,8 @@
 
 Every screen of jwallet: the customer's wallet and checkout, the till, the shop's dashboard, the operations console and the
 developer documentation. Next.js (App Router, TypeScript), with one design for all of it: Tailwind CSS v4, shadcn/ui
-components written into `components/ui`, our own icons (`components/icons.tsx`), Hanken Grotesk, and light and dark themes.
+components written into `components/ui`, our own icons (`components/icons.tsx`), Jwallet Display for
+headlines and amounts, Hanken Grotesk for text, and light and dark themes.
 Read the [design notes](DESIGN.md) before changing a screen.
 
 ## Run it
