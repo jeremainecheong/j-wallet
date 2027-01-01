@@ -7,6 +7,7 @@
   <a href="#what-shops-and-customers-get"><b>What it does</b></a> &nbsp;·&nbsp;
   <a href="#how-it-works"><b>How it works</b></a> &nbsp;·&nbsp;
   <a href="#what-we-built-it-to-withstand"><b>What it withstands</b></a> &nbsp;·&nbsp;
+  <a href="#whose-ideas-these-are"><b>Credits</b></a> &nbsp;·&nbsp;
   <a href="#run-it"><b>Run it</b></a> &nbsp;·&nbsp;
   <a href="docs/README.md"><b>Docs</b></a>
 </p>
@@ -94,6 +95,10 @@ Four rules apply everywhere:
 4. **Each guarantee has its own mechanism.** A request takes effect once, the same money is never spent twice, and the books
    balance. These are three separate mechanisms, each with its own tests.
 
+### What it is built with
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stack-dark.svg"><img src="docs/images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, watching it, running it, what is added on Kubernetes, and connections to others."></picture>
+
 ### Where the money goes
 
 This is a $50.00 sale on its way from the customer's card to the shop's bank. Each row is one entry in the ledger, and the database refuses an entry
@@ -169,6 +174,26 @@ All permissions are in one place. 13 rules written in [Cedar](https://www.cedarp
   [Stripe's](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing).
 
 **Read more:** [Security](docs/architecture/security.md)
+
+## Whose ideas these are
+
+Most of the good ideas here were published by someone else first. We wrote our own small versions from what they published, and these gave us the most:
+
+| Idea | From |
+| --- | --- |
+| A key on every request, so nobody is charged twice | Stripe: [Ben Smith](https://stripe.dev/blog/because-nobody-likes-being-charged-twice) and [Brandur Leach](https://stripe.com/blog/idempotency) |
+| A ledger that shows when money is missing | Stripe: [Ilya Ganelin](https://stripe.dev/blog/ledger-stripe-system-for-tracking-and-validating-money-movement) |
+| Moving a shop to another database while it sells | Stripe: [Jimmy Morzaria and Suraj Narkhede](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) |
+| Payments go first when it is busy | Stripe: [Paul Tarjan](https://stripe.com/blog/rate-limiters) |
+| Comparing a new version with the old one on real requests | Stripe: [Jacqueline Xu](https://stripe.com/blog/online-migrations), [Twitter's Diffy](https://blog.x.com/engineering/en_us/a/2015/diffy-testing-services-without-writing-tests), [GitHub's Scientist](https://github.com/github/scientist) |
+| Looking for fraud across all shops | Stripe: [Ryan Drapeau and Inayat Khosla](https://stripe.com/gb/blog/the-ml-flywheel-how-we-continually-improve-our-models-to-reduce-card-testing) |
+| Whoever is free does the work of everyone waiting | [Flat combining](https://people.csail.mit.edu/shanir/publications/Flat%20Combining%20SPAA%2010.pdf), by Danny Hendler, Itai Incze, Nir Shavit and Moran Tzafrir |
+| Checking a design in every state, and breaking the real system | [TLA+](https://lamport.azurewebsites.net/tla/tla.html), by Leslie Lamport, and [Jepsen](https://jepsen.io), by Kyle Kingsbury |
+| A signed log that can only grow | [Certificate Transparency](https://www.rfc-editor.org/rfc/rfc9162.html), by Ben Laurie, Eran Messeri and Rob Stradling |
+| Separate copies, so one can break alone | [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html), [Slack](https://slack.engineering/slacks-migration-to-a-cellular-architecture/) and [Google's Slicer](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) |
+| A ledger engine tested in simulated worlds | [TigerBeetle](https://docs.tigerbeetle.com/about/architecture) and [FoundationDB](https://apple.github.io/foundationdb/testing.html) |
+
+The [full list](docs/credits.md) has every source, what we took from it and what we do differently.
 
 ## How fast it is, and what we have not shown
 
