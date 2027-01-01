@@ -135,7 +135,7 @@ function Good({ checked }: { checked: Checked }) {
       <DialogDescription className="mt-2 text-pretty">Your device worked this out by itself. It did not take our word for it.</DialogDescription>
       <ol className="mt-6 space-y-5">
         {steps.map(([title, text], i) => (
-          <li key={title} className="rise-in flex gap-3" style={{ "--i": i * 2 } as React.CSSProperties}>
+          <li key={title} className="appear flex gap-3" style={{ "--i": i * 2 } as React.CSSProperties}>
             <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="font-medium">{title}</p>

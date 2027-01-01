@@ -435,14 +435,29 @@ body:has([data-dock]) {
   }
 }
 
-/* Sections arrive one after another; --i on each sets its place in line. */
+@keyframes lift {
+  from {
+    transform: translateY(10px);
+  }
+}
 @keyframes fade {
   from {
     opacity: 0;
   }
 }
 
+/* The sections of a page settle one after another; --i on each sets its place in line. They are there from the first paint and
+   only move: a page that fades in stays empty for longer, most of all on a slow phone. */
 @utility rise-in {
+  animation: lift 0.6s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Something that was not there before: it comes after a press, or when news arrives. */
+@utility appear {
   animation: rise 0.6s var(--ease-out-expo) both;
   animation-delay: calc(var(--i, 0) * 70ms);
   @media (prefers-reduced-motion: reduce) {
@@ -465,17 +480,17 @@ body:has([data-dock]) {
   }
 }
 
-/* Rows in a list arrive one after another; --i sets the place, capped so long lists do not wait. */
 /* Focus moved here by the skip link: the page itself needs no ring around it. */
 main:focus {
   outline: none;
 }
 
+/* Rows in a list settle one after another; --i sets the place, capped so the end of a long list does not wait. */
 @utility stagger-in {
-  animation: rise 0.5s var(--ease-out-expo) both;
+  animation: lift 0.5s var(--ease-out-expo) both;
   animation-delay: calc(min(var(--i, 0), 8) * 40ms);
   @media (prefers-reduced-motion: reduce) {
-    animation: fade 0.16s ease-out both;
+    animation: none;
   }
 }
 

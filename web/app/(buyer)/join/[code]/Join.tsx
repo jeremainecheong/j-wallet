@@ -196,10 +196,10 @@ function Joined({ subscription }: { subscription: Subscription }) {
     <div className={BESIDE}>
       <div className="lg:pt-6">
         <PaidTick />
-        <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none md:text-[3.75rem]">
+        <h1 ref={heading} tabIndex={-1} className="font-display appear mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none md:text-[3.75rem]">
           You are in.
         </h1>
-        <p className="rise-in text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="appear text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
           {plan.name} at {shop}. {standing(subscription, new Date())}
         </p>
         <div className="mt-8 grid gap-2">

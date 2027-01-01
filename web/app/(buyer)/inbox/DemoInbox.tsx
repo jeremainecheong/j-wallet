@@ -194,7 +194,7 @@ function EmailList({
   return (
     <ul className="-mx-3 divide-y border-y md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto" aria-label="Emails, newest first">
       {emails.map((email) => (
-        <li key={email.id} className="rise-in">
+        <li key={email.id} className="appear">
           <button
             type="button"
             onClick={() => onOpen(email.id)}

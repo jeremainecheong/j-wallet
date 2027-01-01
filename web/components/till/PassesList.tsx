@@ -72,7 +72,7 @@ function Use({ shop, use, fresh, sells, onUndone }: { shop: string; use: PassUse
   }
 
   return (
-    <li className={cn("flex items-center gap-4 py-4 md:gap-6", fresh && !use.undone_at && "bg-vault text-vault-foreground rise-in my-3 rounded-[1.75rem] border-0 px-6 py-8 md:px-10")}>
+    <li className={cn("flex items-center gap-4 py-4 md:gap-6", fresh && !use.undone_at && "bg-vault text-vault-foreground appear my-3 rounded-[1.75rem] border-0 px-6 py-8 md:px-10")}>
       <span className={cn("tabular text-2xl font-semibold tracking-wider", fresh && "text-5xl md:text-6xl", use.undone_at && "text-muted-foreground line-through")}>{use.number}</span>
       <span className="min-w-0 flex-1 text-sm">
         <span className={cn("block truncate font-medium", fresh && "text-lg")}>1 {use.name}</span>

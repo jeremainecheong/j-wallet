@@ -47,7 +47,7 @@ export function GiftReady({ orderId }: { orderId: string }) {
   const url = `${window.location.origin}/g/${card.code}`;
   const whom = card.toName || "whoever it is for";
   return (
-    <section aria-labelledby="gift-ready" className="bg-vault rise-in space-y-4 rounded-[1.25rem] p-5 text-left md:p-6" data-testid="gift-ready">
+    <section aria-labelledby="gift-ready" className="bg-vault appear space-y-4 rounded-[1.25rem] p-5 text-left md:p-6" data-testid="gift-ready">
       <div className="flex items-start gap-3">
         <Gift className="mt-0.5 size-6 shrink-0" aria-hidden />
         <div className="min-w-0">
