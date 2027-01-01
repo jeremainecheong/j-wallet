@@ -138,11 +138,11 @@ function Leaving({ at, blockers, onKept }: { at: string; blockers: string[]; onK
     }
   }
   return (
-    <div className="bg-butter mb-6 space-y-3 rounded-[1.25rem] p-5" data-testid="leaving">
+    <div className="mb-6 space-y-3 rounded-[1.25rem] bg-[#f7e8ae] p-5 text-[#161a17]" data-testid="leaving">
       <p className="font-medium">Your account will be deleted on {day(at)}</p>
       {blockers.length > 0 && (
         <>
-          <p className="text-muted-foreground text-sm">It waits until this is settled:</p>
+          <p className="text-sm">It waits until this is settled:</p>
           <Blockers keys={blockers} />
         </>
       )}

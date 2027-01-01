@@ -38,7 +38,7 @@ export function ShopRow() {
       </div>
       <ul
         ref={row}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls, so a keyboard must be able to reach it
+        // It scrolls, so a keyboard must be able to reach it.
         tabIndex={0}
         aria-label="Kinds of shops"
         className="mt-8 flex snap-x scroll-px-[max(1.25rem,calc(50vw-34.75rem))] [scrollbar-width:none] gap-4 overflow-x-auto px-[max(1.25rem,calc(50vw-34.75rem))] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:ring-inset [&::-webkit-scrollbar]:hidden"

@@ -97,6 +97,6 @@ function NextStep({ invoice }: { invoice: CustomerInvoice }) {
       );
     default:
       if (!invoice.quote) return <PayInvoice invoice={invoice} />;
-      return <AnswerQuote code={invoice.code} shop={shop} title={title} total={formatMoney(invoice.total)} until={dayText(invoice.dueOn)} deposit={invoice.deposit && formatMoney(invoice.deposit)} />;
+      return <AnswerQuote code={invoice.code} title={title} total={formatMoney(invoice.total)} until={dayText(invoice.dueOn)} deposit={invoice.deposit && formatMoney(invoice.deposit)} />;
   }
 }

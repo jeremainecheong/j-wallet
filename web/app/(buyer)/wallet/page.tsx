@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
 import { BANK_QUERY } from "@/graphql/bank";

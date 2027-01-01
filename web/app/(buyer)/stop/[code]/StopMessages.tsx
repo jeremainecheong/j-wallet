@@ -10,6 +10,9 @@ import { graphql } from "@/lib/graphql";
 
 type State = { kind: "working" } | { kind: "done"; shop: string; messages: boolean } | { kind: "failed"; message: string; again: boolean };
 
+const TITLE = "font-display text-[2.35rem] leading-[1.04] text-balance break-words md:text-[3.25rem]";
+const NOTE = "text-muted-foreground mt-4 max-w-sm text-lg text-pretty";
+
 // The tap in the email was the decision, so this page acts on it at once and offers the way back.
 export function StopMessages({ code }: { code: string }) {
   const [state, setState] = useState<State>({ kind: "working" });
@@ -39,34 +42,33 @@ export function StopMessages({ code }: { code: string }) {
   }, [answer]);
 
   return (
-    <div className="surface flex min-h-96 flex-col items-center justify-center px-6 py-12 text-center" aria-live="polite">
+    <div className="flex min-h-[calc(100dvh-16rem)] flex-col items-center justify-center py-10 text-center" aria-live="polite">
       {state.kind === "working" ? (
         <Loader2 className="text-muted-foreground size-8 animate-spin" aria-label="Saving" />
       ) : state.kind === "failed" ? (
         <>
-          <ArtIcon name="envelope" className="mb-4" />
-          <h1 className="font-display text-2xl">{state.again ? "That did not work" : "This link has ended"}</h1>
-          <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{state.message}</p>
+          <h1 className={TITLE}>{state.again ? "That did not work" : "This link has ended"}</h1>
+          <p className={NOTE}>{state.message}</p>
           {state.again ? (
-            <Button className="mt-6" onClick={() => void answer(false)}>
+            <Button size="xl" className="mt-8" onClick={() => void answer(false)}>
               Try again
             </Button>
           ) : (
-            <Button asChild variant="outline" className="mt-6">
+            <Button asChild size="xl" variant="outline" className="mt-8">
               <Link href="/wallet?view=account#shops">Shops in your account</Link>
             </Button>
           )}
         </>
       ) : (
         <>
-          <ArtIcon name="envelope" className="mb-4" />
-          <h1 className="font-display text-2xl text-balance">
+          <ArtIcon name="envelope" className="rise-in mb-6 size-44 md:size-52" />
+          <h1 className={TITLE}>
             {state.messages ? `${state.shop} can write to you again` : `No more messages from ${state.shop}`}
           </h1>
-          <p className="text-muted-foreground mt-2 max-w-xs text-pretty">
+          <p className={NOTE}>
             {state.messages ? "At most once a week, and every message has the same way out." : "Receipts and refunds still reach you. Those come from jwallet."}
           </p>
-          <Button variant="outline" className="mt-6" onClick={() => void answer(!state.messages)}>
+          <Button size="xl" variant="outline" className="mt-8" onClick={() => void answer(!state.messages)}>
             {state.messages ? "Stop messages" : "Undo"}
           </Button>
         </>

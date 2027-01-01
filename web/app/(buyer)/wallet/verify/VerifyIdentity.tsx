@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, Check, FlaskConical, Loader2, Lock, RefreshCw, ScanFace } from "@/components/icons";
+import { AlertCircle, ArrowLeft, Check, Loader2, Lock, RefreshCw, ScanFace } from "@/components/icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -10,7 +10,6 @@ import { ProfileForm } from "@/components/identity/ProfileForm";
 import { useBuyerIdentity } from "@/components/identity/useBuyerIdentity";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   START_IDENTITY_VERIFICATION_MUTATION,
@@ -27,7 +26,6 @@ import {
   describeLimits,
   TIER_LABEL,
   TIER_LIMITS,
-  TIER_SUMMARY,
   TIERS,
 } from "@/lib/identity";
 import { cn } from "@/lib/utils";
@@ -49,49 +47,41 @@ export function VerifyIdentity() {
     return () => clearTimeout(timer);
   }, [waiting, polls, reload]);
 
-  if (state.kind === "loading") return <Skeleton className="mx-auto h-96 max-w-4xl" />;
+  if (state.kind === "loading") {
+    return (
+      <Page>
+        <Skeleton className="h-96 rounded-[1.75rem]" />
+      </Page>
+    );
+  }
   if (state.kind === "signedOut") {
     return (
-      <div className="mx-auto max-w-md">
-        <SignInCard title="Sign in to verify your identity" onSignedIn={reload} />
-      </div>
+      <Page>
+        <div className="max-w-md">
+          <SignInCard plain title="Sign in to verify your identity" onSignedIn={reload} />
+        </div>
+      </Page>
     );
   }
   if (state.kind === "failed") {
     return (
-      <Alert variant="destructive" className="mx-auto max-w-md">
-        <AlertTitle>Could not load your account</AlertTitle>
-        <AlertDescription>
-          {state.message}
-          <Button variant="outline" size="sm" className="mt-3" onClick={reload}>
+      <Page>
+        <div role="alert" className="flex flex-col items-start gap-4">
+          <p className="font-display text-2xl">Your account did not load.</p>
+          <p className="text-muted-foreground">{state.message}</p>
+          <Button variant="outline" size="lg" onClick={reload}>
             <RefreshCw /> Try again
           </Button>
-        </AlertDescription>
-      </Alert>
+        </div>
+      </Page>
     );
   }
 
   const { identity } = state;
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="space-y-2">
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href="/wallet">
-            <ArrowLeft /> Wallet
-          </Link>
-        </Button>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">Raise your limits</h1>
-          <IdentityBadge tier={identity.tier} />
-        </div>
-        <p className="text-muted-foreground max-w-2xl text-sm">
-          Two short steps, and each one raises what your wallet can hold and send. Stripe checks your ID; jwallet keeps
-          only the result.
-        </p>
-      </div>
-
+    <Page badge={<IdentityBadge tier={identity.tier} />} beside={<Limits current={identity.tier} />}>
       {identity.restrictedProducts.length > 0 && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mb-8">
           <Lock />
           <AlertTitle>Some features are paused on your account</AlertTitle>
           <AlertDescription>
@@ -101,31 +91,54 @@ export function VerifyIdentity() {
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-6">
-          <ProfileStep identity={identity} onSaved={replace} />
-          <DocumentStep identity={identity} onVerified={replace} />
-        </div>
-        <TierLadder current={identity.tier} />
+      <ol className="divide-y border-y">
+        <ProfileStep identity={identity} onSaved={replace} />
+        <DocumentStep identity={identity} onVerified={replace} />
+      </ol>
+    </Page>
+  );
+}
+
+// What to do on the left, and what it gives on the right.
+function Page({ badge, beside, children }: { badge?: React.ReactNode; beside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="pt-4 md:pt-6 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-18">
+      <div className="min-w-0">
+        <Button asChild variant="ghost" size="sm" className="text-muted-foreground -ml-3">
+          <Link href="/wallet">
+            <ArrowLeft /> Wallet
+          </Link>
+        </Button>
+        <h1 className="font-display mt-4 text-[2.75rem] leading-[1.04] md:text-[3.5rem]">Raise your limits</h1>
+        <p className="text-muted-foreground mt-4 max-w-md text-pretty">
+          Two short steps, and each one raises what your wallet can hold and send. Stripe checks your ID; jwallet keeps only the result.
+        </p>
+        {badge && <div className="mt-5">{badge}</div>}
+        <div className="mt-9">{children}</div>
       </div>
+      {beside && <div className="mt-12 min-w-0 lg:sticky lg:top-24 lg:mt-14 lg:self-start">{beside}</div>}
     </div>
   );
 }
 
-function StepTitle({ n, done, children }: { n: number; done: boolean; children: React.ReactNode }) {
+function Step({ n, done, title, note, children }: { n: number; done: boolean; title: string; note: string; children: React.ReactNode }) {
   return (
-    <CardTitle className="flex items-center gap-3">
+    <li className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 py-7">
       <span
         className={cn(
-          "grid size-7 shrink-0 place-items-center rounded-full border text-sm",
-          done ? "bg-success text-success-foreground border-transparent" : "text-muted-foreground",
+          "grid size-11 place-items-center rounded-full text-lg font-semibold",
+          done ? "bg-success text-success-foreground" : "bg-vault",
         )}
         aria-hidden
       >
-        {done ? <Check className="size-4" /> : n}
+        {done ? <Check className="size-5" /> : n}
       </span>
-      {children}
-    </CardTitle>
+      <div className="min-w-0">
+        <h2 className="flex min-h-11 items-center text-xl font-semibold tracking-tight">{title}</h2>
+        <p className="text-muted-foreground max-w-md text-pretty">{note}</p>
+        <div className="mt-5 space-y-4">{children}</div>
+      </div>
+    </li>
   );
 }
 
@@ -134,23 +147,16 @@ function ProfileStep({ identity, onSaved }: { identity: BuyerIdentity; onSaved: 
   const [editing, setEditing] = useState(!profile);
 
   return (
-    <Card>
-      <CardHeader>
-        <StepTitle n={1} done={!!profile}>
-          Your name and country
-        </StepTitle>
-        <CardDescription>Unlocks sending money to people. Use your name as it appears on your ID.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Step n={1} done={!!profile} title="Your name and country" note="Unlocks sending money to people. Use your name as it appears on your ID.">
         {!editing && profile ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm">
-              <div className="font-medium" data-testid="profile-name">
+            <div>
+              <div className="font-semibold" data-testid="profile-name">
                 {profile.firstName} {profile.lastName}
               </div>
               <div className="text-muted-foreground">{countryName(profile.country)}</div>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <Button variant="outline" onClick={() => setEditing(true)}>
               Edit
             </Button>
           </div>
@@ -166,8 +172,7 @@ function ProfileStep({ identity, onSaved }: { identity: BuyerIdentity; onSaved: 
             onCancel={profile ? () => setEditing(false) : undefined}
           />
         )}
-      </CardContent>
-    </Card>
+    </Step>
   );
 }
 
@@ -227,20 +232,15 @@ function DocumentStep({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <StepTitle n={2} done={verified}>
-          Verify your identity
-        </StepTitle>
-        <CardDescription>
-          A photo of a government ID and a selfie, checked by Stripe. Removes the balance cap and raises your
-          limits.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Step
+      n={2}
+      done={verified}
+      title="Verify your identity"
+      note="A photo of a government ID and a selfie, checked by Stripe. Removes the balance cap and raises your limits."
+    >
         {verified ? (
-          <p className="text-success flex items-center gap-2 text-sm font-medium" data-testid="identity-verified">
-            <Check className="size-4" /> Your identity is verified.
+          <p className="text-success font-semibold" data-testid="identity-verified">
+            Your identity is verified.
           </p>
         ) : (
           <>
@@ -252,18 +252,8 @@ function DocumentStep({
               </Alert>
             )}
             {check?.status === "PROCESSING" && (
-              <p className="text-muted-foreground text-sm">
-                We are checking your document. This usually takes a minute.
-              </p>
+              <p className="font-medium">We are checking your document. This usually takes a minute.</p>
             )}
-            <Alert>
-              <FlaskConical />
-              <AlertTitle>Sandbox</AlertTitle>
-              <AlertDescription>
-                jwallet runs on test money, so Stripe&apos;s test verification page needs no real ID. You can also skip
-                Stripe with a simulated check.
-              </AlertDescription>
-            </Alert>
             {error && (
               <Alert variant="destructive">
                 <AlertCircle />
@@ -271,47 +261,65 @@ function DocumentStep({
               </Alert>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={startCheck} disabled={busy || !identity.profile || check?.status === "PROCESSING"}>
+              <Button size="lg" onClick={startCheck} disabled={busy || !identity.profile || check?.status === "PROCESSING"}>
                 {busy ? <Loader2 className="animate-spin" /> : <ScanFace />}
                 {check?.status === "REQUIRES_INPUT" ? "Try the check again" : "Check my ID"}
               </Button>
-              <Button variant="ghost" onClick={simulate} disabled={busy || !identity.profile}>
+              <Button size="lg" variant="ghost" onClick={simulate} disabled={busy || !identity.profile}>
                 Simulate a passed check
               </Button>
             </div>
             {!identity.profile && <p className="text-muted-foreground text-sm">Add your name and country first.</p>}
+            <p className="text-muted-foreground max-w-md text-sm text-pretty">
+              jwallet runs on test money, so Stripe&apos;s test page needs no real ID. You can also skip Stripe with a simulated check.
+            </p>
           </>
         )}
-      </CardContent>
-    </Card>
+    </Step>
   );
 }
 
-function TierLadder({ current }: { current: BuyerTier }) {
+// The three levels side by side, so a step shows what it changes. Yours stands on the panel.
+function Limits({ current }: { current: BuyerTier }) {
+  const columns = TIERS.map((tier) => ({ tier, rows: describeLimits(TIER_LIMITS[tier]) }));
+  const on = (tier: BuyerTier) => tier === current && "bg-vault";
   return (
-    <div className="space-y-3" data-testid="tier-ladder">
-      {TIERS.map((tier) => (
-        <Card key={tier} className={cn("gap-3 py-4", tier === current && "ring-primary ring-2")}>
-          <CardHeader className="px-4">
-            <CardTitle className="flex items-center justify-between text-sm">
-              {TIER_LABEL[tier]}
-              {tier === current && <span className="text-primary text-xs font-medium">You are here</span>}
-            </CardTitle>
-            <CardDescription className="text-xs">{TIER_SUMMARY[tier]}</CardDescription>
-          </CardHeader>
-          <CardContent className="px-4">
-            <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-xs">
-              {describeLimits(TIER_LIMITS[tier]).map((row) => (
-                <div key={row.label} className="contents">
-                  <dt className="text-muted-foreground">{row.label}</dt>
-                  <dd className="tabular text-right font-medium">{row.value}</dd>
-                </div>
+    <div data-testid="tier-ladder">
+      <table className="tabular w-full table-fixed text-right text-[0.8rem] sm:text-[0.95rem]">
+        <caption className="sr-only">What a wallet can hold and send at each level</caption>
+        <thead>
+          <tr className="align-bottom">
+            <td className="w-[31%]" />
+            {TIERS.map((tier) => (
+              <th key={tier} scope="col" className={cn("rounded-t-[1.25rem] px-2 pt-4 pb-3 font-semibold sm:px-3", on(tier))}>
+                {tier === current && <span className="text-vault-muted mb-0.5 block text-xs font-medium sm:text-sm">You</span>}
+                {TIER_LABEL[tier]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {columns[0].rows.map(({ label }, row) => (
+            <tr key={label} className="*:border-t">
+              <th scope="row" className="text-muted-foreground py-4 pr-2 text-left font-normal text-pretty">
+                {label}
+              </th>
+              {columns.map(({ tier, rows }) => (
+                <td key={tier} className={cn("px-2 py-4 font-semibold sm:px-3", on(tier), rows[row].value === "Not allowed" && "text-muted-foreground font-normal")}>
+                  {rows[row].value}
+                </td>
               ))}
-            </dl>
-          </CardContent>
-        </Card>
-      ))}
-      <p className="text-muted-foreground px-1 text-xs">Limits are per wallet, in that wallet&apos;s currency.</p>
+            </tr>
+          ))}
+          <tr aria-hidden>
+            <td />
+            {TIERS.map((tier) => (
+              <td key={tier} className={cn("h-3 rounded-b-[1.25rem]", on(tier))} />
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-muted-foreground mt-4 text-sm">Limits are per wallet, in that wallet&apos;s currency.</p>
     </div>
   );
 }

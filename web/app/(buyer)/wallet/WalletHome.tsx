@@ -3,11 +3,11 @@
 import { lazily, PartMissing, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
 import { RefreshCw } from "@/components/icons";
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
-import { LogoMark } from "@/components/shell/Logo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MoneyRequest } from "@/graphql/requests";
@@ -19,7 +19,6 @@ import { sendable } from "@/lib/bank";
 import { recentPeople } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { shortfall } from "@/lib/split";
-import { cn } from "@/lib/utils";
 import type { TopUpStart } from "./BankNews";
 import { lastBalance, rememberBalance, type LastBalance } from "@/lib/app/lastBalance";
 import { useFreshOnReturn } from "@/lib/app/fresh";
@@ -144,30 +143,38 @@ export function WalletHome() {
   if (state.kind === "loading") return <Opening />;
   if (state.kind === "signedOut") {
     return (
-      <div className="mx-auto max-w-md space-y-4">
-        <div className="rise-in px-2 text-center">
-          <LogoMark className="mx-auto size-20" />
-          <h1 className="font-display mt-6 text-[2.6rem] leading-[1.02]">Pay as usual.
-            <br />
-            Get one free.
-          </h1>
-          <p className="text-muted-foreground mx-auto mt-3 mb-8 max-w-xs text-pretty">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
+      <>
+        <div aria-hidden className="bg-background fixed inset-0 -z-10" />
+        <div className="mx-auto max-w-lg lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-x-18 lg:pt-4">
+          <div className="bg-shelf relative -mx-4 -mt-4 aspect-[2/1] overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-[1.75rem] lg:aspect-[5/6]">
+            <Image src="/art/photos/stamps.webp" alt="" fill preload sizes="(min-width: 64rem) 30rem, 100vw" className="object-cover object-[92%_50%]" />
+          </div>
+          <div className="rise-in pt-8 pb-8 lg:py-0">
+            <h1 className="font-display text-[2.75rem] leading-[1.02] md:text-[3.75rem]">
+              Pay as usual.
+              <br />
+              Get one free.
+            </h1>
+            <p className="text-muted-foreground mt-4 mb-9 max-w-sm text-pretty">Stamps and cash back from every jwallet shop, in one place on your phone. Test money only.</p>
+            <SignInCard plain title="Open your wallet" onSignedIn={reload} />
+          </div>
         </div>
-        <SignInCard title="Open your wallet" onSignedIn={reload} />
-      </div>
+      </>
     );
   }
   if (state.kind === "failed") {
     const kept = lastBalance(signedInMark());
     if (kept) {
       return (
-        <div className="mx-auto max-w-lg space-y-5">
+        <div className="mx-auto max-w-lg">
           <h1 className="sr-only">Wallet</h1>
-          <div className="bg-primary dark:bg-vault rounded-[2rem] p-6"><LastKnown balance={kept} waiting={false} /></div>
-          <p role="alert" className="text-muted-foreground px-4 text-center text-pretty">
+          <div className="bg-brand stitched @container rounded-[1.75rem] p-7">
+            <LastKnown balance={kept} waiting={false} />
+          </div>
+          <p role="alert" className="text-muted-foreground mt-6 px-4 text-center text-pretty">
             {state.message} You can pay, send and see your activity once you are connected.
           </p>
-          <Button size="lg" variant="outline" className="w-full" onClick={reload}>
+          <Button size="xl" variant="outline" className="mt-5 w-full" onClick={reload}>
             <RefreshCw /> Try again
           </Button>
         </div>
@@ -175,9 +182,9 @@ export function WalletHome() {
     }
     return (
       <div role="alert" className="mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
-        <ArtIcon name="wallet" className="mb-4" />
-        <h1 className="font-display text-2xl">Could not load your wallet</h1>
-        <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{state.message}</p>
+        <ArtIcon name="wallet" className="mb-5 size-40" />
+        <h1 className="font-display text-[2.35rem] leading-[1.04] text-balance">Could not load your wallet</h1>
+        <p className="text-muted-foreground mt-3 max-w-xs text-pretty">{state.message}</p>
         <Button size="lg" className="mt-6" onClick={reload}>
           <RefreshCw /> Try again
         </Button>
@@ -431,12 +438,12 @@ function WalletSkeleton({ top }: { top: React.ReactNode }) {
           <LeatherWallet rewards={null} holder={null}>
             <div className="min-h-[calc(3.6rem+16.6cqw)]">{top || <span className="mt-9 block h-[16.6cqw] w-3/5 animate-pulse rounded-2xl bg-white/12 motion-reduce:animate-none" />}</div>
             <span className="mt-4 block h-15 rounded-full bg-white/12" />
-            <div className="mt-4 flex justify-between">
-              {[0, 1, 2, 3].map((i) => (
-                <span key={i} className="mx-1.5 mb-6.5 size-13 rounded-[1.05rem] bg-white/12" />
-              ))}
-            </div>
           </LeatherWallet>
+          <div className="mt-6 grid grid-cols-4 gap-2 px-1.5 lg:px-0 big-text:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="bg-card block h-21 rounded-2xl ring-1 ring-foreground/10" />
+            ))}
+          </div>
         </div>
         <Skeleton className="mt-10 h-96 rounded-3xl lg:mt-2" />
       </div>

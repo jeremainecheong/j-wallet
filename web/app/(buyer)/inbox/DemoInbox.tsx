@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Mail, RefreshCw, X } from "@/components/icons";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ArtIcon } from "@/components/art-icons";
+import { ArrowLeft, RefreshCw, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +23,7 @@ import { frameHtml } from "./frameHtml";
 import { useInboxUrl } from "./useInboxUrl";
 
 const REFRESH_MS = 3_000;
+const GROUND = "overflow-hidden rounded-[1.75rem] bg-[#e6ece3] dark:bg-[#0f1210] dark:ring-1 dark:ring-border";
 
 type List =
   | { kind: "loading" }
@@ -86,11 +87,11 @@ export function DemoInbox() {
   const shown = url.id || emails?.[0]?.id;
 
   return (
-    <div className="space-y-6">
-      <header className={cn("flex flex-wrap items-end justify-between gap-4", url.id && "max-md:hidden")}>
-        <div className="space-y-1.5">
-          <h1 className="font-display text-[2.15rem] leading-[1.1]">Inbox</h1>
-          <p className="text-muted-foreground max-w-md text-sm">
+    <div className="space-y-8 pt-4 md:space-y-10 md:pt-8">
+      <header className={cn("flex flex-wrap items-end justify-between gap-x-10 gap-y-6", url.id && "max-md:hidden")}>
+        <div>
+          <h1 className="font-display text-[2.75rem] leading-[1.04] md:text-[3.5rem]">Inbox</h1>
+          <p className="text-muted-foreground mt-3 max-w-md text-pretty">
             Every email jwallet sends in this demo lands here. Nothing goes to a real address, and anyone using the demo can read
             them.
           </p>
@@ -99,15 +100,13 @@ export function DemoInbox() {
       </header>
 
       {list.kind === "failed" ? (
-        <Alert variant="destructive" className="max-w-md">
-          <AlertTitle>Could not load the inbox</AlertTitle>
-          <AlertDescription>
-            {list.message}
-            <Button variant="outline" size="sm" className="mt-3" onClick={() => setAttempt((n) => n + 1)}>
-              <RefreshCw /> Try again
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <div role="alert" className="flex flex-col items-start gap-4 border-t py-10">
+          <h2 className="font-display text-2xl">The inbox did not load.</h2>
+          <p className="text-muted-foreground max-w-md">{list.message}</p>
+          <Button variant="outline" size="lg" onClick={() => setAttempt((n) => n + 1)}>
+            <RefreshCw /> Try again
+          </Button>
+        </div>
       ) : emails?.length === 0 && !url.id ? (
         <Notice
           title="No emails yet"
@@ -128,7 +127,7 @@ export function DemoInbox() {
           )}
         </Notice>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[21rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-x-10 md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[23rem_minmax(0,1fr)] lg:gap-x-14">
           <div className={cn(url.id && "max-md:hidden")}>
             {emails ? <EmailList emails={emails} shown={shown} showTo={!to} onOpen={(id) => go({ to, id })} /> : <ListSkeleton />}
           </div>
@@ -163,7 +162,7 @@ function AddressFilter({ to, onChange }: { to: string; onChange: (to: string) =>
         placeholder="Show one address"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        className="bg-card h-11 rounded-full pr-11 pl-4"
+        className="h-12 rounded-full pr-12 pl-5"
       />
       {to && (
         <Button
@@ -171,7 +170,7 @@ function AddressFilter({ to, onChange }: { to: string; onChange: (to: string) =>
           variant="ghost"
           size="icon"
           aria-label="Show every address"
-          className="absolute top-1 right-1 rounded-full"
+          className="absolute top-1.5 right-1.5 rounded-full"
           onClick={() => onChange("")}
         >
           <X />
@@ -193,7 +192,7 @@ function EmailList({
   onOpen: (id: string) => void;
 }) {
   return (
-    <ul className="surface max-h-[calc(100dvh-14rem)] overflow-y-auto p-1.5" aria-label="Emails, newest first">
+    <ul className="-mx-3 divide-y border-y md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto" aria-label="Emails, newest first">
       {emails.map((email) => (
         <li key={email.id} className="rise-in">
           <button
@@ -202,16 +201,16 @@ function EmailList({
             aria-current={email.id === shown ? "true" : undefined}
             data-testid="inbox-row"
             className={cn(
-              "focus-visible:ring-ring/50 hover:bg-muted/60 block w-full rounded-[1.125rem] px-3.5 py-3 text-left transition-colors outline-none focus-visible:ring-[3px]",
-              email.id === shown && "md:bg-muted md:hover:bg-muted",
+              "focus-visible:ring-ring/50 hover:bg-muted/60 block w-full px-3 py-4 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
+              email.id === shown && "md:bg-vault md:hover:bg-vault",
             )}
           >
             <span className="flex items-baseline justify-between gap-3">
-              <span className="truncate text-sm font-medium">{email.subject}</span>
-              <Time at={email.sentAt} className="shrink-0 text-xs" />
+              <span className="truncate font-semibold tracking-tight">{email.subject}</span>
+              <Time at={email.sentAt} className="shrink-0 text-sm" />
             </span>
             <span className="text-muted-foreground mt-0.5 block truncate text-sm">{email.preview}</span>
-            {showTo && <span className="text-muted-foreground mt-1 block truncate text-xs">To {email.to}</span>}
+            {showTo && <span className="text-muted-foreground mt-0.5 block truncate text-sm">To {email.to}</span>}
           </button>
         </li>
       ))}
@@ -234,7 +233,7 @@ function Reader({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <article className="space-y-3">
-      <Button variant="ghost" size="sm" className="text-muted-foreground -ml-2 md:hidden" onClick={onBack}>
+      <Button variant="ghost" size="sm" className="text-muted-foreground -ml-3 md:hidden" onClick={onBack}>
         <ArrowLeft /> All emails
       </Button>
       {email === "loading" ? (
@@ -242,14 +241,15 @@ function Reader({ id, onBack }: { id: string; onBack: () => void }) {
       ) : email === "missing" ? (
         <Notice title="This email did not open" body="It may have been cleared from the demo. Pick another one from the list." />
       ) : (
-        <div className="surface view-in overflow-hidden">
-          <div className="space-y-1 border-b px-5 py-4">
-            <h2 className="text-base font-semibold text-balance" data-testid="inbox-subject">
+        // The ground is the email's own, so the letter lies on the panel without an edge around its frame.
+        <div className={cn(GROUND, "view-in")}>
+          <div className="px-5 pt-5 sm:px-8 sm:pt-7">
+            <h2 className="text-xl font-semibold tracking-tight text-balance" data-testid="inbox-subject">
               {email.subject}
             </h2>
-            <p className="text-muted-foreground flex flex-wrap justify-between gap-x-4 text-sm">
+            <p className="mt-1 flex flex-wrap justify-between gap-x-4 text-sm text-[#4c564d] dark:text-[#b9c0b8]">
               <span className="min-w-0 truncate">To {email.to}</span>
-              <Time at={email.sentAt} />
+              <Time at={email.sentAt} className="text-inherit" />
             </p>
           </div>
           <EmailBody email={email} />
@@ -309,24 +309,22 @@ function Time({ at, className }: { at: string; className?: string }) {
 
 function Notice({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
-    <div className="surface rise-in mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-12 text-center">
-      <span className="bg-muted grid size-12 place-items-center rounded-full">
-        <Mail className="size-5" aria-hidden />
-      </span>
-      <h2 className="font-display text-xl">{title}</h2>
-      <p className="text-muted-foreground text-sm">{body}</p>
-      {children && <div className="mt-2">{children}</div>}
+    <div className="rise-in mx-auto flex max-w-md flex-col items-center px-6 py-10 text-center">
+      <ArtIcon name="envelope" className="mb-5 size-36" />
+      <h2 className="font-display text-[1.75rem] leading-tight">{title}</h2>
+      <p className="text-muted-foreground mt-2 text-pretty">{body}</p>
+      {children && <div className="mt-7">{children}</div>}
     </div>
   );
 }
 
 function ListSkeleton() {
   return (
-    <div className="surface space-y-4 p-5" aria-busy="true" aria-label="Loading emails">
-      {[0, 1, 2, 3].map((row) => (
-        <div key={row} className="space-y-2">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-3 w-full" />
+    <div className="divide-y border-y" aria-busy="true" aria-label="Loading emails">
+      {[0, 1, 2, 3, 4].map((row) => (
+        <div key={row} className="space-y-2.5 py-4">
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-full" />
         </div>
       ))}
     </div>
@@ -335,10 +333,9 @@ function ListSkeleton() {
 
 function ReaderSkeleton() {
   return (
-    <div className="surface space-y-4 p-5" aria-busy="true">
-      <Skeleton className="h-5 w-1/2" />
-      <Skeleton className="h-28 w-full rounded-2xl" />
-      <Skeleton className="h-56 w-full rounded-2xl" />
+    <div className={cn(GROUND, "px-5 py-7 sm:px-8")} aria-busy="true">
+      <div className="h-6 w-1/2 rounded-full bg-black/5 dark:bg-white/5" />
+      <div className="mx-auto mt-10 h-112 max-w-[32.5rem] rounded-[1.75rem] bg-[#fff]/60 dark:bg-white/5" />
     </div>
   );
 }

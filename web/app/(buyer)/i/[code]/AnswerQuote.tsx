@@ -12,7 +12,7 @@ import { graphql } from "@/lib/graphql";
 import { Panel } from "./Panel";
 
 // Accepting takes a name, because it is a promise to pay, and leads straight to the invoice. Declining asks once more.
-export function AnswerQuote({ code, shop, title, total, until, deposit }: { code: string; shop: string; title: string; total: string; until: string; deposit: string | null }) {
+export function AnswerQuote({ code, title, total, until, deposit }: { code: string; title: string; total: string; until: string; deposit: string | null }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
