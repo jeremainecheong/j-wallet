@@ -119,7 +119,7 @@ payment were [turned down](0022-reports-are-sums-of-the-ledger.md): they would h
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/threads-dark.svg"><img src="../images/threads-light.svg" width="100%" alt="Reconciliation in free-threaded Python. Core leaves a job as a row, recon claims it, reads our books as a read-only user and Stripe&#x27;s lists at five requests a second, and compares them in several threads. Comparing 400,000 items takes 1.73 seconds with one thread and 0.71 with eight, 2.4 times faster. With the usual global lock more threads do not help: 2.12 seconds with one, 2.07 with eight."></picture>
 
 `recon` compares our books with Stripe's. In ordinary Python, a global lock lets only one thread compute at a time. We use the free-threaded build, which can use every
-processor. A test fails if any library turns the lock back on ([0003](0003-python-is-read-only-for-money.md)).
+processor. Comparing 400,000 items takes 0.7 s, 2.4 times faster than on one thread. A test fails if any library turns the lock back on ([0003](0003-python-is-read-only-for-money.md)).
 
 ## Years of business in the books
 
@@ -144,6 +144,8 @@ What keeps it that way:
 - **Sweeps work in pages** with a time limit, and carry on from where they stopped.
 - **The biggest shop is still too slow in places**, such as its list of payouts. Its month's report was the slowest page of all until
   [ClickHouse](#reports-adding-up-years-while-the-owner-waits) took it over. The [scorecard](../scorecard.md) has every page and what missed its target.
+
+All of history also goes into a [data lake](0040-a-lake-for-all-of-history.md). 174 million rows from 20 million payments were loaded within 23 minutes. Each row was then compared with the database, with 0 differences.
 
 ## What is cached
 
