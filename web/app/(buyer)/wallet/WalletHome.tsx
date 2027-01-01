@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import type { TopUpStart } from "./BankNews";
 import { lastBalance, rememberBalance, type LastBalance } from "@/lib/app/lastBalance";
 import { useFreshOnReturn } from "@/lib/app/fresh";
-import { ShopPocket } from "@/components/rewards/ShopPocket";
+import { LeatherWallet } from "@/components/wallet/LeatherWallet";
 import { LastKnown } from "./LastKnown";
 import { ActivityView } from "./ActivityView";
 import { HomeView } from "./HomeView";
@@ -423,20 +423,20 @@ function Opening() {
 function WalletSkeleton({ top }: { top: React.ReactNode }) {
   return (
     <div aria-busy="true" aria-label="Loading wallet">
-      <div className="mb-14 hidden h-14 border-b md:block" />
-      <div aria-hidden className="wallet-ground fixed inset-0 -z-10" />
-      <div className="mx-auto max-w-lg lg:grid lg:max-w-none lg:grid-cols-[31rem_minmax(0,1fr)] lg:gap-x-10">
-        <div className="-mx-1 lg:mx-0">
-          <ShopPocket rewards={null}>
-            <div className="min-h-31 sm:min-h-34">{top || <span className="mt-9 block h-16 w-56 animate-pulse rounded-2xl bg-white/12 motion-reduce:animate-none" />}</div>
-            <div className="mt-6 grid grid-cols-5 gap-1">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <span key={i} className="mx-auto mt-1 mb-7 size-13 rounded-[1.15rem] bg-white/12 sm:size-15" />
+      <div className="mb-5 hidden h-14 border-b md:block" />
+      <div className="mx-auto max-w-lg lg:grid lg:max-w-none lg:grid-cols-[28.75rem_minmax(0,1fr)] lg:gap-x-18">
+        <div className="-mx-1.5 lg:mx-0">
+          <LeatherWallet rewards={null} holder={null}>
+            <div className="min-h-[calc(3.6rem+16.6cqw)]">{top || <span className="mt-9 block h-[16.6cqw] w-3/5 animate-pulse rounded-2xl bg-white/12 motion-reduce:animate-none" />}</div>
+            <span className="mt-4 block h-15 rounded-full bg-white/12" />
+            <div className="mt-4 flex justify-between">
+              {[0, 1, 2, 3].map((i) => (
+                <span key={i} className="mx-1.5 mb-6.5 size-13 rounded-[1.05rem] bg-white/12" />
               ))}
             </div>
-          </ShopPocket>
+          </LeatherWallet>
         </div>
-        <Skeleton className="max-lg:-mx-4 mt-6 h-96 rounded-[1.75rem] lg:mt-0" />
+        <Skeleton className="mt-10 h-96 rounded-3xl lg:mt-2" />
       </div>
     </div>
   );

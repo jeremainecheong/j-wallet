@@ -12,7 +12,6 @@ import { YourData } from "@/components/buyer/YourData";
 import { QuickUnlock } from "@/components/buyer/QuickUnlock";
 import { Shops } from "@/components/buyer/Shops";
 import { Coin } from "@/components/brand/Coin";
-import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,10 +70,6 @@ export function AccountView({ buyerId, email, onSignOut }: { buyerId: string; em
       {email && <Shops />}
       {email && <BlockedPeople />}
       <div className="surface divide-y">
-        <div className="flex items-center justify-between px-4 py-2">
-          <span className="text-sm font-medium">Appearance</span>
-          <ThemeToggle />
-        </div>
         <Link href="/help" className="hover:bg-muted/50 flex items-center justify-between px-4 py-3.5 text-sm font-medium">
           Help and contact <ChevronRight className="text-muted-foreground size-4" aria-hidden />
         </Link>

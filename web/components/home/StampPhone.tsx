@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Coin } from "@/components/brand/Coin";
-import { Award } from "@/components/icons";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { StampCard } from "@/components/rewards/StampCard";
-import { Wordmark } from "@/components/shell/Logo";
 import type { RewardProgram } from "@/graphql/rewards";
 import { formatMoney, type Money } from "@/lib/money";
 import { afterReward, atMost, earning, isZero, offerText, stampsNeeded } from "@/lib/rewards";
+import { shopLook } from "@/lib/shopLook";
 
 const usd = (minor: number): Money => ({ amountMinor: String(minor), currency: "USD" });
 const stamps = (every: number, worth: number): RewardProgram => ({
@@ -75,69 +74,69 @@ export function StampPhone() {
     setLast({ shop, amount: due, free });
   };
 
+  const look = shopLook(shop.name);
+
   return (
     <section
-        aria-label="Try paying with sample money"
-        className="mx-auto w-[20rem] rounded-[2.9rem] bg-white p-3 pb-6 text-left text-neutral-950 shadow-[0_1px_2px_oklch(0_0_0/0.06),0_30px_60px_-24px_oklch(0_0_0/0.22)] ring-1 ring-black/8 max-[22rem]:w-[17.5rem] sm:w-[22rem]"
-      >
-        <div aria-hidden className="flex items-center justify-between px-5 pt-2 text-xs font-semibold">
+      aria-label="Try paying with sample money"
+      className="mx-auto w-full max-w-[25rem] rounded-[3.4rem] bg-[#0d0106] p-2.5 text-left shadow-[inset_0_0_0_1.5px_#ffffff38,0_50px_80px_-30px_#0d0106]"
+    >
+      <div className="rounded-[2.8rem] bg-[#fbf0f2] p-2.5 pb-4 text-[#260c13]">
+        <div aria-hidden className="flex items-center justify-between px-6 pt-1.5 text-sm font-semibold">
           <span>9:41</span>
-          <span className="h-5 w-20 rounded-full bg-neutral-950" />
-          <span className="h-2.5 w-5 rounded-sm bg-neutral-950" />
+          <span className="h-6 w-22 rounded-full bg-[#0d0106]" />
+          <span className="h-3 w-6 rounded-[4px] bg-current" />
         </div>
-        <div className="flex items-center justify-between px-3 pt-4">
-          <Wordmark className="text-xl" />
-          <p className="text-xs text-neutral-600">Your shops</p>
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-1 px-1">
+        <div className="mt-5 grid grid-cols-3 gap-1">
           {SHOPS.map((each, i) => (
             <button
               key={each.name}
               type="button"
               aria-pressed={i === at}
               onClick={() => setAt(i)}
-              className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-xs font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-neutral-400 aria-pressed:bg-neutral-100"
+              className="pressable flex flex-col items-center gap-2 rounded-2xl py-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-[#981c48] aria-pressed:bg-white aria-pressed:shadow-[0_6px_16px_-10px_#5f0c27]"
             >
-              <Coin name={each.name} className="size-12 text-lg" />
+              <ShopMark name={each.name} className="size-12 text-lg" />
               {each.short}
             </button>
           ))}
         </div>
 
-        <div key={shop.name} className="view-in px-3 pt-5">
-          <p className="text-lg leading-tight font-semibold tracking-tight">{shop.name}</p>
-          <p className="mt-0.5 text-sm text-neutral-600">{offerText(shop.program)}</p>
-          <div className="mt-4 flex h-26 items-center justify-center">
+        {/* The shop's own card, as it looks in the wallet. */}
+        <div key={shop.name} className="view-in mt-3 rounded-[1.6rem] p-5 shadow-[inset_0_1px_#ffffff73]" style={{ background: look.card, color: look.ink, "--ground": look.card } as React.CSSProperties}>
+          <p className="text-xl leading-tight font-semibold tracking-tight">{shop.name}</p>
+          <p className="mt-1 text-[0.95rem]">{offerText(shop.program)}</p>
+          <div className="mt-5 flex h-34 items-center">
             {shop.program.every ? (
-              <StampCard name={shop.name} every={shop.program.every} stamps={card.stamps} next full={!isZero(card.credit)} className="w-full" />
+              <StampCard name={shop.name} every={shop.program.every} stamps={card.stamps} next full={!isZero(card.credit)} size="large" className="w-full" />
             ) : (
-              <p className="text-center">
-                <span className="tabular block text-[2.6rem] leading-none font-semibold tracking-tight">{formatMoney(card.credit)}</span>
-                <span className="mt-2 block text-sm text-neutral-600">to spend here</span>
+              <p>
+                <span className="tabular block text-[4rem] leading-none font-semibold tracking-[-0.055em]">{formatMoney(card.credit)}</span>
+                <span className="mt-2 block text-[0.95rem]">to spend here</span>
               </p>
             )}
           </div>
-          <p role="status" className="mt-3 flex min-h-10 items-center gap-2 text-sm font-medium text-pretty">
-            <Award className="size-5 shrink-0" aria-hidden />
+          <p role="status" className="mt-3 flex min-h-12 items-center text-[1.05rem] font-semibold tracking-tight text-pretty">
             {line(shop, card, shown)}
           </p>
         </div>
 
-        <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-neutral-200 px-3 pt-4 text-sm">
+        <div className="mt-4 flex items-baseline justify-between gap-3 px-3">
           <span>{shop.item}</span>
-          <span className="tabular font-semibold">
-            {!isZero(used) && <s className="mr-2 font-normal text-neutral-600">{formatMoney(shop.price)}</s>}
+          <span className="tabular text-lg font-semibold">
+            {!isZero(used) && <s className="mr-2 font-normal text-[#74535a]">{formatMoney(shop.price)}</s>}
             {formatMoney(due)}
           </span>
         </div>
         <button
           type="button"
           onClick={pay}
-          className="pressable mt-4 h-13 w-full rounded-full bg-neutral-950 text-base font-semibold text-white outline-none hover:bg-neutral-800 focus-visible:ring-[3px] focus-visible:ring-neutral-400"
+          className="pressable mt-3 h-14 w-full rounded-full bg-[#5f0c27] text-lg font-semibold text-white outline-none hover:bg-[#7a1a3f] focus-visible:ring-[3px] focus-visible:ring-[#981c48] focus-visible:ring-offset-2"
         >
           {free ? "Get it free" : `Pay ${formatMoney(due)}`}
         </button>
-      </section>
+      </div>
+    </section>
   );
 }
 

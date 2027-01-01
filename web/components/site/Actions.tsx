@@ -7,9 +7,9 @@ import { TryDemo } from "./TryDemo";
 
 // The two ways in from a public page, side by side: be the shop, or be its customer. Outside the demo they open real sign-ups.
 export function Actions({ dark = false, className }: { dark?: boolean; className?: string }) {
-  const first = dark ? "bg-white text-neutral-950 hover:bg-white/90" : "";
+  const first = dark ? "" : "";
   const second = dark
-    ? "border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white dark:border-white/70 dark:bg-transparent dark:hover:bg-white/10"
+    ? "border-white/55 bg-transparent text-white shadow-none hover:bg-white/10 hover:text-white dark:border-white/55 dark:bg-transparent dark:hover:bg-white/10"
     : "border-foreground/20 bg-transparent shadow-none hover:border-foreground/60 hover:bg-transparent dark:border-foreground/25 dark:bg-transparent dark:hover:bg-transparent";
   return (
     <div className={cn("flex flex-wrap gap-3", className)}>

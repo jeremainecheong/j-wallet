@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Send } from "@/components/icons";
+import { ArrowDownLeft, ChevronRight, CreditCard, Plus, QrCode, RefreshCw, Scan, Send } from "@/components/icons";
 import { lazily } from "@/components/app/lazily";
 import { InstallCard } from "@/components/app/InstallCard";
 import { ActivityRow, EmptyActivity } from "@/components/buyer/ActivityList";
 import { brandName } from "@/components/buyer/CardBrand";
 import { PrepaidShops } from "@/components/deals/PrepaidShops";
-import { ShopPocket } from "@/components/rewards/ShopPocket";
+import { LeatherWallet } from "@/components/wallet/LeatherWallet";
 import { YourSubscriptions } from "@/components/subscriptions/YourSubscriptions";
 import { SpendWeek } from "@/components/buyer/SpendWeek";
 import type { WalletView } from "@/components/buyer/WalletNav";
@@ -24,13 +24,13 @@ import type { Subscription } from "@/graphql/subscriptions";
 import type { Schedule } from "@/graphql/schedules";
 import type { ActivityEntry, Wallet } from "@/graphql/wallet";
 import { asOf } from "@/lib/app/lastBalance";
-import { personLabel, recentPeople } from "@/lib/insights";
+import { holderName, personLabel, recentPeople } from "@/lib/insights";
 import { formatMoney } from "@/lib/money";
 import { askProgress, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
 import { FirstVisit } from "./FirstVisit";
 import { BankNews, type TopUpStart } from "./BankNews";
-import { BALANCE_TYPE } from "./LastKnown";
+import { balanceType } from "./LastKnown";
 import { IncomingRequests } from "./IncomingRequests";
 import { PlannedPreview } from "./PlannedPreview";
 import { PotsPreview } from "./PotsPreview";
@@ -48,10 +48,9 @@ const ACTIONS = [
   { sheet: "request", icon: ArrowDownLeft, label: "Request" },
   { sheet: "topup", icon: CreditCard, label: "Top up" },
   { sheet: "receive", icon: QrCode, label: "Receive" },
-  { sheet: "funds", icon: Plus, label: "Test funds" },
 ] as const;
 
-// The pocket with the shops and the balance, then everything else as rows on one sheet of paper: no boxes.
+// The leather wallet with the shops and the balance, then everything else as rows on the burgundy: no boxes.
 export function HomeView({
   buyerId,
   wallet,
@@ -108,25 +107,27 @@ export function HomeView({
   go: (view: WalletView) => void;
 }) {
   return (
-    <div className="on-paper lg:grid lg:grid-cols-[31rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-12">
-      <div aria-hidden className="wallet-ground fixed inset-0 -z-10" />
-      <div {...place(0, "-mx-1 lg:mx-0")}>
-        <ShopPocket rewards={rewards} onScan={() => onSheet("scan")}>
+    <div className="on-paper lg:grid lg:grid-cols-[28.75rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-18 lg:gap-y-12">
+      <div {...place(0, "-mx-1.5 lg:mx-0")}>
+        <LeatherWallet rewards={rewards} holder={email ? holderName(email) : "Guest"} onScan={() => onSheet("scan")}>
           <section aria-label="Balance">
-            <Balance wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} />
+            <Balance wallet={wallet} staleSince={staleSince} email={email} refreshing={refreshing} onRefresh={onRefresh} onFunds={() => onSheet("funds")} />
+            <Button size="xl" className="mt-4 h-15 w-full text-xl tracking-tight shadow-[inset_0_1px_#fff9,0_12px_22px_-10px_#0d0106]" onClick={() => onSheet("scan")}>
+              <Scan className="size-6.5" /> Scan to pay
+            </Button>
             {/* The sheets load when a pointer or focus first comes near, so the first tap opens at once. */}
-            <div className="mt-6 grid grid-cols-5 gap-1 big-text:grid-cols-2 big-text:gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
-              {ACTIONS.map(({ sheet, icon, label }, i) => (
-                <QuickAction key={sheet} icon={icon} label={label} primary={i === 0} onClick={() => onSheet(sheet)} />
+            <div className="mt-4 flex justify-between big-text:grid big-text:grid-cols-2 big-text:gap-2" onPointerEnter={onWarm} onPointerDown={onWarm} onFocus={onWarm}>
+              {ACTIONS.map(({ sheet, icon, label }) => (
+                <QuickAction key={sheet} icon={icon} label={label} onClick={() => onSheet(sheet)} />
               ))}
             </div>
           </section>
-        </ShopPocket>
+        </LeatherWallet>
       </div>
 
-      {/* One sheet on a phone, in the order the classes give; on a wide screen, what moves is the sheet and what is kept sits under the pocket. */}
-      <div className="wallet-sheet max-lg:-mx-4 max-lg:mt-6 max-lg:flex max-lg:flex-col max-lg:gap-11 max-lg:px-5 max-lg:pt-7 max-lg:pb-10 lg:contents">
-        <div className="wallet-page contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-14 lg:self-start lg:p-9">
+      {/* One column on a phone, in the order the classes give; on a wide screen, what moves is on the right and what is kept sits under the wallet. */}
+      <div className="max-lg:mt-10 max-lg:flex max-lg:flex-col max-lg:gap-11 max-lg:pb-10 lg:contents">
+        <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-14 lg:self-start lg:pt-2">
           <div {...place(2, "order-1 empty:hidden")}>
             <Between requests={requests} wallet={payable} onPaid={onPaid} onShort={onShort} onAll={() => go("requests")} />
           </div>
@@ -135,7 +136,7 @@ export function HomeView({
           </div>
           {rewards.length === 0 && recent.every((entry) => !entry.merchantName) && (
             <div {...place(2, "order-1")}>
-              <FirstVisit onScan={() => onSheet("scan")} />
+              <FirstVisit />
             </div>
           )}
           <div {...place(2, "order-2")}>
@@ -154,6 +155,16 @@ export function HomeView({
           {!(history.failed && !history.entries) && (
             <div {...place(3, "order-3")}>
               <SpendWeek entries={history.entries} hasOlder={history.hasOlder} currency={wallet.currency} onMonths={() => go("spending")} />
+            </div>
+          )}
+          {subscriptions && subscriptions.length > 0 && (
+            <div {...place(4, "order-5")}>
+              <YourSubscriptions subscriptions={subscriptions} />
+            </div>
+          )}
+          {prepaid && prepaid.length > 0 && (
+            <div {...place(4, "order-5")}>
+              <PrepaidShops shops={prepaid} />
             </div>
           )}
         </div>
@@ -180,16 +191,6 @@ export function HomeView({
           <div {...place(4, "order-4")}>
             <CardsRow cards={cards} note={email ? "Add a card" : "Sign in to save cards"} onOpen={() => go("cards")} />
           </div>
-          {subscriptions && subscriptions.length > 0 && (
-            <div {...place(4, "order-5")}>
-              <YourSubscriptions subscriptions={subscriptions} />
-            </div>
-          )}
-          {prepaid && prepaid.length > 0 && (
-            <div {...place(4, "order-5")}>
-              <PrepaidShops shops={prepaid} />
-            </div>
-          )}
           <div {...place(4, "order-6 empty:hidden")}>
             <LevelRow />
           </div>
@@ -295,57 +296,51 @@ function CardsRow({ cards, note, onOpen }: { cards: SavedCard[] | null; note: st
   );
 }
 
-// The point of the page: one number, as large as the screen allows. Its digits roll when it changes.
+// The point of the page: one number, as large as the leather allows. Its digits roll when it changes.
 function Balance({
   wallet,
   staleSince,
   email,
   refreshing,
   onRefresh,
+  onFunds,
 }: {
   wallet: Wallet;
   staleSince: number | null;
   email: string | null;
   refreshing: boolean;
   onRefresh: () => void;
+  onFunds: () => void;
 }) {
+  const quiet = "text-[#f3cfd9] hover:bg-white/10 hover:text-white dark:hover:bg-white/10";
   return (
     <div className="min-w-0">
-      <div className="flex h-9 items-center gap-1 text-white/80">
+      <div className="flex min-h-9 items-center gap-1 text-[0.95rem] text-[#f3cfd9]">
         <p>{staleSince ? `Last known balance, ${asOf(staleSince)}` : "Available balance"}</p>
-        <Button variant="ghost" size="icon" className="text-white/80 hover:bg-white/10 hover:text-white dark:hover:bg-white/10" aria-label="Refresh balance" disabled={refreshing} onClick={onRefresh}>
+        <Button variant="ghost" size="icon" className={quiet} aria-label="Refresh balance" disabled={refreshing} onClick={onRefresh}>
           <RefreshCw className={refreshing ? "animate-spin" : undefined} />
         </Button>
+        <Button variant="ghost" size="sm" className={cn(quiet, "-mr-3 ml-auto underline decoration-white/40 underline-offset-4")} onClick={onFunds}>
+          Test funds
+        </Button>
       </div>
-      <RollingMoney amount={wallet.available} testId="wallet-balance" className={cn(BALANCE_TYPE, staleSince && "text-white/70")} />
-      <p className="mt-3 truncate text-sm text-white/75">
+      <RollingMoney amount={wallet.available} testId="wallet-balance" className={cn(balanceType(wallet.available), staleSince && "text-white/70")} />
+      <p className="mt-1.5 truncate text-sm text-[#f3cfd9]">
         {wallet.currency} test money · {email ?? "Guest"}
       </p>
     </div>
   );
 }
 
-// An action on the pocket's front, its label underneath. The first is the light one.
-function QuickAction({
-  icon: Icon,
-  label,
-  primary = false,
-  ...props
-}: { icon: typeof Plus; label: string; primary?: boolean } & React.ComponentProps<"button">) {
+// An action pressed into the leather, its label underneath.
+function QuickAction({ icon: Icon, label, ...props }: { icon: typeof Plus; label: string } & React.ComponentProps<"button">) {
   return (
     <button
       type="button"
-      className="pressable group flex flex-col items-center gap-2 rounded-2xl py-1 text-xs font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-white/80 sm:text-[0.8rem]"
+      className="group flex min-w-16 flex-col items-center gap-1.5 rounded-2xl text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-[#f59db4]"
       {...props}
     >
-      <span
-        className={cn(
-          "grid size-13 place-items-center rounded-[1.15rem] transition-colors duration-150 sm:size-15",
-          primary
-            ? "bg-[oklch(0.9_0.065_6)] text-[oklch(0.3_0.11_8)] shadow-[inset_0_1px_0_white,0_6px_14px_-6px_oklch(0.12_0.05_8/0.8)] group-hover:bg-white"
-            : "bg-[oklch(0.17_0.07_8/0.5)] shadow-[inset_0_1px_0_oklch(1_0_0/0.28),inset_0_0_0_1px_oklch(1_0_0/0.07)] group-hover:bg-[oklch(0.17_0.07_8/0.75)]",
-        )}
-      >
+      <span className="grid size-13 place-items-center rounded-[1.05rem] bg-[#1f030d80] shadow-[inset_0_1px_#ffffff40] transition-[background-color,scale] duration-150 group-hover:bg-[#1f030db3] group-active:scale-95 motion-reduce:transition-none">
         <Icon className="size-6" aria-hidden />
       </span>
       {label}

@@ -1,9 +1,7 @@
-import { Button } from "@/components/ui/button";
-import { Scan } from "@/components/icons";
 import { StampCard } from "@/components/rewards/StampCard";
 
-// A wallet that has never paid a shop: what a first visit does, and the way to make it.
-export function FirstVisit({ onScan }: { onScan: () => void }) {
+// A wallet that has never paid a shop: what a first visit does. The way to make it is the button on the wallet.
+export function FirstVisit() {
   return (
     <section aria-labelledby="first-visit" className="surface space-y-5 p-5" data-testid="first-visit">
       <div>
@@ -15,9 +13,6 @@ export function FirstVisit({ onScan }: { onScan: () => void }) {
         </p>
       </div>
       <StampCard name={null} every={10} stamps={0} next />
-      <Button size="lg" className="w-full" onClick={onScan}>
-        <Scan /> Scan to pay
-      </Button>
     </section>
   );
 }

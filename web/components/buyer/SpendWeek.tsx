@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ActivityEntry } from "@/graphql/wallet";
@@ -33,7 +33,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
               <span className="text-muted-foreground block text-xs">Most at</span>
               <span className="block max-w-36 truncate font-medium">{week.topShop}</span>
             </span>
-            <Coin name={week.topShop} className="size-9" />
+            <ShopMark name={week.topShop} className="size-9" />
           </div>
         )}
       </div>
@@ -54,7 +54,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
                 <span
                   className={cn(
                     "bar-in absolute inset-0 rounded-xl transition-colors duration-200",
-                    on || (!day && i === 6) ? "bg-primary" : "bg-primary/30 group-hover:bg-primary/50",
+                    on || (!day && i === 6) ? "bg-primary" : "bg-primary/30 group-hover:bg-primary/50 dark:bg-primary/55 dark:group-hover:bg-primary/75",
                   )}
                   style={{ "--fill": `${100 - Math.max(share, d.spentMinor > BigInt(0) ? 8 : 0)}%`, "--i": i } as React.CSSProperties}
                 />

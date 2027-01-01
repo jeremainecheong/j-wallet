@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 export const WALLET_VIEWS = ["home", "activity", "cards", "account", "requests", "pots", "planned", "spending", "statements"] as const;
 export type WalletView = (typeof WALLET_VIEWS)[number];
 
-// Paying with the camera sits in the middle of the bar, under the thumb.
+// Paying with the camera sits in the middle of the bar, under the thumb. At home the wallet has its own large button for it,
+// so this one steps back.
 const ITEMS = [
   { view: "home", label: "Home", icon: Home },
   { view: "activity", label: "Activity", icon: Activity },
@@ -66,14 +67,14 @@ export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChan
   return (
     <nav
       aria-label="Wallet"
-      className="bg-background/90 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:static md:mb-14 md:border-t-0 md:border-b md:bg-transparent md:pb-0"
+      className="bg-background/90 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:static md:mb-5 md:border-t-0 md:border-b md:bg-transparent md:pb-0"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-5 px-2 md:mx-0 md:flex md:max-w-none md:gap-8 md:px-0">
         {ITEMS.map(({ view: item, label, icon: Icon }) => {
           const active = tabOf(view) === item;
           const scan = item === "scan";
           return (
-            <li key={item} className={scan ? "md:order-last md:ml-auto" : undefined}>
+            <li key={item} className={scan ? cn("md:order-last md:ml-auto", view === "home" && "md:hidden") : undefined}>
               <button
                 type="button"
                 aria-current={active ? "page" : undefined}
@@ -89,7 +90,7 @@ export function WalletNav({ view, onChange, onScan }: { view: WalletView; onChan
                 )}
               >
                 {scan ? (
-                  <span className="bg-primary text-primary-foreground grid size-12 place-items-center rounded-full md:size-auto md:bg-transparent">
+                  <span className={cn("grid size-12 place-items-center rounded-full md:size-auto md:bg-transparent", view === "home" ? "bg-white/12 text-white" : "bg-primary text-primary-foreground")}>
                     <Icon className="size-6 md:size-4.5" aria-hidden />
                   </span>
                 ) : (
