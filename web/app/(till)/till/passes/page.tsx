@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Passes" };
 export default function PassesPage() {
   return (
     <TillPage title="Passes used today" description="A customer presses Use on their phone. Check that the number is the same, then hand it over.">
-      <Suspense fallback={<Skeleton className="h-[28rem] rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-[28rem] rounded-[1.75rem]" />}>
         <WithTill>{Passes}</WithTill>
       </Suspense>
     </TillPage>
@@ -27,8 +27,8 @@ async function Passes(team: Team) {
   if (passes.offered || passes.uses.length > 0) return <PassesList shop={team.merchantId} first={passes} sells={can(team, "till.sell")} />;
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
-      <ArtIcon name="card" className="mb-4" />
-      <h2 className="font-display text-2xl">Sell a pass</h2>
+      <ArtIcon name="card" className="mb-5 size-40" />
+      <h2 className="font-display text-[2.1rem] leading-[1.06]">Sell a pass</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Make a subscription that includes something, such as eight classes a month. Members use it here with one tap on their phone.</p>
       {can(team, "payments.manage") && (
         <Button asChild className="mt-5">

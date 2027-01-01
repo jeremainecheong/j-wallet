@@ -26,7 +26,7 @@ export function InstallCard({ title, children }: { title: string; children: Reac
     setClosed(true);
   };
   return (
-    <section aria-label="Add to home screen" className="surface flex items-start gap-4 p-4" data-testid="install-card">
+    <section aria-label="Add to home screen" className="bg-accent flex items-start gap-4 rounded-[1.25rem] p-5" data-testid="install-card">
       <LogoMark className="size-12 shrink-0" />
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">{title}</h2>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
+import { FILTER } from "@/components/merchant/filter";
 import { closingPlace } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -16,7 +17,6 @@ import { seesTakings, type Team } from "@/lib/team/team";
 import { openTill, tillApi } from "@/lib/till/api";
 import { registerName } from "@/lib/till/sale";
 import type { Closing } from "@/lib/till/types";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Closed days" };
 
@@ -33,7 +33,7 @@ export default function ClosingsPage({ searchParams }: { searchParams: SearchPar
         </Link>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
         <WithTill>{(team) => Closings(team, searchParams)}</WithTill>
       </Suspense>
     </TillPage>
@@ -52,16 +52,13 @@ async function Closings(team: Team, searchParams: SearchParams) {
   return (
     <>
       {registers.length > 1 && (
-        <nav aria-label="Which till" className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+        <nav aria-label="Which till" className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1">
           {[{ id: "", label: "All tills" }, ...registers.map((one) => ({ id: one.id, label: registerName(one) }))].map(({ id, label }) => (
             <Link
               key={id}
               href={id ? `/till/day/closings?till=${id}` : "/till/day/closings"}
               aria-current={id === register ? "page" : undefined}
-              className={cn(
-                "focus-visible:ring-ring/60 shrink-0 rounded-full border px-4 py-2 text-sm font-medium outline-none focus-visible:ring-[3px]",
-                id === register && "bg-primary text-primary-foreground border-primary",
-              )}
+              className={FILTER}
             >
               {label}
             </Link>
@@ -70,18 +67,18 @@ async function Closings(team: Team, searchParams: SearchParams) {
       )}
       {closings.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-14 text-center">
-          <ArtIcon name="receipt" className="mb-4" />
-          <h2 className="font-display text-2xl">{after ? "That was all of them" : "No day closed yet"}</h2>
+          <ArtIcon name="receipt" className="mb-5 size-40" />
+          <h2 className="font-display text-[2.1rem] leading-[1.06]">{after ? "That was all of them" : "No day closed yet"}</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">When the shop shuts, open the till and choose End the day. Its totals are kept here.</p>
         </div>
       ) : (
-        <ul className="surface divide-y overflow-hidden">
+        <ul className="divide-y border-y">
           {closings.map((closing) => (
-            <li key={closing.id} className="group relative flex items-center gap-4 px-5 py-4 md:px-6">
+            <li key={closing.id} className="group relative flex items-center gap-4 py-4">
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/till/day/closings/${closing.id}`}
-                  className="focus-visible:after:ring-ring/60 font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-inset"
+                  className="focus-visible:after:ring-ring/60 font-semibold break-words outline-none after:absolute after:inset-0 focus-visible:after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-inset"
                 >
                   {closingPlace(closing, team.organisation.name)}
                 </Link>

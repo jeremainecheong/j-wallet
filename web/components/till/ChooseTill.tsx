@@ -15,7 +15,7 @@ export function ChooseTill({ shop, registers }: { shop: string; registers: Regis
   };
   return (
     <div className="view-in mx-auto w-full max-w-3xl px-4 py-10 md:py-16">
-      <h1 className="font-display text-center text-3xl leading-[1.1]">Which till is this?</h1>
+      <h1 className="font-display text-center text-[2.1rem] leading-[1.06] md:text-[2.75rem]">Which till is this?</h1>
       <p className="text-muted-foreground mx-auto mt-2 max-w-md text-center text-pretty">You choose once. What this device sells then counts for that till.</p>
       {problem && (
         <Alert variant="destructive" className="mt-6">
@@ -38,7 +38,7 @@ export function ChooseTill({ shop, registers }: { shop: string; registers: Regis
                     type="button"
                     disabled={busy}
                     onClick={() => choose(till.id)}
-                    className="surface pressable focus-visible:ring-ring/60 flex min-h-20 w-full items-center justify-center p-4 text-center font-medium break-words outline-none focus-visible:ring-[3px] disabled:opacity-60"
+                    className="bg-accent pressable focus-visible:ring-ring/60 flex min-h-28 w-full items-center justify-center rounded-[1.25rem] p-4 text-center text-lg font-semibold tracking-tight break-words outline-none focus-visible:ring-[3px] disabled:opacity-60"
                   >
                     {till.name}
                   </button>

@@ -33,13 +33,13 @@ export function FinishedOrders({ shop, now, zone, maySell, mayRefund, onBack }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it is opened
   }, []);
   if (problem) return <p className="text-destructive px-4 py-3 text-sm">{problem}</p>;
-  if (!orders) return <Skeleton className="mt-3 h-40 rounded-3xl" />;
+  if (!orders) return <Skeleton className="mt-3 h-40 rounded-[1.25rem]" />;
   if (orders.length === 0) return <p className="text-muted-foreground px-4 py-3 text-sm">None yet.</p>;
   return (
     <div className="mt-3 space-y-3">
-      <ul className="surface divide-y overflow-hidden">
+      <ul className="divide-y border-y">
         {orders.map((order) => (
-          <li key={order.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3">
+          <li key={order.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3.5">
             <span className="font-display tabular w-14 text-xl">{order.number}</span>
             <span className="min-w-0 flex-1 basis-40">
               <span className="block truncate font-medium">{order.customer}</span>

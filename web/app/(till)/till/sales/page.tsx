@@ -32,7 +32,7 @@ export default function SalesPage({ searchParams }: { searchParams: SearchParams
         </Suspense>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[32rem] rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-[32rem] rounded-[1.75rem]" />}>
         <WithTill>{(team) => Sales(team.merchantId, searchParams)}</WithTill>
       </Suspense>
     </TillPage>
@@ -56,8 +56,8 @@ async function Sales(merchantId: string, searchParams: SearchParams) {
   if (sales.length === 0) {
     return (
       <div className="flex flex-col items-center px-6 py-14 text-center">
-        <ArtIcon name="receipt" className="mb-4" />
-        <h2 className="font-display text-2xl">{after ? "That was all of them" : "No sales yet"}</h2>
+        <ArtIcon name="receipt" className="mb-5 size-40" />
+        <h2 className="font-display text-[2.1rem] leading-[1.06]">{after ? "That was all of them" : "No sales yet"}</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Sales show here the moment a customer pays.</p>
       </div>
     );

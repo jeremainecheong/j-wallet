@@ -33,7 +33,7 @@ export function PushCard({ api, who, title, children }: { api: PushApi; who: str
 
   if (!key) return null;
   return (
-    <section aria-label="Notifications" className="surface rise-in flex items-start gap-4 p-4" data-testid="push-card">
+    <section aria-label="Notifications" className="bg-accent rise-in flex items-start gap-4 rounded-[1.25rem] p-5" data-testid="push-card">
       <Bell className="mt-0.5 size-8 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">{title}</h2>

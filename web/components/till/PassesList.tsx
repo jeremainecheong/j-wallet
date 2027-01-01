@@ -38,15 +38,15 @@ export function PassesList({ shop, first, sells }: { shop: string; first: Passes
         {fresh && passes.uses[0] ? `1 ${passes.uses[0].name}, number ${passes.uses[0].number}` : ""}
       </p>
       {passes.uses.length === 0 ? (
-        <div className="surface px-6 py-14 text-center">
-          <p className="flex items-center justify-center gap-2.5 font-medium">
+        <div className="border-y px-6 py-16 text-center">
+          <p className="flex items-center justify-center gap-2.5 text-lg font-semibold tracking-tight">
             <span className="bg-success size-2.5 animate-pulse rounded-full motion-reduce:animate-none" aria-hidden />
             Waiting for the first one today
           </p>
-          <p className="text-muted-foreground mx-auto mt-1 max-w-sm text-sm text-pretty">When a customer uses their pass at the counter, it shows here with the number on their phone.</p>
+          <p className="text-muted-foreground mx-auto mt-2 max-w-sm text-pretty">When a customer uses their pass at the counter, it shows here with the number on their phone.</p>
         </div>
       ) : (
-        <ul className="surface divide-y overflow-hidden" data-testid="passes-today">
+        <ul className="divide-y border-y" data-testid="passes-today">
           {passes.uses.map((use) => (
             <Use key={use.id} shop={shop} use={use} fresh={use.id === fresh} sells={sells} onUndone={undone} />
           ))}
@@ -72,8 +72,8 @@ function Use({ shop, use, fresh, sells, onUndone }: { shop: string; use: PassUse
   }
 
   return (
-    <li className={cn("flex items-center gap-4 px-5 py-4 md:gap-6 md:px-6", fresh && !use.undone_at && "bg-vault text-vault-foreground rise-in py-7")}>
-      <span className={cn("tabular text-2xl font-semibold tracking-wider", fresh && "text-4xl md:text-5xl", use.undone_at && "text-muted-foreground line-through")}>{use.number}</span>
+    <li className={cn("flex items-center gap-4 py-4 md:gap-6", fresh && !use.undone_at && "bg-vault text-vault-foreground rise-in my-3 rounded-[1.75rem] border-0 px-6 py-8 md:px-10")}>
+      <span className={cn("tabular text-2xl font-semibold tracking-wider", fresh && "text-5xl md:text-6xl", use.undone_at && "text-muted-foreground line-through")}>{use.number}</span>
       <span className="min-w-0 flex-1 text-sm">
         <span className={cn("block truncate font-medium", fresh && "text-lg")}>1 {use.name}</span>
         <span className={cn("block truncate", fresh && !use.undone_at ? "text-vault-muted" : "text-muted-foreground")}>

@@ -16,7 +16,7 @@ const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, 
 export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean; /** Starts a group of this name in the sidebar. */ group?: string };
 
 // The phone's strip is wider than the screen, and the sidebar can be taller: move them so the open section shows.
-function showInStrip(link: HTMLAnchorElement | null) {
+export function showInStrip(link: HTMLAnchorElement | null) {
   const strip = link?.parentElement;
   if (!link || !strip) return;
   strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.clientWidth) / 2;

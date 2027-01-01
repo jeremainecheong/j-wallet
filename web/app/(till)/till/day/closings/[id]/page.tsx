@@ -29,7 +29,7 @@ export default function ClosingPage({ params }: { params: Params }) {
         </Link>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[36rem] w-full max-w-sm rounded-3xl" />}>
+      <Suspense fallback={<Skeleton className="h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>
         <WithTill>{(team) => Details(team, params)}</WithTill>
       </Suspense>
     </TillPage>
@@ -47,20 +47,20 @@ async function Details(team: Team, params: Params) {
   const money = (minor: number) => restMoney(minor, closing.currency);
   const shop = team.organisation.name;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-14 gap-y-10 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <ReceiptPaper name={closingPlace(closing, shop)} coin={<ReceiptCoin name={shop} />} amount={money(closing.money.taken)} rows={closingRows(closing)} reference={`Day ${closing.number}`} />
       <div className="space-y-6">
-        <section className="surface p-6">
-          <h2 className="font-display text-xl">Who sold</h2>
+        <section>
+          <h2 className="font-display text-2xl">Who sold</h2>
           {closing.money.people.length === 0 ? (
-            <p className="text-muted-foreground mt-3 text-sm">Nobody. There were only refunds.</p>
+            <p className="text-muted-foreground mt-4 border-t pt-4">Nobody. There were only refunds.</p>
           ) : (
-            <ul className="mt-3 divide-y text-sm">
+            <ul className="mt-4 divide-y border-y">
               {closing.money.people.map((person, i) => (
-                <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                <li key={i} className="flex items-baseline justify-between gap-4 py-3.5">
                   <span className="min-w-0">
                     <span className="font-medium break-words">{person.name ?? "Someone who left the team"}</span>
-                    <span className="text-muted-foreground block">
+                    <span className="text-muted-foreground block text-sm">
                       {person.sales} {person.sales === 1 ? "sale" : "sales"}
                       {person.tips > 0 && `, ${money(person.tips)} in tips`}
                     </span>

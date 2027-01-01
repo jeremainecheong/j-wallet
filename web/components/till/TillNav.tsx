@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { showInStrip } from "@/components/shell/ConsoleNav";
 import { useNewOrders } from "@/lib/store/useQueue";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export function TillNav({ tabs, shop }: { tabs: TillTab[]; shop: string }) {
         <Link
           key={href}
           href={href}
+          ref={here ? showInStrip : undefined}
           aria-current={here ? "page" : undefined}
           className={cn(
             "focus-visible:ring-ring/60 text-vault-muted hover:text-vault-foreground flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]",

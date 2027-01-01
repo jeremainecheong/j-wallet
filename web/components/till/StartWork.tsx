@@ -15,12 +15,12 @@ export function StartWork({ shop, person, children }: { shop: string; person: Pe
   return (
     <div className="view-in mx-auto flex w-full max-w-sm flex-col items-center px-4 py-12 text-center md:py-20">
       <Coin name={person.name} className="size-16 text-2xl" />
-      <h1 className="font-display mt-5 text-3xl leading-[1.1] text-balance">Start work now?</h1>
+      <h1 className="font-display mt-5 text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">Start work now?</h1>
       <p className="text-muted-foreground mt-2 text-pretty">Your hours count from this moment, until you end work from your name at the top.</p>
       <p role="alert" className="text-destructive mt-3 min-h-5 text-sm">
         {problem}
       </p>
-      <Button size="lg" className="mt-3 h-14 w-full text-base" disabled={busy} onClick={() => clockIn()}>
+      <Button size="xl" className="mt-3 w-full" disabled={busy} onClick={() => clockIn()}>
         {busy ? <Loader2 className="animate-spin" /> : <Clock />} Start work
       </Button>
       <Button variant="ghost" className="mt-2 h-11 w-full" disabled={busy} onClick={() => setLater(true)}>
