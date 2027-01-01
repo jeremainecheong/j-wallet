@@ -14,6 +14,8 @@
 }
 /* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
 @custom-variant big-text (@media (max-width: 18rem));
+/* A phone held sideways: wide enough for two things beside each other, too low for one above the other. */
+@custom-variant sideways (@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 32rem));
 
 /* jwallet theme: neutral paper and ink, so that the few coloured things count (DESIGN.md). Sage is the brand: a deep one for
    the logo and the main button, the leather of the wallet, and a pale one for panels. Navy is the second colour: charts and the

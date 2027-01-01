@@ -35,10 +35,10 @@ export function Engine() {
 
   return (
     <>
-      <section className="mx-auto grid max-w-[84rem] items-center gap-x-12 gap-y-6 px-3 pt-2 pb-16 sm:px-5 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:pb-24">
-        <div className="max-lg:contents">
+      <section className="mx-auto grid max-w-[84rem] items-center gap-x-12 gap-y-6 px-3 pt-2 pb-16 sm:px-5 sideways:grid-cols-[17.5rem_minmax(0,1fr)] sideways:items-start sideways:gap-x-5 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:pb-24">
+        <div className="max-lg:contents sideways:block">
           <div className="max-lg:order-1 max-sm:px-2">
-            <h1 className="font-display rise-in text-[2.75rem] leading-[0.9] text-balance md:text-[3.75rem]">
+            <h1 className="font-display rise-in text-[2.75rem] leading-[0.9] text-balance md:text-[3.75rem] sideways:text-[2.1rem]">
               Push it. The total holds.
             </h1>
             <p className="text-muted-foreground rise-in mt-5 max-w-md text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
@@ -46,7 +46,7 @@ export function Engine() {
             </p>
           </div>
           <form
-            className="rise-in max-lg:order-3 max-sm:px-2 lg:mt-7"
+            className="rise-in max-lg:order-3 max-sm:px-2 sideways:mt-6 lg:mt-7"
             style={{ "--i": 2 } as React.CSSProperties}
             onSubmit={(event) => {
               event.preventDefault();

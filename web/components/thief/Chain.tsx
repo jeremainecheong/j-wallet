@@ -16,7 +16,7 @@ export function Chain({ plan, chase, running }: { /** Who they are and how much 
   const middle = (i: number) => ((i + 0.5) / amounts.length) * 100;
   const eye = middle(1);
   return (
-    <div className="relative mx-auto w-full max-w-[38rem] pb-7 [--step:6.1rem] lg:[--step:8.1rem]">
+    <div className="relative mx-auto w-full max-w-[38rem] pb-7 [--step:6.1rem] sideways:pb-5 sideways:[--step:4.7rem] lg:[--step:8.1rem]">
       <div className="relative mt-7" style={{ height: `calc(var(--step) * ${amounts.length})` }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden fill="none" stroke={found ? "var(--gold)" : "white"} className="absolute inset-y-0 right-18 h-full w-[15%] lg:right-26 lg:w-[31%]">
           {amounts.map((_, i) => {

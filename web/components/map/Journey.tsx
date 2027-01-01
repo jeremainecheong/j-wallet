@@ -130,12 +130,12 @@ export function Journey({ recorded }: { recorded: TripWire }) {
               </p>
             </form>
           </div>
-          <div ref={stage} className="scroll-mt-4 max-lg:mt-6 lg:contents">
-            <div className={cn(STAGE, "px-2 py-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:min-h-[max(38rem,calc(100dvh-8rem))] lg:content-center lg:px-10 lg:py-8")}>
+          <div ref={stage} className="max-lg:mt-6 sideways:grid sideways:grid-cols-[18.5rem_minmax(0,1fr)] sideways:items-start sideways:gap-x-3 lg:contents">
+            <div className={cn(STAGE, "px-2 py-4 sm:p-6 sideways:order-2 sideways:px-2 sideways:py-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:min-h-[max(38rem,calc(100dvh-8rem))] lg:content-center lg:px-10 lg:py-8")}>
               <Atlas layout="wide" {...atlas} className="hidden lg:block" />
               <Atlas layout="tall" {...atlas} className="mx-auto max-w-[27rem] lg:hidden" />
             </div>
-            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 big-text:static max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] lg:border-t lg:pt-5">
+            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 big-text:static max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] sideways:top-3 sideways:bottom-auto sideways:order-1 sideways:mx-0 sideways:mt-0 sideways:self-start sideways:p-4 sideways:shadow-none lg:border-t lg:pt-5">
               {chosen ? (
                 <About id={chosen} steps={steps} close={() => setChosen(null)} />
               ) : (

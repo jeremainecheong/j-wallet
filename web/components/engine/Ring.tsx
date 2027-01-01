@@ -150,13 +150,13 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
   const steady = burst?.samples.every(({ balances }) => balances.reduce((sum, balance) => sum + balance, 0) === total) ?? true;
 
   return (
-    <div ref={box} className="relative mx-auto aspect-square w-full max-w-[min(46rem,calc(100dvh-13rem))] max-lg:max-w-[40rem]">
+    <div ref={box} className="relative mx-auto aspect-square w-full max-w-[min(46rem,calc(100dvh-13rem))] max-lg:max-w-[40rem] sideways:max-w-[calc(100dvh-4rem)]">
       <canvas ref={woven} aria-hidden className="absolute inset-0 size-full" />
       <canvas ref={live} aria-hidden className="absolute inset-0 size-full" />
       <div className="absolute inset-0 grid place-items-center">
         <div className="text-center">
           <p className="text-vault-muted text-sm big-text:text-[4.2vw]">In all twelve wallets</p>
-          <p data-testid="total" className={cn("font-display tabular mt-1 text-[1.7rem] leading-none big-text:text-[9vw] sm:text-[2.5rem] md:text-[3.1rem]", !steady && "text-destructive")}>
+          <p data-testid="total" className={cn("font-display tabular mt-1 text-[1.7rem] leading-none big-text:text-[9vw] sm:text-[2.5rem] md:text-[3.1rem] sideways:text-[1.7rem]", !steady && "text-destructive")}>
             {usd(held)}
           </p>
           <p className="text-vault-muted mt-2 text-sm big-text:mx-auto big-text:max-w-[42vw] big-text:text-[4.2vw] big-text:text-balance">
@@ -168,8 +168,8 @@ export function Ring({ names, burst, total }: { names: string[]; burst: Burst | 
         {names.map((name, i) => {
           const { x, y } = seat(i, people, RADIUS * 100);
           return (
-            <li key={name} className="absolute flex -translate-x-1/2 -translate-y-[1.05rem] flex-col items-center sm:-translate-y-6" style={{ left: `${(50 + x).toFixed(2)}%`, top: `${(50 + y).toFixed(2)}%` }}>
-              <Coin name={name} className="size-8.5 text-sm shadow-[0_0_0_5px_var(--vault)] sm:size-12 sm:text-lg" />
+            <li key={name} className="absolute flex -translate-x-1/2 -translate-y-[1.05rem] flex-col items-center sm:-translate-y-6 sideways:-translate-y-[1.05rem]" style={{ left: `${(50 + x).toFixed(2)}%`, top: `${(50 + y).toFixed(2)}%` }}>
+              <Coin name={name} className="size-8.5 text-sm shadow-[0_0_0_5px_var(--vault)] sm:size-12 sm:text-lg sideways:size-8.5 sideways:text-sm" />
               <span className="sr-only">{name}</span>
               <span className="tabular mt-1.5 rounded-full bg-(--vault)/85 px-1.5 text-xs leading-4 big-text:hidden">{usd(latestSample?.balances[i] ?? total / people)}</span>
             </li>

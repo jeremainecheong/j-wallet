@@ -54,13 +54,13 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
         </div>
       </div>
       {done ? (
-        <Button asChild size="xl" className="mt-4 w-full lg:mt-6">
+        <Button asChild size="xl" className="mt-4 w-full sideways:px-3 sideways:text-base sideways:has-[>svg]:px-3 lg:mt-6">
           <Link href={next.href}>
             {next.text} <ArrowRight />
           </Link>
         </Button>
       ) : (
-        <Button size="xl" variant={going?.hurry ? "outline" : "default"} className="mt-4 w-full lg:mt-6" aria-disabled={(going && !going.hurry) || undefined} onClick={() => {
+        <Button size="xl" variant={going?.hurry ? "outline" : "default"} className="mt-4 w-full sideways:px-3 sideways:text-base sideways:has-[>svg]:px-3 lg:mt-6" aria-disabled={(going && !going.hurry) || undefined} onClick={() => {
             if (going) return going.hurry?.();
             setPressed((times) => times + 1);
             press();
