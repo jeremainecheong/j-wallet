@@ -3,7 +3,7 @@
 import { Form } from "@/components/Form";
 import { Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Undo2, X } from "@/components/icons";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 const noSubscribe = () => () => {};
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import {
   refundOrder,
 } from "@/app/(merchant)/dashboard/actions";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
+import { useToastAction } from "@/components/team/useToastAction";
 import { cardStatus } from "@/lib/merchant/words";
 import { useAction } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
@@ -157,11 +158,8 @@ export function NewOrderDialog() {
 }
 
 export function OrderActions({ orderId, canCapture, canVoid }: { orderId: string; canCapture: boolean; canVoid: boolean }) {
-  const [state, submit, pending] = useAction(changeOrder);
+  const [state, submit, pending] = useToastAction(changeOrder, ({ payment }) => cardStatus(payment.status));
   const action = useRequestKey(state, submit);
-  useEffect(() => {
-    if (state?.ok) toast.success(cardStatus(state.payment.status));
-  }, [state]);
   if (!canCapture && !canVoid) return null;
   return (
     <Form action={action} className="space-y-3">
@@ -185,7 +183,7 @@ export function OrderActions({ orderId, canCapture, canVoid }: { orderId: string
 
 // saleId: for a sale at the till, which a manager may refund too.
 export function RefundDialog({ orderId, saleId, currency, remaining }: { orderId: string; saleId?: string; currency: string; remaining: string }) {
-  const [state, submit, pending] = useAction(refundOrder);
+  const [state, submit, pending] = useToastAction(refundOrder, ({ refund }) => (refund.status === "pending" ? "Refund sent. The bank confirms it shortly." : "Refunded"));
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   const [handled, setHandled] = useState(state);
@@ -193,9 +191,6 @@ export function RefundDialog({ orderId, saleId, currency, remaining }: { orderId
     setHandled(state);
     if (state?.ok) dialog.close();
   }
-  useEffect(() => {
-    if (state?.ok) toast.success(state.refund.status === "pending" ? "Refund sent. The bank confirms it shortly." : "Refunded");
-  }, [state]);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>

@@ -50,7 +50,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
     if (result?.ok) {
       toast.success(automatic ? "Saved. It goes out by itself from now on." : `Sent to ${people}`);
       if (!automatic) post({ slip: title, shop });
-      router.push(done);
+      router.replace(done);
     }
     return result;
   }, null);

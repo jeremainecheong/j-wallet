@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { changeSchedule, payOut } from "@/app/(merchant)/dashboard/payouts/actions";
 import { Form } from "@/components/Form";
 import { Calendar, Landmark, Loader2 } from "@/components/icons";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
+import { useToastAction } from "@/components/team/useToastAction";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -202,17 +202,16 @@ const FREQUENCIES: { value: Schedule["frequency"]; label: string; hint: string }
 ];
 
 export function ScheduleButton({ schedule }: { schedule: Schedule }) {
-  const [state, action, pending] = useAction(changeSchedule);
-  const dialog = useDialogState(state, pending);
-  const { close } = dialog;
-  const saved = dialog.shown?.ok ? dialog.shown.schedule : null;
-  useEffect(() => {
-    if (!saved) return;
+  const [state, action, pending] = useToastAction(changeSchedule, ({ schedule: saved }) => {
     const when = scheduleWords(saved);
-    toast.success(saved.frequency === "manual" ? "Payouts now wait until you ask." : `Payouts now go out: ${when.charAt(0).toLowerCase()}${when.slice(1)}.`);
-    close();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer
-  }, [saved]);
+    return saved.frequency === "manual" ? "Payouts now wait until you ask." : `Payouts now go out: ${when.charAt(0).toLowerCase()}${when.slice(1)}.`;
+  });
+  const dialog = useDialogState(state, pending);
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state?.ok) dialog.close();
+  }
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>

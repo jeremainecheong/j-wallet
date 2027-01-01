@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { changePaymentLink, createPaymentLink } from "@/app/(merchant)/dashboard/actions";
 import { Loader2, Plus } from "@/components/icons";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
@@ -144,16 +143,13 @@ function LinkFields() {
 }
 
 export function EditLinkDialog({ link }: { link: PaymentLink }) {
-  const [state, action, pending] = useAction(changePaymentLink);
+  const [state, action, pending] = useToastAction(changePaymentLink, "Saved");
   const dialog = useDialogState(state, pending);
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
     if (state?.ok) dialog.close();
   }
-  useEffect(() => {
-    if (state?.ok) toast.success("Saved");
-  }, [state]);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>

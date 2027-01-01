@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useState } from "react";
 import { cancelInvoice, recordPayment, remindCustomer, removePayment, reschedule, saveInvoiceSettings } from "@/app/(merchant)/dashboard/invoices/actions";
 import { Form } from "@/components/Form";
 import { Bell, Loader2, Settings } from "@/components/icons";
@@ -17,19 +16,15 @@ import type { ActionResult } from "@/lib/actionResult";
 import { restMoney } from "@/lib/merchant/format";
 import { noun, type Invoice, type InvoiceSettings } from "@/lib/merchant/invoices";
 import { minorToDecimal } from "@/lib/ops/format";
-import { useAction } from "@/lib/reach";
 
-// A dialog around one form, which closes and says so when it worked.
-function useFormDialog<T extends object>(state: ActionResult<T>, pending: boolean, done: string) {
+// A dialog around one form, which closes when it worked.
+function useFormDialog<T extends object>(state: ActionResult<T>, pending: boolean) {
   const dialog = useDialogState(state, pending);
   const [handled, setHandled] = useState(state);
   if (state !== handled) {
     setHandled(state);
     if (state?.ok) dialog.close();
   }
-  useEffect(() => {
-    if (state?.ok) toast.success(done);
-  }, [state, done]);
   return dialog;
 }
 
@@ -65,9 +60,9 @@ const METHODS = [
 ];
 
 export function RecordPaymentDialog({ invoice, today }: { invoice: Invoice; today: string }) {
-  const [state, submit, pending] = useAction(recordPayment);
+  const [state, submit, pending] = useToastAction(recordPayment, "Payment recorded");
   const action = useRequestKey(state, submit);
-  const dialog = useFormDialog(state, pending, "Payment recorded");
+  const dialog = useFormDialog(state, pending);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
@@ -134,8 +129,8 @@ export function RemovePaymentButton({ invoiceId, paymentId }: { invoiceId: strin
 }
 
 export function RescheduleDialog({ invoice, today }: { invoice: Invoice; today: string }) {
-  const [state, action, pending] = useAction(reschedule);
-  const dialog = useFormDialog(state, pending, "Saved");
+  const [state, action, pending] = useToastAction(reschedule, "Saved");
+  const dialog = useFormDialog(state, pending);
   const quote = invoice.kind === "quote";
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
@@ -168,8 +163,8 @@ export function RescheduleDialog({ invoice, today }: { invoice: Invoice; today: 
 }
 
 export function CancelDialog({ invoice }: { invoice: Invoice }) {
-  const [state, action, pending] = useAction(cancelInvoice);
-  const dialog = useFormDialog(state, pending, `${invoice.number} is cancelled`);
+  const [state, action, pending] = useToastAction(cancelInvoice, `${invoice.number} is cancelled`);
+  const dialog = useFormDialog(state, pending);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
@@ -201,8 +196,8 @@ export function CancelDialog({ invoice }: { invoice: Invoice }) {
 }
 
 export function InvoiceSettingsDialog({ settings }: { settings: InvoiceSettings }) {
-  const [state, action, pending] = useAction(saveInvoiceSettings);
-  const dialog = useFormDialog(state, pending, "Saved. New invoices start with this.");
+  const [state, action, pending] = useToastAction(saveInvoiceSettings, "Saved. New invoices start with this.");
+  const dialog = useFormDialog(state, pending);
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
