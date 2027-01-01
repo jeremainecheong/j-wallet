@@ -8,7 +8,7 @@ export function ShopMark({ name, className }: { name: string | null | undefined;
   return (
     <span
       aria-hidden
-      className={cn("font-display relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[28%] leading-none shadow-[inset_0_0_0_1px_#161a171f]", className)}
+      className={cn("font-display relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[28%] leading-none shadow-[inset_0_0_0_1px_#161a171f] [print-color-adjust:exact]", className)}
       style={{ background: tile, color: tileInk }}
     >
       {mark ? (

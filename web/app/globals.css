@@ -3,7 +3,14 @@
 @import "./cursors.css";
 @import "./motion.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Only on a screen: paper is white whatever the theme, and a dark panel printed on it is ink on paper. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 /* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
 @custom-variant big-text (@media (max-width: 18rem));
 
@@ -68,52 +75,54 @@
   --sidebar-ring: #62735d;
 }
 
-.dark {
-  --logo: #ffffff;
-  --background: #0f1210;
-  --foreground: #f4f6f3;
-  --card: #171b18;
-  --card-foreground: #f4f6f3;
-  --popover: #1e231f;
-  --popover-foreground: #f4f6f3;
-  --primary: #b9c8b1;
-  --primary-foreground: #18211a;
-  --secondary: #232924;
-  --secondary-foreground: #e8ece6;
-  --muted: #1e231f;
-  --muted-foreground: #a6afa6;
-  --accent: #283029;
-  --accent-foreground: #f4f6f3;
-  --destructive: oklch(0.75 0.15 22);
-  --border: #ffffff1c;
-  --input: #ffffff59;
-  --ring: #b9c8b1;
-  --success: oklch(0.72 0.15 155);
-  --success-foreground: oklch(0.15 0.02 155);
-  --gold: #b9c8b1;
-  --gold-foreground: #18211a;
-  --gold-ink: #cfdac9;
-  --warning: oklch(0.78 0.14 75);
-  --warning-foreground: oklch(0.86 0.12 80);
-  --shelf: #222824;
-  --vault: #1a201b;
-  --vault-foreground: #f4f6f3;
-  --vault-muted: #a8b2a7;
-  --vault-white: #ffffff;
-  --vault-black: #000000;
-  --chart-1: #9db4d9;
-  --chart-2: #b9c8b1;
-  --chart-3: #7288a8;
-  --chart-4: #e0b65c;
-  --chart-5: #3b443c;
-  --sidebar: #131613;
-  --sidebar-foreground: #e8ece6;
-  --sidebar-primary: #b9c8b1;
-  --sidebar-primary-foreground: #18211a;
-  --sidebar-accent: #232924;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #ffffff17;
-  --sidebar-ring: #b9c8b1;
+@media screen {
+  .dark {
+    --logo: #ffffff;
+    --background: #0f1210;
+    --foreground: #f4f6f3;
+    --card: #171b18;
+    --card-foreground: #f4f6f3;
+    --popover: #1e231f;
+    --popover-foreground: #f4f6f3;
+    --primary: #b9c8b1;
+    --primary-foreground: #18211a;
+    --secondary: #232924;
+    --secondary-foreground: #e8ece6;
+    --muted: #1e231f;
+    --muted-foreground: #a6afa6;
+    --accent: #283029;
+    --accent-foreground: #f4f6f3;
+    --destructive: oklch(0.75 0.15 22);
+    --border: #ffffff1c;
+    --input: #ffffff59;
+    --ring: #b9c8b1;
+    --success: oklch(0.72 0.15 155);
+    --success-foreground: oklch(0.15 0.02 155);
+    --gold: #b9c8b1;
+    --gold-foreground: #18211a;
+    --gold-ink: #cfdac9;
+    --warning: oklch(0.78 0.14 75);
+    --warning-foreground: oklch(0.86 0.12 80);
+    --shelf: #222824;
+    --vault: #1a201b;
+    --vault-foreground: #f4f6f3;
+    --vault-muted: #a8b2a7;
+    --vault-white: #ffffff;
+    --vault-black: #000000;
+    --chart-1: #9db4d9;
+    --chart-2: #b9c8b1;
+    --chart-3: #7288a8;
+    --chart-4: #e0b65c;
+    --chart-5: #3b443c;
+    --sidebar: #131613;
+    --sidebar-foreground: #e8ece6;
+    --sidebar-primary: #b9c8b1;
+    --sidebar-primary-foreground: #18211a;
+    --sidebar-accent: #232924;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #ffffff17;
+    --sidebar-ring: #b9c8b1;
+  }
 }
 
 /* Double-size text needs the room, so the space around it stays as it was. */
@@ -137,41 +146,52 @@
 }
 
 /* Motion: one exponential ease-out for arrivals, a quick ease-in for exits (about a third shorter). */
-/* The navy block (bg-navy, with "dark" beside it) has its own quiet text and lines. In a shop's dashboard the panel that holds
-   the figure a page is about is that block: one a page. */
-.navy-panels .bg-vault {
-  --vault: #1f2e4a;
-  --vault-foreground: #ffffff;
-  --vault-muted: #c3cfe0;
-  --vault-white: #ffffff;
-  --vault-black: #000000;
+@media screen {
+  /* The navy block (bg-navy, with "dark" beside it) has its own quiet text and lines. In a shop's dashboard the panel that holds
+     the figure a page is about is that block: one a page. */
+  .navy-panels .bg-vault {
+    --vault: #1f2e4a;
+    --vault-foreground: #ffffff;
+    --vault-muted: #c3cfe0;
+    --vault-white: #ffffff;
+    --vault-black: #000000;
+  }
+  .dark.bg-navy,
+  .navy-panels .bg-vault {
+    --vault: #1f2e4a;
+    --vault-foreground: #ffffff;
+    --vault-muted: #c3cfe0;
+    --background: #1f2e4a;
+    --foreground: #ffffff;
+    --muted-foreground: #c3cfe0;
+    --secondary: #ffffff1f;
+    --secondary-foreground: #ffffff;
+    --accent: #ffffff33;
+    --muted: #ffffff14;
+    --card: #ffffff14;
+    --border: #ffffff2b;
+    --input: #ffffff59;
+    --ring: #9db4d9;
+    --primary: #ffffff;
+    --primary-foreground: #1f2e4a;
+    --gold: #ffffff;
+    --gold-foreground: #1f2e4a;
+    --gold-ink: #ffffff;
+    --success: #a7d9b8;
+    --destructive: #ffb3a6;
+    --chart-1: #c9d9e4;
+    --chart-2: #b9c8b1;
+    --chart-3: #8fa3c4;
+  }
 }
-.dark.bg-navy,
-.navy-panels .bg-vault {
-  --vault: #1f2e4a;
-  --vault-foreground: #ffffff;
-  --vault-muted: #c3cfe0;
-  --background: #1f2e4a;
-  --foreground: #ffffff;
-  --muted-foreground: #c3cfe0;
-  --secondary: #ffffff1f;
-  --secondary-foreground: #ffffff;
-  --accent: #ffffff33;
-  --muted: #ffffff14;
-  --card: #ffffff14;
-  --border: #ffffff2b;
-  --input: #ffffff59;
-  --ring: #9db4d9;
-  --primary: #ffffff;
-  --primary-foreground: #1f2e4a;
-  --gold: #ffffff;
-  --gold-foreground: #1f2e4a;
-  --gold-ink: #ffffff;
-  --success: #a7d9b8;
-  --destructive: #ffb3a6;
-  --chart-1: #c9d9e4;
-  --chart-2: #b9c8b1;
-  --chart-3: #8fa3c4;
+
+@media print {
+  /* The panel is the paper itself. The bars and dots on it keep their colours. */
+  .bg-navy,
+  .bg-vault {
+    background: none;
+    print-color-adjust: exact;
+  }
 }
 
 /* The stage of a demo (components/demo/Bench): lines are sage, what is active is white, and the payment itself is butter. */

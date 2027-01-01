@@ -16,7 +16,7 @@ export function Coin({ name, className, finish, style }: { name: string | null |
   return (
     <span
       aria-hidden
-      className={cn("font-display relative grid size-10 shrink-0 place-items-center rounded-[28%] leading-none", FINISH_CLASS[finish ?? finishFor(label)], className)}
+      className={cn("font-display relative grid size-10 shrink-0 place-items-center rounded-[28%] leading-none [print-color-adjust:exact]", FINISH_CLASS[finish ?? finishFor(label)], className)}
       style={style}
     >
       <span className="text-[1.05em]">{label.charAt(0).toUpperCase()}</span>

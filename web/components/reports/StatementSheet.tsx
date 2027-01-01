@@ -1,3 +1,4 @@
+import { Lockup } from "@/components/shell/Logo";
 import { restMoney } from "@/lib/merchant/format";
 import { dayText } from "@/lib/reports/days";
 import type { Statement } from "@/lib/reports/types";
@@ -13,6 +14,7 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
   const held = accounts.filter((account) => account.closing !== 0);
   return (
     <section aria-label="Statement" className="rise-in max-w-3xl">
+      <Lockup className="mb-7 hidden text-[1.7rem] text-[#455d49] print:flex" />
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 pb-7">
         <div className="min-w-0">
           <h2 className="font-display text-[2.1rem] leading-[0.95] break-words">{shop}</h2>
@@ -65,10 +67,10 @@ export function StatementSheet({ statement, shop, address }: { statement: Statem
 function Line({ name, amount, strong, total }: { name: string; amount: string; strong?: boolean; total?: boolean }) {
   return (
     <tr className={cn("border-b last:border-b-0", strong && "font-semibold", total && "border-t-foreground border-t-2 text-lg")}>
-      <th scope="row" className={cn("py-4 pr-4 text-left", !strong && "font-normal")}>
+      <th scope="row" className={cn("py-4 pr-4 text-left print:py-2.5", !strong && "font-normal")}>
         {name}
       </th>
-      <td className="tabular py-4 text-right whitespace-nowrap">{amount}</td>
+      <td className="tabular py-4 text-right whitespace-nowrap print:py-2.5">{amount}</td>
     </tr>
   );
 }

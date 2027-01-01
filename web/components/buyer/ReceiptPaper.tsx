@@ -21,7 +21,7 @@ export function ReceiptPaper({
   className?: string;
 }) {
   return (
-    <div className={cn("drop-shadow-[0_18px_24px_oklch(0_0_0/0.18)]", className)}>
+    <div className={cn("drop-shadow-[0_18px_24px_oklch(0_0_0/0.18)] print:drop-shadow-none", className)}>
       <div className="receipt-edge relative bg-[#fdfdfc] px-6 pt-7 pb-10 text-neutral-900">
         <div className="flex flex-col items-center text-center">
           {coin}

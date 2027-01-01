@@ -28,7 +28,7 @@ export function PosterSheet({ shop, title, price, url, call, note }: { shop: str
       <p className="font-display text-3xl">{call}</p>
       <p className="mt-2 text-lg text-neutral-600">{note}</p>
       <p className="mt-6 font-mono text-sm break-all text-neutral-600">{url.replace(/^https?:\/\//, "")}</p>
-      <Lockup className="mt-8 h-5 text-neutral-950" />
+      <Lockup className="mt-8 h-5 text-[#455d49]" />
     </main>
   );
 }
