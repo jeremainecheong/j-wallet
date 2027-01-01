@@ -273,7 +273,7 @@ export function RoundUpsDialog({ savings: { pots, roundUps }, onClose, onDone }:
             id="round-ups-pot"
             value={potId}
             onChange={(event) => setPotId(event.target.value)}
-            className="focus-visible:ring-ring/50 min-w-0 rounded-lg bg-transparent py-1 text-right font-medium outline-none focus-visible:ring-[3px]"
+            className="select-chevron focus-visible:ring-ring/50 -mr-2 min-w-0 appearance-none rounded-lg bg-transparent py-1 pr-8 text-right font-medium text-ellipsis outline-none focus-visible:ring-[3px]"
           >
             {pots.map(({ id, name }) => (
               <option key={id} value={id}>

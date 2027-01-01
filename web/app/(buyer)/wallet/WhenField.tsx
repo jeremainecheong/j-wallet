@@ -29,7 +29,7 @@ export function WhenField({ id, value, onChange, withNote = false }: { id: strin
           id={id}
           value={every}
           onChange={(event) => onChange({ ...value, every: event.target.value as When["every"], on: on || today })}
-          className="focus-visible:ring-ring/50 min-w-0 rounded-lg bg-transparent py-1 text-right font-medium outline-none focus-visible:ring-[3px]"
+          className="select-chevron focus-visible:ring-ring/50 -mr-2 min-w-0 appearance-none rounded-lg bg-transparent py-1 pr-8 text-right font-medium text-ellipsis outline-none focus-visible:ring-[3px]"
         >
           {CHOICES.map(([choice, label]) => (
             <option key={choice} value={choice}>

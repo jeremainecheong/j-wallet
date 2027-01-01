@@ -24,7 +24,7 @@ export function ClockForm({ timeZone, groups }: { timeZone: string; groups: Retu
           name="timeZone"
           defaultValue={timeZone}
           aria-describedby="shop-clock-hint"
-          className="border-input bg-card dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-10 min-w-0 flex-1 rounded-xl border px-3 text-base shadow-xs outline-none focus-visible:ring-[3px] md:text-sm"
+          className="border-input bg-card dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 select-chevron h-10 min-w-0 flex-1 appearance-none rounded-[0.875rem] border pr-9 pl-3.5 text-base text-ellipsis shadow-xs outline-none focus-visible:ring-[3px] md:text-sm"
         >
           {!known && <option value={timeZone}>{placeName(timeZone)}</option>}
           {groups.map(({ region, zones }) => (
