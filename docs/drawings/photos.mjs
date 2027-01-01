@@ -26,7 +26,7 @@ const VISITS = [
 ];
 const ITEMS = [/^Poppy seeds/, /^Herb pot/, /^Garden twine/];
 // The demo's own switcher and passing notes are not part of the app.
-const HIDE = "[data-sonner-toaster]{visibility:hidden!important}div.pointer-events-none.fixed.inset-x-3.z-40{display:none!important}";
+const HIDE = "[data-sonner-toaster]{visibility:hidden!important}[data-dock],div.pointer-events-none.fixed.inset-x-3.z-40{display:none!important}";
 
 async function shoot(browser) {
   for (const [door, device, pages] of VISITS) {
@@ -41,6 +41,7 @@ async function shoot(browser) {
       await page.goto(path);
       await page.addStyleTag({ content: HIDE });
       if (name === "till") await ringUp(page);
+      if (name === "spending") await fullMonth(page);
       if (name === "engine") await fire(page);
       if (name === "move") await replay(page);
       await page.waitForTimeout(2500); // figures count up, pictures load
@@ -67,6 +68,13 @@ async function ringUp(page) {
   }
 }
 
+// The month before, because the first days of a month have little to show.
+async function fullMonth(page) {
+  const before = new Date();
+  before.setUTCDate(0);
+  await page.getByRole("button", { name: new RegExp(`^${before.toLocaleString("en-US", { month: "short", timeZone: "UTC" })}`) }).first().click();
+}
+
 // A burst of payments, photographed once the last one has landed.
 async function fire(page) {
   await page.getByText("Answers get lost", { exact: true }).click();
@@ -81,6 +89,7 @@ async function replay(page) {
   await run.evaluate((slider) => slider.scrollIntoView({ block: "end" }));
   const { width } = await run.boundingBox();
   await run.click({ position: { x: width * 0.45, y: 60 } });
+  await page.evaluate(() => window.scrollBy({ top: 36, behavior: "instant" })); // past the line of text above the drawing
 }
 
 const data = (path, type) => `data:${type};base64,${readFileSync(path).toString("base64")}`;
@@ -106,7 +115,7 @@ const PICTURES = {
   shop: () => `<div class="stage" style="height:830px">${at("screen", "reports", 800, 230, 900)}${at("screen", "customers", 76, 170, 900)}
     ${words(76, 58, "Shop dashboard", "Customers and sales reports")}</div>`,
   phones: () => `<div class="stage leather" style="height:860px">${["wallet", "cards", "spending", "pots"].map((name, i) => at("phone", name, 70 + i * 376, i % 2 ? 190 : 150, 332)).join("")}
-    ${words(76, 58, "Customer app", "Wallet, shops, spending and savings")}</div>`,
+    ${words(76, 58, "Customer app", "Wallet, cards, spending and savings")}</div>`,
   engine: () => `<div class="stage" style="height:780px">${at("screen", "engine", 76, 190, 712)}${at("screen", "move", 812, 260, 712)}
     ${words(76, 58, "Engine and live migration", "500 concurrent payments with injected failures, and a shop moving to another database")}</div>`,
 };
