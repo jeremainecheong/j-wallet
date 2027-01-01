@@ -26,8 +26,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Request money", url: "/wallet?open=request" },
     ],
     screenshots: [
-      { src: "/brand/screen-wallet.webp", sizes: "780x1688", type: "image/webp", form_factor: "narrow", label: "Your balance and everything you do with it" },
-      { src: "/brand/screen-scan.webp", sizes: "780x1688", type: "image/webp", form_factor: "narrow", label: "Point the camera at a shop's code to pay" },
+      { src: "/brand/screen-home.webp", sizes: "780x1688", type: "image/webp", form_factor: "narrow", label: "Your balance and everything you do with it" },
+      { src: "/brand/screen-scanner.webp", sizes: "780x1688", type: "image/webp", form_factor: "narrow", label: "Point the camera at a shop's code to pay" },
     ],
   };
 }

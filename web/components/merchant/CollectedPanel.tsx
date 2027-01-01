@@ -23,7 +23,7 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
   const total = (list: Order[]) => list.reduce((sum, order) => sum + Number(order.amount), 0);
 
   return (
-    <section aria-label="Money collected" className="bg-vault ring-foil rise-in relative isolate overflow-hidden rounded-[1.75rem] lg:grid lg:grid-cols-[minmax(0,1fr)_15rem]">
+    <section aria-label="Money collected" className="bg-vault rise-in relative isolate overflow-hidden rounded-[1.75rem] lg:grid lg:grid-cols-[minmax(0,1fr)_15rem]">
       <div className="min-w-0 p-6 md:px-8 md:py-7">
         <TrendChart key={`${range}${currency}`} points={points} label={`Collected each day, last ${range} days`} className="text-chart-1 mt-6 h-28 cursor-crosshair md:h-36">
           {(day) => (

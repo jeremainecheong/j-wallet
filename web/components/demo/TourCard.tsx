@@ -41,7 +41,7 @@ export function TourCard({ tour }: { tour: Tour }) {
   return (
     <section
       aria-label="Follow one sale"
-      className="bg-vault ring-foil view-in pointer-events-auto w-full max-w-md rounded-3xl p-4 shadow-2xl sm:p-5"
+      className="bg-vault view-in pointer-events-auto w-full max-w-md rounded-3xl p-4 shadow-2xl sm:p-5"
     >
       <div className="flex items-center gap-1.5">
         <p className="sr-only">

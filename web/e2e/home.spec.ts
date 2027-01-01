@@ -30,7 +30,7 @@ test.describe("with motion", () => {
     await page.goto("/");
     const scene = page.locator("main video").first();
     await expect.poll(() => scene.evaluate((video: HTMLVideoElement) => video.ended)).toBe(true);
-    await expect(page.getByRole("img", { name: /^A burgundy leather wallet/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /^A sage green leather wallet/ })).toBeVisible();
     if (isMobile) return;
     await page.getByRole("button", { name: "Play it again" }).click();
     await expect.poll(() => scene.evaluate((video: HTMLVideoElement) => video.ended)).toBe(false);

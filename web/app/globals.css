@@ -286,15 +286,6 @@ body:has([data-dock]) {
   letter-spacing: -0.03em;
 }
 
-/* Pale sage on text: the accent clause inside a headline. */
-@utility text-foil {
-  font-style: normal;
-  background: linear-gradient(100deg, #dbe5d5, #b9c8b1);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 /* One solid block of colour on a light page, for the thing it is about. Put class "dark" beside it. */
 @utility bg-navy {
   background: #1f2e4a;
@@ -346,21 +337,6 @@ body:has([data-dock]) {
     pointer-events: none;
     content: "";
   }
-}
-/* The same thread in one line, along the bottom of a wide piece. */
-@utility seam {
-  position: relative;
-  &::after {
-    position: absolute;
-    inset: auto 0 0.8rem;
-    height: 5px;
-    background: url("/art/wallet/seam.svg") 50% 0 / 13px 5px repeat-x;
-    content: "";
-  }
-}
-@utility ring-foil {
-  box-shadow:
-    inset 0 0 0 1px #161a170d;
 }
 @keyframes rise {
   from {
@@ -770,7 +746,7 @@ main:focus {
   }
 }
 
-/* Struck metal for coins: a conic sweep reads as light turning on a flat face. */
+/* The plain colours behind somebody's initial. */
 @utility coin-silver {
   background: #dde6d8;
 }
@@ -808,38 +784,6 @@ main:focus {
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     transition: none;
-  }
-}
-
-/* A card that leans toward the pointer; ::after is the light sliding over it. */
-@utility tilt {
-  perspective: 1100px;
-  & > * {
-    transform: rotateX(calc((0.5 - var(--ty, 0.5)) * 11deg)) rotateY(calc((var(--tx, 0.5) - 0.5) * 14deg));
-    transition: transform 0.7s var(--ease-out-expo);
-  }
-  & > *::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(26rem 18rem at calc(var(--tx, 0.8) * 100%) calc(var(--ty, 0) * 100%), oklch(1 0 0 / 0.26), transparent 62%);
-    opacity: 0;
-    transition: opacity 0.4s ease-out;
-  }
-  &[data-lit] > * {
-    transition-duration: 0.14s;
-    transition-timing-function: ease-out;
-  }
-  &[data-lit] > *::after {
-    opacity: 1;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    & > * {
-      transform: none;
-      transition: none;
-    }
   }
 }
 

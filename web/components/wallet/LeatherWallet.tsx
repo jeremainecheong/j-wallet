@@ -17,7 +17,7 @@ const STANDING = 4;
 const keyOf = ({ merchantId, credit }: ShopReward) => `${merchantId}${credit.currency}`;
 const steps = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
-// The wallet as one object: burgundy leather, a card for every shop standing in it, the holder's own jwallet card in front,
+// The wallet as one object: sage green leather, a card for every shop standing in it, the holder's own jwallet card in front,
 // and whatever is most useful on the leather itself (children). Tap a card to lift it and read it.
 // Every length follows the wallet's own width, so it is the same object on a phone and on a wide page.
 export function LeatherWallet({
