@@ -2,9 +2,9 @@
 
 import { Fragment } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Activity, Award, BookOpen, Browser, Contacts, Gavel, Gift, IdBadge, Invoice, Key, Landmark, LayoutDashboard, Mail, MapPin, QrCode, Receipt, Repeat, Scale, ShieldAlert, ShieldCheck, Settings, ShoppingCart, Store, Switches, Tag, TrendingUp, Users, UserRound, Wallet, Webhook, type Icon } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { useHere } from "./useHere";
 
 // Icons by name so server layouts can pass plain data.
 const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, subscriptions: Repeat, website: Browser, invoices: Invoice, till: Store, store: ShoppingCart, payouts: Landmark, webhooks: Webhook, recon: Scale, disputes: Gavel, ledger: BookOpen, audit: ShieldCheck, risk: ShieldAlert, protection: ShieldCheck, keys: Key, team: Users, customers: Contacts, billing: Receipt, settings: Settings, rewards: Award, discounts: Tag, locations: MapPin, staff: IdBadge, incidents: Activity, features: Switches, questions: Mail, personalData: UserRound, deals: Wallet, gifts: Gift } satisfies Record<
@@ -66,5 +66,5 @@ export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathnam
 }
 
 export function ConsoleNav({ items }: { items: NavItem[] }) {
-  return <ConsoleNavLinks items={items} pathname={usePathname()} />;
+  return <ConsoleNavLinks items={items} pathname={useHere()} />;
 }

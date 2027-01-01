@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { showInStrip } from "@/components/shell/ConsoleNav";
+import { useHere } from "@/components/shell/useHere";
 import { useNewOrders } from "@/lib/store/useQueue";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ export type TillTab = { href: string; label: string };
 
 // shop: whose online orders to count beside their tab.
 export function TillNav({ tabs, shop }: { tabs: TillTab[]; shop: string }) {
-  const pathname = usePathname();
+  const pathname = useHere();
   const waiting = useNewOrders(shop);
   return (
     <nav aria-label="Till" className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
