@@ -14,7 +14,7 @@ type Params = Promise<{ slug: string }>;
 // Between the basket and paying: when to pick it up, and a name to call.
 export default function StoreCheckoutPage({ params }: { params: Params }) {
   return (
-    <BuyerShell>
+    <BuyerShell kept>
       <div className={CHECKOUT}>
         <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
           <Place params={params} />

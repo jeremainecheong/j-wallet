@@ -39,16 +39,24 @@ test("a new shop opens its store, and someone without an account orders ahead an
   const buyer = await anotherPhone(browser, info);
 
   await test.step("choose, pick a time and pay", async () => {
+    const goOn = async () => {
+      await buyer.getByRole("button", { name: /2 items/ }).click();
+      await buyer.getByRole("link", { name: "Choose a pickup time" }).filter({ visible: true }).click();
+      await expect(buyer.getByRole("heading", { name: "When do you want it?" })).toBeVisible();
+    };
+    const note = buyer.getByLabel("Note for the shop (optional)").filter({ visible: true });
     await buyer.goto(address);
     await expectUsable(buyer);
     await buyer.getByRole("button", { name: /^Rye loaf/ }).click();
     await buyer.getByRole("button", { name: "One Rye loaf more" }).click();
     await expectUsable(buyer);
     await buyer.getByRole("button", { name: /^Add/ }).click();
-    await buyer.getByRole("button", { name: /2 items/ }).click();
-    await buyer.getByRole("link", { name: "Choose a pickup time" }).filter({ visible: true }).click();
-    await expect(buyer.getByRole("heading", { name: "When do you want it?" })).toBeVisible();
+    await goOn();
     await expectUsable(buyer);
+    await note.fill("In slices, please");
+    await buyer.getByRole("link", { name: "Change your basket" }).click();
+    await goOn();
+    await expect(note).toHaveValue("In slices, please");
     await buyer.getByLabel("Name to call").filter({ visible: true }).fill("June");
     await buyer.getByRole("button", { name: /\$18\.00/ }).click();
     await payByCard(buyer, "$18.00");

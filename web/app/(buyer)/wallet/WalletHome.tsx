@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { WalletNav, useWalletView, type WalletView } from "@/components/buyer/WalletNav";
+import { Afresh } from "@/components/shell/Afresh";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MoneyRequest } from "@/graphql/requests";
@@ -371,7 +372,10 @@ function SignedIn({
         )}
         {view === "spending" && <SpendingView currency={wallet.currency} version={version} />}
         {view === "activity" && (
-          <ActivityView history={history} currency={wallet.currency} version={version} onOpen={openReceipt} onStatements={() => go("statements")} onSpending={() => go("spending")} />
+          // Searches are for now, and not for the next visit.
+          <Afresh>
+            <ActivityView history={history} currency={wallet.currency} version={version} onOpen={openReceipt} onStatements={() => go("statements")} onSpending={() => go("spending")} />
+          </Afresh>
         )}
         {view === "statements" && <StatementsView currency={wallet.currency} version={version} />}
         {view === "cards" && <CardsView hasAccount={email !== null} saved={saved} bank={bank} onBankChanged={onRefresh} />}

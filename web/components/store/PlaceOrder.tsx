@@ -18,7 +18,7 @@ import { graphql, GraphQLRequestError } from "@/lib/graphql";
 import { restMoney } from "@/lib/merchant/format";
 import { due, orderLines, shelf } from "@/lib/store/basket";
 import { clock, dateIn, dayName, inline, moment } from "@/lib/store/times";
-import { rememberPlaced, useBasket } from "@/lib/store/useBasket";
+import { rememberPlaced, useBasket, usePlaced } from "@/lib/store/useBasket";
 import { MIN_TOTAL, reprice } from "@/lib/till/cart";
 import { store as keep, stored } from "@/lib/till/store";
 import { cn } from "@/lib/utils";
@@ -52,8 +52,18 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
   // The same request keeps its key, so pressing again after a lost answer never orders twice.
   const sent = useRef<{ body: string; key: string } | null>(null);
 
-  // The page is kept when someone moves on to pay. Coming back finds it as it was, ready to press again.
+  // The page is kept when someone moves on to pay or looks at the shelves again. Coming back finds it as it was, ready to press
+  // again. Once that order is paid, the next one has a time and a note of its own.
   useEffect(() => () => setBusy(false), []);
+  const paid = usePlaced().filter((one) => one.paid && one.slug === store.slug).map(({ code }) => code).join();
+  const [ended, setEnded] = useState(paid);
+  if (paid !== ended) {
+    setEnded(paid);
+    setLater(false);
+    setDay(null);
+    setChosen(null);
+    setNote("");
+  }
 
   const money = (minor: number) => restMoney(minor, currency);
   const { total } = due(cart, tax);

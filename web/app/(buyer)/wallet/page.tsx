@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Wallet" };
 
 export default function WalletPage() {
   return (
-    <BuyerShell walletLink={false}>
+    <BuyerShell walletLink={false} kept>
       <EarlyFetch
         requests={[
           { query: WALLET_QUERY, variables: { currency: "USD" } },
