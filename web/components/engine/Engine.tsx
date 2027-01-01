@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usd } from "@/components/demo/LiveFeed";
 import { ArrowRight, Loader2, Play } from "@/components/icons";
 import { STAGE } from "@/components/demo/Bench";
 import { Button } from "@/components/ui/button";
 import { over, right, TROUBLES, type Burst, type Hall, type Trouble } from "@/lib/demo/burst";
+import { calm } from "@/lib/motion/calm";
 import { cn } from "@/lib/utils";
 import { Books } from "./Books";
 import { Ring } from "./Ring";
@@ -31,6 +32,15 @@ export function Engine() {
   const [size, setSize] = useState(500);
   const [trouble, setTrouble] = useState<Trouble>("none");
   const running = burst !== null && !over(burst) && no?.why !== "unavailable";
+  // On a phone the button is below the stage, and the show is on the stage.
+  const stage = useRef<HTMLDivElement>(null);
+  const playing = running && mine;
+  useEffect(() => {
+    if (!playing) return;
+    const { top, bottom } = stage.current!.getBoundingClientRect();
+    const middle = (top + bottom) / 2;
+    if (middle < 0 || middle > window.innerHeight) stage.current!.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+  }, [playing]);
   const busy = firing || running || no?.why === "building" || (no?.why !== "unavailable" && hall !== null && !hall.ready);
 
   return (
@@ -90,7 +100,7 @@ export function Engine() {
             </div>
           </form>
         </div>
-        <div className={cn(STAGE, "rise-in grid place-items-center max-lg:order-2 max-sm:px-2.5 max-sm:pt-2.5 max-sm:pb-7 sm:p-6 lg:min-h-[max(35rem,calc(100dvh-10rem))]")} style={{ "--i": 1 } as React.CSSProperties}>
+        <div ref={stage} className={cn(STAGE, "rise-in grid scroll-mt-3 place-items-center max-lg:order-2 max-sm:px-2.5 max-sm:pt-2.5 max-sm:pb-7 sm:p-6 sideways:sticky sideways:top-3 sideways:px-3 sideways:pt-3 sideways:pb-6 lg:min-h-[max(35rem,calc(100dvh-10rem))]")} style={{ "--i": 1 } as React.CSSProperties}>
           <Ring names={hall?.people ?? NAMES} burst={burst} total={hall?.total ?? 1200_00} />
         </div>
       </section>

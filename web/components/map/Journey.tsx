@@ -12,6 +12,7 @@ import { calm } from "@/lib/motion/calm";
 import { cn } from "@/lib/utils";
 import { Atlas, LEG } from "./Atlas";
 import { Clockwork } from "./Clockwork";
+import { useFollow } from "./useFollow";
 import { useTrip, type No, type Whose } from "./useTrip";
 import { useWalk } from "./useWalk";
 
@@ -34,6 +35,8 @@ export function Journey({ recorded }: { recorded: TripWire }) {
   const { at, last, walking, stand, walk } = useWalk(steps, live && certain(live, steps), reading);
   const [way, setWay] = useState<Way>("card");
   const [chosen, setChosen] = useState<PlaceId | null>(null);
+  // Somebody pressed Pay or Play.
+  const [asked, setAsked] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
 
   // The payment that is there when the page opens sets off by itself once it is in view, for those who do not mind things moving.
@@ -69,6 +72,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
   // The map sets off with the press and lights up as the parts report.
   async function pay() {
     setChosen(null);
+    setAsked(true);
     stand();
     walk(!calm());
     if (await send(way)) {
@@ -79,11 +83,9 @@ export function Journey({ recorded }: { recorded: TripWire }) {
     stand(last);
   }
 
-  // On a phone the map is below the button, so it comes into view once the payment was taken on.
-  const taken = sending && walking && last > 0;
-  useEffect(() => {
-    if (taken && window.matchMedia("(max-width: 63.99rem)").matches) stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [taken]);
+  // On a phone the map is below the button. It comes into view once the payment was taken on, and goes along with it. The one that
+  // plays by itself when the page opens leaves the page where it is.
+  useFollow(stage, asked && walking && (!sending || last > 0), at);
 
   const now = sending && at < 0 && !walking ? last : at;
 
@@ -151,6 +153,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
                       disabled={!ready}
                       onClick={() => {
                         if (!walking && now === last) stand(0);
+                        setAsked(true);
                         walk(!walking);
                       }}
                     >
