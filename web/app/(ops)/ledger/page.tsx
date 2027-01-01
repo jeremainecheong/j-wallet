@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { ArtIcon } from "@/components/art-icons";
 import { DataError, Empty, Loaded, OpsHead, Pill } from "@/components/ops/parts";
@@ -35,7 +36,7 @@ async function LedgerContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <form method="get" role="search" className="flex flex-wrap items-end gap-3">
+      <Form action="/ledger" role="search" className="flex flex-wrap items-end gap-3">
         <div className="grid min-w-0 flex-1 basis-72 gap-2">
           <Label htmlFor="ledger-number">Payment, payout, refund or dispute number</Label>
           <Input key={q} id="ledger-number" name="q" defaultValue={q} placeholder="041d223f-001d-4962-89d6-8a460a4f8dfe" required autoComplete="off" spellCheck={false} className="h-14 px-5 font-mono text-sm md:text-base" />
@@ -43,7 +44,7 @@ async function LedgerContent({ searchParams }: { searchParams: SearchParams }) {
         <Button type="submit" size="xl" className="max-sm:w-full">
           Look up
         </Button>
-      </form>
+      </Form>
       {q ? (
         <Results q={q} />
       ) : (

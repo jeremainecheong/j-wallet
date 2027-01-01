@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight, Plus, Search } from "@/components/icons";
@@ -82,12 +83,12 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       <section aria-label={kind === "quote" ? "Quotes" : "Invoices"} className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Tabs label="Show" items={(["invoice", "quote"] as const).map((each) => ({ label: each === "quote" ? "Quotes" : "Invoices", href: address({ kind: each }), on: each === kind }))} tab="h-10 text-base" />
-          <form action="/dashboard/invoices" role="search" className="relative lg:w-80">
+          <Form action="/dashboard/invoices" role="search" className="relative lg:w-80">
             {kind === "quote" && <input type="hidden" name="kind" value="quote" />}
             {status !== "all" && <input type="hidden" name="status" value={status} />}
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2" aria-hidden />
             <Input key={view.q} type="search" name="q" defaultValue={view.q} placeholder="Customer or number" aria-label={`Search ${kind}s`} className="h-11 pr-4 pl-11" />
-          </form>
+          </Form>
         </div>
         <Tabs label="Status" items={INVOICE_TABS[kind].map(([id, label]) => ({ label, href: address({ kind, status: id, q: view.q }), on: id === status }))} className="-mx-4 px-4 md:mx-0 md:px-0" />
         {page.data.length === 0 ? (
