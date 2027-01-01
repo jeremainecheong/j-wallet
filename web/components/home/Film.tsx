@@ -5,7 +5,7 @@ import { Loader2, Play, X } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 // Browsers keep the film for a month, so a new cut needs a new address.
-const FILM = "/film/every-shop.mp4?v=own-letters";
+const FILM = "/film/every-shop.mp4?v=people";
 
 // The launch film, one quiet link away. Nothing of it is fetched before someone presses play. The words are on screen in the
 // film itself, and the music starts with it, because pressing play is a clear yes to sound.
@@ -50,7 +50,7 @@ export function Film({ className }: { className?: string }) {
           {state === "loading" ? <Loader2 className="size-4 animate-spin" /> : <Play className="size-4" />}
         </span>
         <span aria-live="polite">{state === "failed" ? "It did not load. Try again" : "Watch the film"}</span>
-        {state !== "failed" && <span className="text-muted-foreground tabular font-normal">0:42</span>}
+        {state !== "failed" && <span className="text-muted-foreground tabular font-normal">0:29</span>}
       </a>
       <dialog
         ref={room}
@@ -76,7 +76,7 @@ export function Film({ className }: { className?: string }) {
           preload="none"
           playsInline
           controls
-          aria-label="The jwallet film, 42 seconds"
+          aria-label="The jwallet film, 29 seconds"
           onPlaying={() => setState("playing")}
           onEnded={() => room.current?.close()}
           onError={fail}
