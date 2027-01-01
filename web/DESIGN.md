@@ -9,9 +9,9 @@ Read it before changing a screen.
 2. **Protagonist.** Wallet: the balance and four actions under it. Checkout: the amount and the Pay button, which stays in reach
    on a phone. Dashboard: the orders table. Ops: the exception queue.
 3. **Baseline and deviation.** Consumer pay apps (a wallet with a tab bar, cards beside the balance, one-tap checkout), but the wallet
-   is a wallet: leather, stitching, and cards that look like cards. What was turned down on the way: green and gold, plain
-   black and white ("too simplistic and too monochrome"), silver coins ("too crypto"), white and empty pages, a felt pocket
-   ("not wallet-y, payments-y enough"), and a site all in burgundy ("no balance", "really hard to use").
+   is a wallet: leather, stitching, and cards that look like cards. What was tried and dropped on the way: green and gold, plain
+   black and white (too simple), silver coins (read as crypto), white and empty pages, a felt pocket
+   (said little about wallets or payments), and a site all in burgundy (unbalanced and hard to use).
 4. **Direction.** White pages with one large thing on each, and three colours that each have a job. **Sage** is the brand: the logo, the one filled
    button (in the header as well; black only marks the chosen one of several), pale panels (`bg-vault`). **Navy** is for what a page is about: at most one block of it (`bg-navy` with `dark` beside it). Inside the
    dashboard and the till `bg-vault` is that block (`navy-panels`), so use `bg-accent` there for a pale panel. **Pale yellow** (`#f7e8ae`, "butter") is the
@@ -25,8 +25,7 @@ Read it before changing a screen.
    the wallet itself: the foot of every public page (`components/site/Foot`, its pocket with the name pressed in) and the empty one of a page that is
    not there (`EmptyPocket`). It is a middle sage, so the words on it are ink and its button is `#2c4033`. The token `--gold` is what stands out on a
    panel; its name is history.
-5. **Type, colour, key visual.** Titles and large amounts are in Jwallet Display, a face of our own, drawn from nothing in `design/type`. Its dots are plain and round: the flap is the dot in the logo and nowhere else ("abit excessive to have the flap on
-   every dot"). So the name is never typed as a logo, it is always the drawing. `font-display` and `font-figure` set the face: weight 700, no tightening,
+5. **Type, colour, key visual.** Titles and large amounts are in Jwallet Display, a face of our own, drawn from nothing in `design/type`. Its dots are plain and round: the flap is the dot in the logo and nowhere else, because a flap on every dot is too much. So the name is never typed as a logo, it is always the drawing. `font-display` and `font-figure` set the face: weight 700, no tightening,
    because the spacing is in the letters, and figures of equal width in amounts. It has one axis, weight from 600 to 800, and the accents of Western,
    Central and Northern Europe. The file is in `public/fonts` and not in `app`, because the emails fetch it from there too (`ruby/mailer`). What is read, and everything under 18 px, is Hanken Grotesk; Geist Mono only for ids. Sentence
    case everywhere, no small capitals, and nothing under 14 px (`text-xs` is 14 px here). `--success` / `--warning` / `--destructive` are for money states only. Shops' own cards keep their own colours
@@ -37,7 +36,7 @@ Read it before changing a screen.
    Logo: our name in our own letters, with "Flap", a wallet reduced to one shape and one curve, as the dot on its j.
    The name stands by itself (`Lockup`), never with a second symbol beside it; where there is no room for a name the symbol stands alone, white on
    its sage tile (`LogoMark`). Sage on light, white on sage, navy, dark pages and dark pictures, never black or yellow (`--logo`), flat, never with a
-   gradient. Under the pointer the dot hops and its lid opens once. Icons: our own set.
+   gradient. Under the pointer the dot hops and its lid opens once. Icons: our own set, drawn by hand and not put together from basic shapes.
    Small set, `components/icons.tsx`: 24 grid, filled outlines and never plain strokes. Bodies are lit from the top left, so a line is
    about 1.3 on the light side and 2.2 in shadow; open strokes follow a slanted nib with flat ends; one solid detail
    anchors most drawings. Use them at 16, 20 or 24 px, always with a text label on navigation. The drawings live in `design/icons` (`glyphs.py`); `build.py` there
