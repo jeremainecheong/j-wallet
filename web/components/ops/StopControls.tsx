@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { allowProduct, stopProduct } from "@/app/(ops)/customers/actions";
 import { Form } from "@/components/Form";
@@ -11,6 +11,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { productWords, STOP_REASONS, type CustomerKind } from "@/lib/ops/customers";
+import { useAction } from "@/lib/reach";
 
 type Who = { kind: CustomerKind; id: string; name: string };
 
@@ -40,7 +41,7 @@ export function StopButton({ who, product }: { who: Who; product: string }) {
 // Mounted with the dialog, so every opening is a new request with its own key.
 function StopForm({ who, product, done }: { who: Who; product: string; done: () => void }) {
   const [key] = useState(() => crypto.randomUUID());
-  const [state, action, pending] = useActionState(stopProduct, null);
+  const [state, action, pending] = useAction(stopProduct);
   const words = productWords(product);
   useEffect(() => {
     if (!state?.ok) return;
@@ -85,7 +86,7 @@ function StopForm({ who, product, done }: { who: Who; product: string; done: () 
 
 export function AllowButton({ who, product, stopId }: { who: Who; product: string; stopId: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(allowProduct, null);
+  const [state, action, pending] = useAction(allowProduct);
   const words = productWords(product);
   // The page drops this button with the stop, so there is nothing to close here.
   return (

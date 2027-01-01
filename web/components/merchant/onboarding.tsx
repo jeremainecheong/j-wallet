@@ -3,7 +3,7 @@
 import { Form } from "@/components/Form";
 import { AlertCircle, ArrowRight, Loader2 } from "@/components/icons";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { startOnboarding } from "@/app/(merchant)/dashboard/actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAction } from "@/lib/reach";
 
 // The verdict lands moments after the merchant comes back from the hosted
 // page: look again a few times, further apart, then leave it to a reload.
@@ -32,7 +33,7 @@ export function RefreshWhileChecking() {
 
 export function OnboardingButton({ submitted, label }: { submitted: boolean; label: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(startOnboarding, null);
+  const [state, action, pending] = useAction(startOnboarding);
   const form = (
     <Form action={action} className="grid gap-4">
       <input type="hidden" name="submitted" value={submitted ? "1" : "0"} />

@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import type { ActionResult } from "@/lib/actionResult";
 import { formatMoney } from "@/lib/ops/format";
 import { OPERATIONS, SIGNALS, SIGNALS_OF } from "@/lib/ops/risk";
+import { sendForm } from "@/lib/reach";
 import { ui as styles } from "./ui";
 
 const MAX_CONDITIONS = 5;
@@ -137,7 +138,7 @@ function RuleForm({ onDone }: { onDone: () => void }) {
   // What was tried stops being true as soon as anything in the form changes.
   const [trial, setTrial] = useState<Trial | null>(null);
   const [state, action, pending] = useActionState<ActionResult<{ trial?: Trial }>, FormData>(async (previous, form) => {
-    const result = await saveRule(previous, form);
+    const result = await sendForm(saveRule, previous, form);
     if (result?.ok && result.trial) setTrial(result.trial);
     else if (result?.ok) {
       toast.success("The rule is on");

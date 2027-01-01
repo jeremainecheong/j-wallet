@@ -6,7 +6,7 @@ import { signOut } from "../actions";
 import { ArrowLeft } from "@/components/icons";
 import { AccountPage, Asking } from "@/components/team/AccountPage";
 import { JoinRow, SetUpForm } from "@/components/team/SetUpForms";
-import { SubmitButton } from "@/components/SubmitButton";
+import { LeaveForm, SubmitButton } from "@/components/SubmitButton";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { currentProfile } from "@/lib/team/api";
@@ -62,12 +62,12 @@ async function Welcome() {
             </Link>
           </Button>
         ) : (
-          <form action={signOut} className="flex flex-wrap items-center justify-center">
+          <LeaveForm action={signOut} className="flex flex-wrap items-center justify-center">
             <span className="break-all">Signed in as {user.email}.</span>
             <SubmitButton variant="link" className="text-foreground px-1.5">
               Use another email
             </SubmitButton>
-          </form>
+          </LeaveForm>
         )}
       </div>
     </>

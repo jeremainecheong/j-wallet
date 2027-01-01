@@ -58,8 +58,12 @@ Read it before changing a screen.
    page. One curve for what arrives (`--ease-out-expo`), a faster one for what leaves. A press answers within 100 ms, a small control takes up to
    240, a panel up to 420, a picture up to 900, and a celebration happens once, with few pieces, in under two seconds (`lib/motion/burst`).
    The news comes first and the show after it: a page says "Paid" the moment it is, with the way on beside it, and nobody waits for movement to
-   end. Every press that asks the server shows at once that it is at work (`SubmitButton` for a form with nothing else to say). In the demo a wait
+   end. A press while one page slides into the next ends the slide and counts (`lib/motion/slides`). Every press that asks the server shows at once
+   that it is at work (`SubmitButton` for a form with nothing else to say). In the demo a wait
    also has an end (`lib/within`): after eight seconds without a word from the server the page says so and offers to try again, or plays a recording.
+   When nobody answers, nothing is lost. A page waits for the connection and goes on by itself (`components/app/Lost`). A form, which asks through
+   `useAction`, `useToastAction` or `sendForm` (`lib/reach`), keeps what was typed and goes out again only when somebody presses: a refund must not
+   follow minutes after its owner gave up on it (`lib/sentOnce`). "It will not happen twice" is said only by a form that carries a key.
    Everything is a step away from still: nothing runs off screen, and under reduced motion (`lib/motion/calm`, `motion-reduce:`) what moved fades or
    is simply there. The pieces, in `app/motion.css`, `components/motion` and `lib/motion`: `Pointer` (what leans or turns to the pointer), `Lit` (light
    that follows it over leather), `Page` (one page gives way to the next), `RollingMoney`, `PaidTick`, `fly` (a thing goes where it was put),

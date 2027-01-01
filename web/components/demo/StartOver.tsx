@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { startOver } from "@/app/demo/actions";
 import { RotateCcw } from "@/components/icons";
+import { reach } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 // Asks once more before it clears the world for everyone in it.
@@ -16,7 +17,7 @@ export function StartOver({ className }: { className?: string }) {
   async function go() {
     if (!asking) return setAsking(true);
     setBusy(true);
-    const { ok } = await startOver();
+    const { ok } = await reach(() => startOver());
     setBusy(false);
     setAsking(false);
     if (ok) router.push("/demo");

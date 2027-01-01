@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
+import { toast } from "sonner";
 import { signOut } from "@/app/(account)/actions";
 import { openBusiness } from "@/app/(merchant)/dashboard/teamActions";
 import { ShopMark } from "@/components/brand/ShopMark";
@@ -14,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { reach } from "@/lib/reach";
 import { roleLabel } from "@/lib/team/roles";
 import { can, type Team } from "@/lib/team/team";
 
@@ -22,7 +24,12 @@ import { can, type Team } from "@/lib/team/team";
 export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean }) {
   const { organisation, organisations, user, mode, invites, merchantId } = team;
   const [going, go] = useTransition();
-  const open = (merchant: string) => go(() => openBusiness(merchant));
+  const leave = (how: () => Promise<void>) =>
+    go(async () => {
+      const unheard = await reach(how);
+      if (unheard) toast.error(unheard.error);
+    });
+  const open = (merchant: string) => leave(() => openBusiness(merchant));
 
   return (
     <DropdownMenu>
@@ -98,7 +105,7 @@ export function BusinessMenu({ team, compact }: { team: Team; compact?: boolean 
             <BookOpen /> Help
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem className="rounded-lg py-2" onSelect={() => go(() => signOut())}>
+        <DropdownMenuItem className="rounded-lg py-2" onSelect={() => leave(signOut)}>
           <LogOut /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

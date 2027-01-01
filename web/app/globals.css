@@ -296,6 +296,15 @@ body:has([data-dock]) {
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+  /* A day that is not chosen yet is as quiet as any other hint in a field. */
+  input[type="date"][value=""]:not(:focus)::-webkit-datetime-edit {
+    color: var(--muted-foreground);
+  }
+  /* Selected text is ours too, not the browser's blue. It reads the same on white, on leather and in the dark. */
+  ::selection {
+    background: #b9ccb2;
+    color: #161a17;
+  }
 }
 
 /* A buyer surface: a hairline on white, no shadow (see DESIGN.md). */

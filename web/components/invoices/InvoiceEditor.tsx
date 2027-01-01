@@ -19,6 +19,7 @@ import { lineAmount, type InvoiceDocument } from "@/lib/invoices/document";
 import { blankLine, CURRENCY, named, previewOf, toBody, type Draft, type DraftLine, type Offered, type Problem } from "@/lib/merchant/invoiceDraft";
 import type { Invoice } from "@/lib/merchant/invoices";
 import { formatMoney, parseMoney } from "@/lib/money";
+import { sendForm } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 import { InvoicePaper } from "./InvoicePaper";
 
@@ -393,7 +394,7 @@ function SendDialog({ invoice, shop, onClose, onSent }: { invoice: Invoice; shop
     const form = new FormData();
     form.set("id", invoice.id);
     form.set("email", String(how === "email"));
-    const answer = await sendInvoice(null, form).catch(() => ({ ok: false as const, error: "Check your connection.", retry: true }));
+    const answer = await sendForm(sendInvoice, null, form);
     setSending(null);
     setState(answer);
     if (!answer?.ok) return;

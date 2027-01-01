@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
+import { Lost } from "@/components/app/Lost";
 import { DemoDock } from "@/components/demo/DemoDock";
 import { Pointer } from "@/components/motion/Pointer";
 import { ThemeProvider } from "@/components/shell/ThemeProvider";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           )}
           {children}
           <Pointer />
+          <Lost />
           {/* At the top: on a phone the bottom edge holds the tab bar, the Pay button and every sheet's own message. */}
           <Toaster className="print:hidden" richColors closeButton position="top-center" mobileOffset={{ top: "calc(4.5rem + env(safe-area-inset-top))" }} />
         </ThemeProvider>

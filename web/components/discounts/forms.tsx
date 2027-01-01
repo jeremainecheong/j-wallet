@@ -133,7 +133,7 @@ function Fields() {
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor="discount-once" className="block font-normal">
           <span className="block font-medium">Once per customer</span>
-          <span className="text-muted-foreground block text-sm">They sign in to use it.</span>
+          <span className="text-muted-foreground mt-0.5 block text-sm leading-5">They sign in to use it.</span>
         </Label>
         <Switch id="discount-once" name="once_per_customer" checked={once} onCheckedChange={setOnce} />
       </div>

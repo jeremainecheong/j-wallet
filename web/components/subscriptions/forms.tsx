@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { changePlan, changeSubscriber, createPlan, handOver } from "@/app/(merchant)/dashboard/subscriptions/actions";
 import { Loader2, Plus } from "@/components/icons";
 import { ShareLink } from "@/components/links/ShareLink";
@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import { counted, includesText } from "@/lib/includes";
 import { headCount, people, termsText, who, type Plan, type Subscriber } from "@/lib/merchant/subscriptions";
+import { useAction } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 const PERIODS = [
@@ -37,7 +38,7 @@ type Fields = Record<string, string>;
 const EMPTY: Fields = { period: "month:1", includes_every: "day" };
 
 export function NewPlanDialog() {
-  const [state, submit, pending] = useActionState(createPlan, null);
+  const [state, submit, pending] = useAction(createPlan);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   // React empties a form after each submit, so what was typed is kept here for a second try.
@@ -96,7 +97,7 @@ export function NewPlanDialog() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="plan-description">What do people get? (optional)</Label>
-              <Textarea {...field("description")} placeholder="Any size, every day we are open." maxLength={280} />
+              <Textarea {...field("description")} placeholder="One visit on any day we are open." maxLength={280} />
             </div>
             <Included typed={typed} field={field} onEvery={(every) => setTyped((all) => ({ ...all, includes_every: every }))} />
             <fieldset>

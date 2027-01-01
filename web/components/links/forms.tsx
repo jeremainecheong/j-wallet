@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { changePaymentLink, createPaymentLink } from "@/app/(merchant)/dashboard/actions";
 import { Loader2, Plus } from "@/components/icons";
@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { PaymentLink } from "@/lib/merchant/api";
+import { useAction } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 import { ShareLink } from "./ShareLink";
 
@@ -30,7 +31,7 @@ const PRICING = [
 ] as const;
 
 export function NewLinkDialog() {
-  const [state, submit, pending] = useActionState(createPaymentLink, null);
+  const [state, submit, pending] = useAction(createPaymentLink);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   const made = dialog.shown?.ok ? dialog.shown : null;
@@ -96,7 +97,7 @@ function LinkFields() {
       </div>
       <div className="grid gap-2">
         <Label htmlFor="link-description">Description (optional)</Label>
-        <Textarea {...field("description")} placeholder="Two hours, all beans included." maxLength={280} />
+        <Textarea {...field("description")} placeholder="Two hours, with clay and firing." maxLength={280} />
       </div>
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="mb-2 text-sm font-medium">Price</legend>
@@ -143,7 +144,7 @@ function LinkFields() {
 }
 
 export function EditLinkDialog({ link }: { link: PaymentLink }) {
-  const [state, action, pending] = useActionState(changePaymentLink, null);
+  const [state, action, pending] = useAction(changePaymentLink);
   const dialog = useDialogState(state, pending);
   const [handled, setHandled] = useState(state);
   if (state !== handled) {

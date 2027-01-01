@@ -81,7 +81,7 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
           </Feature>
         ))}
       </ul>
-      <Button asChild size="lg" variant={best ? "default" : "outline"} className={cn("mt-auto w-full", best && "bg-[#161a17] text-white hover:bg-[#2b312c]")}>
+      <Button asChild size="lg" variant={best ? "default" : "outline"} className={cn("mt-auto w-full", best && "bg-[#2c4033] text-white hover:bg-[#24352a]")}>
         <Link href="/sign-up">Start with {plan.price.amount_minor === 0 ? plan.name : "Starter, then move up"}</Link>
       </Button>
     </li>

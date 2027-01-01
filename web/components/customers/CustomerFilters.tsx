@@ -56,7 +56,7 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
           />
         </div>
         <Select value={view.sort} onValueChange={(sort) => go({ ...view, q: words.trim(), sort: sort as View["sort"] })}>
-          <SelectTrigger aria-label="Sort by" className="h-11! rounded-full px-4">
+          <SelectTrigger aria-label="Sort by" className="h-11! rounded-full px-4 text-sm!">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

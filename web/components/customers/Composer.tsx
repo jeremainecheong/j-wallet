@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actionResult";
 import { BODY_MAX, GROUP_TAB, GROUPS, OPENERS, plural, sumGroups, TITLE_MAX, trouble, type Draft, type Group, type Groups } from "@/lib/merchant/customers";
 import { MessagePreview, NotificationPreview } from "./MessagePreview";
+import { sendForm } from "@/lib/reach";
 
 export type Start = { title: string; body: string; link: string; visits: number; days: number; reward: boolean };
 const NO_LINK = "none";
@@ -37,13 +38,13 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
   const [asking, setAsking] = useState<FormData | null>(null);
   const [shown, setShown] = useState(false);
   const automatic = draft.kind === "automatic";
-  const reach = draft.kind === "one" ? 1 : sumGroups(groups, "reachable", to);
+  const readers = draft.kind === "one" ? 1 : sumGroups(groups, "reachable", to);
   const wrong = trouble(title, body);
-  const people = draft.kind === "one" ? (draft.name ?? "them") : plural(reach, "customer");
+  const people = draft.kind === "one" ? (draft.name ?? "them") : plural(readers, "customer");
   const done = draft.kind === "one" ? `/dashboard/customers/${draft.id}` : MESSAGES;
 
   const [state, submit, pending] = useActionState<ActionResult, FormData>(async (previous, form) => {
-    const result = await (automatic ? setAutomatic : sendMessage)(previous, form);
+    const result = await sendForm(automatic ? setAutomatic : sendMessage, previous, form);
     setAsking(null);
     if (result?.ok) {
       toast.success(automatic ? "Saved. It goes out by itself from now on." : `Sent to ${people}`);
@@ -151,7 +152,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
         )}
         <FormError state={state} />
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" size="lg" disabled={pending || (!automatic && reach === 0)}>
+          <Button type="submit" size="lg" disabled={pending || (!automatic && readers === 0)}>
             {pending && <Loader2 className="animate-spin" />}
             {automatic ? "Turn on" : `Send to ${people}`}
           </Button>
@@ -159,7 +160,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
             <Link href={done}>Cancel</Link>
           </Button>
         </div>
-        <p className="text-muted-foreground -mt-3 text-sm text-pretty">{footnote(draft, reach, lapsedDays)}</p>
+        <p className="text-muted-foreground -mt-3 text-sm text-pretty">{footnote(draft, readers, lapsedDays)}</p>
       </Form>
       <div className="grid min-w-0 grid-cols-1 gap-3 xl:sticky xl:top-8">
         <h2 className="mb-1 text-[1.15rem] font-semibold tracking-tight">What they get</h2>
@@ -187,7 +188,7 @@ export function Composer({ shop, draft, groups, lapsedDays, links, rewards, star
   );
 }
 
-function footnote(draft: Draft, reach: number, lapsedDays: number): string {
+function footnote(draft: Draft, readers: number, lapsedDays: number): string {
   if (draft.kind === "automatic") {
     const when =
       draft.moment === "lapsed"
@@ -197,7 +198,7 @@ function footnote(draft: Draft, reach: number, lapsedDays: number): string {
           : "Each customer who agreed gets it about an hour after that visit.";
     return `${when} It starts with the people this happens to from now on, never those it already happened to.`;
   }
-  if (draft.kind === "group" && reach === 0) return "Nobody in this group can get a message now. They have not agreed to it, or heard from you in the last 7 days.";
+  if (draft.kind === "group" && readers === 0) return "Nobody in this group can get a message now. They have not agreed to it, or heard from you in the last 7 days.";
   return "Only people who agreed to hear from you get it, and nobody more than once a week.";
 }
 
@@ -208,7 +209,7 @@ function Audience({ groups, value, onChange }: { groups: Groups; value: Group | 
       <div className="grid gap-2 sm:grid-cols-2">
         {(["all", ...GROUPS] as const).map((group) => {
           const count = sumGroups(groups, "count", group);
-          const reach = sumGroups(groups, "reachable", group);
+          const readers = sumGroups(groups, "reachable", group);
           return (
             <label
               key={group}
@@ -217,7 +218,7 @@ function Audience({ groups, value, onChange }: { groups: Groups; value: Group | 
               <input type="radio" name="group" className="sr-only" checked={value === group} onChange={() => onChange(group)} />
               <span className="font-medium">{group === "all" ? "Everyone who agreed" : GROUP_TAB[group]}</span>
               <span className="text-muted-foreground text-sm">
-                <span className="text-foreground tabular font-semibold">{reach}</span> of {count}
+                <span className="text-foreground tabular font-semibold">{readers}</span> of {count}
               </span>
             </label>
           );

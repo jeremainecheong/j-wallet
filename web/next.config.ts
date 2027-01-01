@@ -40,6 +40,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Without a connection Next gives the page up for the browser's own error page, also when the page only looked for news by itself,
+  // and what was typed is gone. With this it waits and asks again (components/app/Lost says so). A form is not sent again (lib/sentOnce).
+  experimental: { useOffline: true },
   // The photographs are most of the home page's weight; AVIF is about half of WebP for them.
   images: { formats: ["image/avif", "image/webp"], qualities: [60, 75] },
   async headers() {

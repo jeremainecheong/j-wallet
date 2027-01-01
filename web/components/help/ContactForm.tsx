@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { askForHelp } from "@/app/help/actions";
 import { Form } from "@/components/Form";
 import { AlertCircle, Loader2 } from "@/components/icons";
@@ -10,10 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_BODY, TOPICS } from "@/lib/help/topics";
+import { useAction } from "@/lib/reach";
 
 export function ContactForm({ topic }: { topic: string }) {
   const [key, setKey] = useState("");
-  const [state, action, pending] = useActionState(askForHelp, null);
+  const [state, action, pending] = useAction(askForHelp);
   const done = useRef<HTMLHeadingElement>(null);
   // One key for one question, however often it is sent.
   const send = (form: FormData) => {

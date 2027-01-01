@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { acceptInvite, setUp } from "@/app/(account)/actions";
 import { Form } from "@/components/Form";
 import { ShopMark } from "@/components/brand/ShopMark";
@@ -9,11 +8,12 @@ import { FormError, useRequestKey } from "@/components/merchant/formState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAction } from "@/lib/reach";
 import { roleLabel } from "@/lib/team/roles";
 import type { Invite } from "@/lib/team/types";
 
 export function SetUpForm({ askName, askBusiness }: { askName: boolean; askBusiness: boolean }) {
-  const [state, submit, pending] = useActionState(setUp, null);
+  const [state, submit, pending] = useAction(setUp);
   const action = useRequestKey(state, submit);
   return (
     <Form action={action} className="space-y-4">
@@ -40,7 +40,7 @@ export function SetUpForm({ askName, askBusiness }: { askName: boolean; askBusin
 }
 
 export function JoinRow({ invite }: { invite: Invite }) {
-  const [state, action, pending] = useActionState(acceptInvite, null);
+  const [state, action, pending] = useAction(acceptInvite);
   const business = invite.organisation_name ?? "a team";
   return (
     <Form action={action} className="space-y-3">
@@ -65,7 +65,7 @@ export function JoinRow({ invite }: { invite: Invite }) {
 }
 
 export function JoinButton({ inviteId, business }: { inviteId: string; business: string }) {
-  const [state, action, pending] = useActionState(acceptInvite, null);
+  const [state, action, pending] = useAction(acceptInvite);
   return (
     <Form action={action} className="space-y-4">
       <input type="hidden" name="inviteId" value={inviteId} />

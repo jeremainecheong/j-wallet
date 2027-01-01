@@ -3,7 +3,7 @@
 import { Form } from "@/components/Form";
 import { Check, Copy, ExternalLink, Loader2, Plus, RotateCcw, Undo2, X } from "@/components/icons";
 import Link from "next/link";
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 const noSubscribe = () => () => {};
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import {
 } from "@/app/(merchant)/dashboard/actions";
 import { FormError, useDialogState, useRequestKey } from "@/components/merchant/formState";
 import { cardStatus } from "@/lib/merchant/words";
+import { useAction } from "@/lib/reach";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -71,7 +72,7 @@ export function CheckoutLink({ orderId }: { orderId: string }) {
 }
 
 export function NewOrderDialog() {
-  const [state, submit, pending] = useActionState(createOrder, null);
+  const [state, submit, pending] = useAction(createOrder);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   const [intent, setIntent] = useState("capture");
@@ -156,7 +157,7 @@ export function NewOrderDialog() {
 }
 
 export function OrderActions({ orderId, canCapture, canVoid }: { orderId: string; canCapture: boolean; canVoid: boolean }) {
-  const [state, submit, pending] = useActionState(changeOrder, null);
+  const [state, submit, pending] = useAction(changeOrder);
   const action = useRequestKey(state, submit);
   useEffect(() => {
     if (state?.ok) toast.success(cardStatus(state.payment.status));
@@ -184,7 +185,7 @@ export function OrderActions({ orderId, canCapture, canVoid }: { orderId: string
 
 // saleId: for a sale at the till, which a manager may refund too.
 export function RefundDialog({ orderId, saleId, currency, remaining }: { orderId: string; saleId?: string; currency: string; remaining: string }) {
-  const [state, submit, pending] = useActionState(refundOrder, null);
+  const [state, submit, pending] = useAction(refundOrder);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   const [handled, setHandled] = useState(state);

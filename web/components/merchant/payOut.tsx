@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { changeSchedule, payOut } from "@/app/(merchant)/dashboard/payouts/actions";
 import { Form } from "@/components/Form";
@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { restMoney } from "@/lib/merchant/format";
 import { amountProblem, bankWords, instantFee, ordinal, scheduleWords, WEEKDAYS, whyNotInstant, type PayoutOptions, type Schedule, type Speed } from "@/lib/merchant/payOut";
 import { parseMoney } from "@/lib/money";
+import { useAction } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 const TIME: Record<Speed, string> = { instant: "Within 30 minutes, any day", standard: "About 2 business days" };
@@ -22,7 +23,7 @@ const TIME: Record<Speed, string> = { instant: "Within 30 minutes, any day", sta
 // Takes the options as they were when the dialog opened, so a page that
 // refreshes underneath never changes the fee someone is about to agree to.
 export function PayOutButton({ options }: { options: PayoutOptions }) {
-  const [state, submit, pending] = useActionState(payOut, null);
+  const [state, submit, pending] = useAction(payOut);
   const action = useRequestKey(state, submit);
   const dialog = useDialogState(state, pending);
   const [offer, setOffer] = useState(options);
@@ -201,7 +202,7 @@ const FREQUENCIES: { value: Schedule["frequency"]; label: string; hint: string }
 ];
 
 export function ScheduleButton({ schedule }: { schedule: Schedule }) {
-  const [state, action, pending] = useActionState(changeSchedule, null);
+  const [state, action, pending] = useAction(changeSchedule);
   const dialog = useDialogState(state, pending);
   const { close } = dialog;
   const saved = dialog.shown?.ok ? dialog.shown.schedule : null;

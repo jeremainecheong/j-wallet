@@ -1,7 +1,7 @@
 import { signOutOperator } from "@/app/ops/actions";
 import { LogOut } from "@/components/icons";
 import { DataError } from "@/components/ops/parts";
-import { SubmitButton } from "@/components/SubmitButton";
+import { LeaveForm, SubmitButton } from "@/components/SubmitButton";
 import { OpsSignInRequired, opsQuery } from "@/lib/ops/client";
 import { humanize } from "@/lib/ops/format";
 import { CURRENT_OPERATOR, type Operator } from "@/lib/ops/queries";
@@ -26,8 +26,8 @@ export async function OperatorIdentity() {
 
 export function OperatorMenu() {
   return (
-    <form action={signOutOperator}>
+    <LeaveForm action={signOutOperator}>
       <SubmitButton variant="ghost" size="icon" aria-label="Sign out" title="Sign out" icon={<LogOut />} />
-    </form>
+    </LeaveForm>
   );
 }
