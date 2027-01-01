@@ -1,0 +1,76 @@
+import { expect, test, type Page } from "@playwright/test";
+import { enterDemo } from "./support";
+
+// What somebody sees between a press and the next page.
+test.use({ serviceWorkers: "block" });
+
+/** Holds the answer for the next page until it is let go. What is fetched ahead of a press comes as always. */
+async function hold(page: Page, path: string) {
+  let letGo = () => {};
+  const gone = new Promise<void>((done) => (letGo = done));
+  await page.route(
+    (url) => url.pathname === path && url.searchParams.has("_rsc"),
+    async (route) => {
+      const headers = route.request().headers();
+      if (!headers["next-router-prefetch"] && !headers["next-router-segment-prefetch"]) await gone;
+      await route.continue();
+    },
+  );
+  return letGo;
+}
+
+test("the menu lights up with the press, and grey boxes only stand in for a page that takes long", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard");
+  const link = page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: /Links$/i });
+  const box = page.locator("main [data-slot=skeleton]").filter({ visible: true });
+  await expect(page.getByRole("heading", { name: "Orders", exact: true })).toBeVisible();
+  await expect(box).toHaveCount(0);
+  const letGo = await hold(page, "/dashboard/links");
+
+  // Notes, for every picture the browser draws after the press, whether the menu is lit, and whether anything is grey.
+  await link.evaluate((pressed) => {
+    const seen = { lit: Infinity, grey: Infinity };
+    Object.assign(window, { seen });
+    pressed.addEventListener("click", () => {
+      const from = performance.now();
+      const look = () => {
+        const now = performance.now() - from;
+        if (pressed.getAttribute("aria-current")) seen.lit = Math.min(seen.lit, now);
+        if ([...document.querySelectorAll("main [data-slot=skeleton]")].some((one) => one.checkVisibility())) seen.grey = Math.min(seen.grey, now);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+  });
+  await link.click();
+  await expect(box.first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Payment links" })).toBeVisible();
+  const { lit, grey } = await page.evaluate(() => (window as unknown as { seen: { lit: number; grey: number } }).seen);
+  expect(lit).toBeLessThan(250);
+  expect(grey).toBeGreaterThan(450);
+
+  letGo();
+  await expect(page.getByText("Collected from links")).toBeVisible();
+  await expect(box).toHaveCount(0);
+});
+
+test("a view above a list lights up as it is pressed, and a search does not load the page again", async ({ page }) => {
+  await enterDemo(page, "merchant");
+  await page.goto("/dashboard/invoices");
+  const views = page.getByRole("navigation", { name: "Status" });
+  await expect(views.locator("[aria-current]")).toHaveText("All");
+  const letGo = await hold(page, "/dashboard/invoices");
+  await views.getByRole("link", { name: "Paid", exact: true }).click();
+  await expect(views.locator("[aria-current]")).toHaveText("Paid");
+  expect(new URL(page.url()).search).toBe("");
+  letGo();
+  await page.waitForURL("**/invoices?status=paid");
+
+  await page.evaluate(() => Object.assign(window, { same: true }));
+  await page.getByLabel("Search invoices").fill("zzz");
+  await page.getByLabel("Search invoices").press("Enter");
+  await page.waitForURL(/q=zzz/);
+  await expect(views.locator("[aria-current]")).toHaveText("Paid");
+  expect(await page.evaluate(() => "same" in window)).toBe(true);
+});
