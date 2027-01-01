@@ -1,0 +1,28 @@
+# A database and a storage of their own for the tests of the lake (test/lake/run.sh).
+name: jwallet-lake-test
+
+services:
+  cockroach:
+    image: cockroachdb/cockroach:v26.4.2
+    command: start-single-node --insecure --store=type=mem,size=2GiB --cache=256MiB
+    ports: ["127.0.0.1:26290:26257"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health?ready=1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  lake-storage:
+    image: chrislusf/seaweedfs:4.60
+    command: server -dir=/data -ip=127.0.0.1 -ip.bind=0.0.0.0 -filer -s3 -volume.max=0 -master.volumeSizeLimitMB=1024 -master.garbageThreshold=0.05
+    environment: { AWS_ACCESS_KEY_ID: lake, AWS_SECRET_ACCESS_KEY: local-only-lake-key }
+    ports: ["127.0.0.1:8390:8333"]
+    volumes: ["files:/data"]  # not in memory: the drill kills it
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8333"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  files:

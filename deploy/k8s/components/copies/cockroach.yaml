@@ -16,6 +16,13 @@ spec:
     - name: sql
       port: 26257
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cockroach-init
+  namespace: jwallet
+automountServiceAccountToken: false
+---
 # Makes one cluster of the three, once. On a cluster that exists it does nothing.
 apiVersion: batch/v1
 kind: Job
@@ -33,6 +40,7 @@ spec:
         app.kubernetes.io/name: cockroach-init
     spec:
       enableServiceLinks: false
+      serviceAccountName: cockroach-init
       restartPolicy: OnFailure
       containers:
         - name: init
@@ -41,12 +49,24 @@ spec:
             - /bin/sh
             - -c
             - |
-              out=$(./cockroach init --insecure --host=cockroach-0.cockroach-nodes 2>&1) && exit 0
+              out=$(./cockroach init --host=cockroach-0.cockroach-nodes 2>&1) && exit 0
               echo "$out"
               echo "$out" | grep -q "already been initialized"
+          env:
+            - name: COCKROACH_CERTS_DIR
+              value: /cockroach/certs
+          volumeMounts:
+            - name: certs
+              mountPath: /cockroach/certs
+              readOnly: true
           resources:
             requests:
               cpu: 10m
               memory: 64Mi
             limits:
               memory: 256Mi
+      volumes:
+        - name: certs
+          secret:
+            secretName: cockroach-certs
+            defaultMode: 0400

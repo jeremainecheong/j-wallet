@@ -27,6 +27,10 @@ module Wallet
       "wallet_hold" => :order_payment,
       "wallet_hold_release" => :payment_released,
       "wallet_refund" => :refund,
+      # A shop in another cell (Placement).
+      "sent_to_other_cluster" => :order_payment,
+      "returned_from_other_cluster" => :payment_released,
+      "arrived_from_other_cluster" => :refund,
       "card_payment" => :card_payment,
       "card_refund" => :card_refund,
       "prepaid_payment" => :prepaid_payment,

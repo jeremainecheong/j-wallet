@@ -15,7 +15,7 @@ SELECT journal_id, sum(amount) FROM ledger.postings GROUP BY journal_id HAVING s
 ```
 
 **Do.**
-1. Stop new money movement: `kubectl -n jwallet scale deployment/core --replicas=0`. Buyers see "try again"; nothing is lost.
+1. Stop new money movement: `kubectl -n jwallet scale deployment/core --replicas=0` (`rollout/core` with gradual releases). Buyers see "try again"; nothing is lost.
 2. If a journal is listed, find what wrote it from its trace or `ledger.journals`. If none is, a balance was
    written without its journal: go to [LedgerDrift](#ledgerdrift), which names the account.
 3. Roll back the release that introduced it, post a correcting journal through core, trigger `ledger-integrity`,

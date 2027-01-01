@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "sequel"
+require_relative "db_login"
 require_relative "planned_once"
 
 module Jwallet
@@ -58,7 +59,13 @@ module Jwallet
       #   becomes a real time-of-check/time-of-use race.
       # - Shared locks honoured under SERIALIZABLE. CockroachDB otherwise
       #   treats SELECT ... FOR SHARE as a no-op at this isolation level.
+      # - A transaction that asks nothing for five seconds is ended. Ours never
+      #   pause that long, so its process hangs, and would keep everybody else
+      #   from the rows it has locked for as long as it does. Found by
+      #   `make regions-torture`. A process that wakes up finds its connection
+      #   gone (lost?) and the call runs again under its key.
       SESSION_SETTINGS = [
+        "SET idle_in_transaction_session_timeout = '5s'",
         "SET default_transaction_isolation = 'serializable'",
         "SET enable_shared_locking_for_serializable = on"
       ].freeze
@@ -78,13 +85,17 @@ module Jwallet
       #
       # The URL may name several servers, as libpq has it:
       # postgresql://user@db-0:26257,db-1:26257,db-2:26257/jwallet
+      # Where there is a Vault, the user comes from there (DbLogin) and the one in the URL is not used, unless the
+      # URL has a password of its own: then it is for another database.
       def connect(url = ENV.fetch("DATABASE_URL"), max_connections: Integer(ENV.fetch("DB_POOL", "10")),
                   validate_after: Integer(ENV.fetch("DB_VALIDATE_AFTER_SECONDS", "5")), **)
+        login = DbLogin.of_process unless url.match?(%r{\A\w+://[^/@]*:[^/@]+@})
         url, hosts = servers(url)
         db = Sequel.connect(url, max_connections:, driver_options: LIBPQ.merge(hosts),
-                                 after_connect: ->(conn) { get_ready(conn) }, **)
+                                 **DbLogin.options(login) { |conn| get_ready(conn) }, **)
         db.extension(:connection_validator)
         db.pool.connection_validation_timeout = validate_after
+        DbLogin.watch(db, login)
         db.add_conversion_proc(TIMESTAMPTZ) { |text| time(text) || db.to_application_timestamp(text) }
         db
       end

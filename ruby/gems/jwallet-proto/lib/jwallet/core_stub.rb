@@ -57,7 +57,15 @@ module Jwallet
     module_function
 
     # interceptors: the caller's own, for what else its requests carry.
+    # With CORE_CELLS the stub stands for every cell and the address is not used.
     def build(service, address, caller:, interceptors: [])
+      cells = Cells.configured
+      return connect(service, address, caller:, interceptors:) if cells.empty?
+
+      Cells.new(service::Service, cells.transform_values { connect(service, it, caller:, interceptors:) })
+    end
+
+    def connect(service, address, caller:, interceptors: [])
       token = tokens(caller).first
       interceptors = [CallerToken.new(token), *interceptors] if token
       address = "ipv4:#{address}" if address.include?(",")
@@ -88,3 +96,5 @@ module Jwallet
     def tokens(caller, env: ENV) = env.fetch("CORE_TOKEN_#{caller.upcase}", "").split(",").map(&:strip).reject(&:empty?)
   end
 end
+
+require_relative "core_cells"

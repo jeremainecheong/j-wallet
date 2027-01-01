@@ -7,8 +7,6 @@ module Invoicing
   class OverviewsController < ::V1::BaseController
     include SessionOnly
 
-    self.write_permission = "payments.manage"
-
     def summary
       sums = invoices.get_invoice_summary(V1::GetInvoiceSummaryRequest.new(merchant_id:), deadline:)
       render json: %w[unpaid overdue collected].to_h { |name|

@@ -26,7 +26,8 @@ It bills offices and parties as well (`Bills`): paid, late, part paid and draft 
    lookup, not a guess.
 4. `ComingBack` lets core work out Fern & Field's customers, then writes what they agreed to, what the shop sent and what followed.
    `Habits` decides who drifts away from the shop and who returns.
-5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time.
+5. `Watch` puts the finished history through the fraud checks, as each moment looked at the time. `Trouble` then plays the last days' thieves. One passes money
+   along from account to account, which only Flink sees (`python/fraud_watch`).
 6. `PostRoom` puts the last days' emails in the inbox, `StatusHistory` and `HelpQuestions` write what the status page and
    support's inbox remember, and `Books` has the reconciliation service check everything.
 
@@ -68,7 +69,7 @@ same `Frame`. The first two use the services below; cheating runs in the visitor
 
 ## One payment across the map
 
-[/demo/map](../../web/app/demo/map/page.tsx) and the first guided step send one real payment and show when each part had it.
+[/engineering](../../web/app/engineering/page.tsx) and the first guided step send one real payment and show when each part had it.
 
 1. `POST /trips` leaves an order for a packet of seeds and starts a trace (`Trips`). In shared mode a visitor gets six, then one every 20
    seconds, and everybody together thirty, then one every four.
@@ -83,6 +84,20 @@ Only names, times and a short list of numbers leave this process (`Trips::FACTS`
 recorded trip for when none can be sent.
 
 `next dev` loses the trace after it reloads a changed file, and the map then shows only what the rows say. Restart it.
+
+A part that cannot say which payments it had, such as Flink, stands on the map with a `silent` line that says why it stays dark.
+
+## Follow the stolen money
+
+[/demo/thief](../../web/app/demo/thief/page.tsx) steals $240 and passes it from account to account (`Chase`). `POST /chases` opens five new accounts and
+sends real transfers through core's `Wallet.transfer`, in this process: three that core's own check finds harmless, then, once Flink has
+put them together and `risk.findings` says so, a fourth that is refused. `GET /chases/ID` tells how far it has come.
+
+- The shared demo only observes fraud, because its visitors share accounts. These accounts are nobody's, so `Risk.enforcing` acts on the
+  answer for them alone.
+- The review it leaves is closed at once, so that the operations desk does not fill up. The finding stays for a day on `/risk/patterns`.
+- In shared mode a visitor gets four, then one every 45 seconds, and everybody together twenty, then one a minute. Three run at once.
+- When none can be run, or Flink does not answer within 12 seconds, the page plays `web/lib/demo/chaseRecording.json` and says so.
 
 ## Following one sale
 
@@ -107,8 +122,9 @@ spending more than they have.
   every two and a half minutes, which bounds the ledger lines a day can add.
 - Each burst ends with one `canonical-burst-line` in the log.
 
-To put a result from elsewhere on the page, add a row to `web/lib/demo/measured.ts` with the machine and the command. A new idea
-goes in `web/components/engine/Ideas.tsx` with its credit.
+Results from other machines are on [/engineering](../../web/app/engineering/page.tsx). To add one, put a row in
+`web/lib/demo/measured.ts` with the machine and the command: it shows at the end of the page by itself. A story of its own goes in
+`web/components/engineering/stories.ts`, with its picture and whom the idea came from.
 
 ## Settings
 

@@ -14,12 +14,20 @@ import sys
 
 OUT = pathlib.Path(__file__).parent / "dashboards"
 PROMETHEUS, LOKI, TEMPO = ({"type": t, "uid": t} for t in ("prometheus", "loki", "tempo"))
+PYROSCOPE = {"type": "grafana-pyroscope-datasource", "uid": "pyroscope"}
+CPU = "process_cpu:cpu:nanoseconds:cpu:nanoseconds"
 
 # Validated for colour blindness on Grafana's dark panel. Series take them in
 # this order; status colours are only ever used for state.
 SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
 GOOD, WARNING, CRITICAL, NEUTRAL = "#0aac23", "#fbb315", "#dc3c3d", "#d8d9da"
 
+
+# Services whose profiles Pyroscope has, by the name they give themselves.
+PROFILED = (
+    *("core", "core-settlements", "core-ledger-log", "core-fraud-findings", "core-reports-feed", "edge-api", "orchestrator", "stripe-bridge"),
+    *("stripe-bridge-worker", "stripe-bridge-sweeper", "webhook-dispatcher", "webhook-delivery", "mail-consumer", "mail-sender", "cockroach"),
+)
 
 EMPTY = [{"type": "special", "options": {"match": "null", "result": {"text": "No data yet", "color": NEUTRAL}}}]
 
@@ -94,7 +102,7 @@ def steps(*pairs):
     return {"mode": "absolute", "steps": [{"color": color, "value": value} for value, color in pairs]}
 
 
-def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None):
+def stat(title, expr, description, unit="short", warn=None, bad=None, words=None, bad_below=None, decimals=None, empty="No data"):
     """One number. White while all is well; coloured only when it needs a look."""
     if bad_below is not None:
         thresholds = steps((None, CRITICAL), (bad_below, NEUTRAL))
@@ -128,7 +136,7 @@ def stat(title, expr, description, unit="short", warn=None, bad=None, words=None
                 "unit": unit,
                 "thresholds": thresholds,
                 "mappings": mappings if words else EMPTY,
-                "noValue": "No data",
+                "noValue": empty,
                 **({"decimals": decimals} if decimals is not None else {}),
             },
             "overrides": [],
@@ -721,6 +729,80 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("The reports' copy")
+    board.add(
+        lines(
+            "ClickHouse behind the ledger",
+            {"Behind": "time() - max(jwallet_reports_feed_moment_seconds)"},
+            "Reports add what is missing from CockroachDB, so they are exact all the same.",
+            unit="s",
+            limit=120,
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Where reports came from",
+            {"{{source}} {{reason}}": "sum by (source, reason) (rate(jwallet_reports_answered_total[5m]))"},
+            "From CockroachDB when ClickHouse is behind, resting after a failure, or has not got the shop yet.",
+            unit="ops",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Shops that differed",
+            {"Loaded again": "sum(increase(jwallet_reports_feed_differences_total[1h]))"},
+            "Each shop's copy is held against the ledger's balances. This should stay at zero.",
+        ),
+        8,
+        8,
+    )
+    board.heading("Between services (Kubernetes only)")
+    inside = 'reporter="destination", destination_workload_namespace="jwallet"'
+    board.add(
+        lines(
+            "Data between services",
+            {
+                "Encrypted": "sum(rate(istio_tcp_received_bytes_total{%s, "
+                'connection_security_policy="mutual_tls"}[5m]))' % inside,
+                "Readable": "sum(rate(istio_tcp_received_bytes_total{%s, "
+                'connection_security_policy!="mutual_tls"}[5m])) or vector(0)' % inside,
+            },
+            "Every connection should be encrypted, with a certificate at both ends.",
+            unit="Bps",
+            colors=(("Encrypted", SERIES[0]), ("Readable", CRITICAL)),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Refused",
+            {
+                "{{source_workload}} to {{destination_workload}}": "sum by (source_workload, destination_workload) "
+                '(increase(istio_tcp_connections_failed_total{%s, response_flags="DENY"}[5m])) > 0' % inside
+            },
+            "Calls that a service may not make, per five minutes.",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Busiest callers",
+            {
+                "{{source_workload}} to {{destination_workload}}": "topk(8, sum by (source_workload, "
+                "destination_workload) (rate(istio_tcp_received_bytes_total{%s}[5m])))" % inside
+            },
+            "Data sent, by who sends it to whom.",
+            unit="Bps",
+        ),
+        8,
+        8,
+    )
     board.heading("Events and background work")
     board.add(
         lines(
@@ -789,6 +871,254 @@ def infrastructure():
         8,
         8,
     )
+    board.heading("Workers that follow their queues (Kubernetes, components/autoscale)")
+    board.add(
+        lines(
+            "Workers",
+            {"{{service}}": 'count by (service) (up{service=~"webhook-dispatcher|webhook-delivery|mail-consumer"} == 1)'},
+            "How many of each are running.",
+        ),
+        12,
+        8,
+    )
+    board.add(
+        lines(
+            "Waiting for them",
+            {"{{scaledObject}}": 'sum by (scaledObject) (keda_scaler_metrics_value{metric!="composite-metric"})'},
+            "Messages in Kafka for the two that read events, webhooks due for the one that sends them.",
+        ),
+        12,
+        8,
+    )
+    return board
+
+
+def fraud():
+    board = Board("jwallet-fraud", "Fraud", "Is somebody stealing, and are we stopping the right people?")
+    flink = "flink_taskmanager_job_task_operator"
+    board.heading("Every payment, by itself")
+    board.add(
+        stat(
+            "Longest wait for a decision",
+            "max(jwallet_fraud_reviews_oldest_seconds)",
+            "Somebody's money waits until a person has looked.",
+            unit="s",
+            warn=3600,
+            bad=14400,
+            words={0: "None"},
+        ),
+        6,
+        8,
+    )
+    board.add(
+        lines(
+            "Stopped or kept waiting",
+            {"{{operation}}, {{action}}": 'sum by (operation, action) (rate(jwallet_risk_check_duration_seconds_count{action!="ALLOW"}[5m])) * 60'},
+            "A minute, by what people tried to do.",
+        ),
+        9,
+        8,
+    )
+    board.add(
+        lines(
+            "Time a check takes",
+            {
+                "Half": "histogram_quantile(0.5, sum by (le) (rate(jwallet_risk_check_duration_seconds_bucket[5m])))",
+                "95 of 100": "histogram_quantile(0.95, sum by (le) (rate(jwallet_risk_check_duration_seconds_bucket[5m])))",
+            },
+            "Part of every payment, so it has to be short.",
+            unit="s",
+        ),
+        9,
+        8,
+    )
+    board.heading("Across everybody's payments (Flink)")
+    board.add(
+        stat(
+            "Last saved its place",
+            "time() - max(flink_jobmanager_job_lastCheckpointCompletedTimestamp) / 1000",
+            "After a crash it goes on from there. Every ten seconds while all is well.",
+            unit="s",
+            warn=60,
+            bad=300,
+        ),
+        6,
+        8,
+    )
+    board.add(
+        lines(
+            "Found",
+            {"{{pattern}}": "sum by (pattern) (increase(jwallet_risk_findings_total[5m])) > 0"},
+            "In five minutes. The same one counts again whenever more belongs to it.",
+        ),
+        9,
+        8,
+    )
+    board.add(
+        lines(
+            "Checks read",
+            {"Read": f'sum(rate({flink}_numRecordsOut{{operator_name=~"Source.*"}}[1m]))'},
+            "Card payments and transfers a second, on their way through the patterns.",
+        ),
+        9,
+        8,
+    )
+    board.add(
+        lines(
+            "Waiting to be read",
+            {
+                "By Flink": f"max({flink}_KafkaSourceReader_KafkaConsumer_records_lag_max)",
+                "By core": 'sum(jwallet_kafka_consumer_lag{service="core-fraud-findings"})',
+            },
+            "Messages in Kafka. Close to zero, or a thief has time.",
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Left out",
+            {
+                "Could not be read": f"sum(increase({flink}_unreadable[5m]))",
+                "Too old to matter": f"sum(increase({flink}_too_late[5m]))",
+            },
+            "Checks no pattern has seen.",
+            colors=(("Could not be read", CRITICAL), ("Too old to matter", SERIES[0])),
+        ),
+        8,
+        8,
+    )
+    board.add(
+        lines(
+            "Restarts",
+            {"Restarts": "max(flink_jobmanager_job_numRestarts)"},
+            "Since the job manager started. After each one it goes on where it was.",
+        ),
+        8,
+        8,
+    )
+    return board
+
+
+def processor():
+    service = {
+        "name": "service",
+        "label": "Service",
+        "type": "custom",
+        "query": ",".join(PROFILED),
+        "options": [{"text": name, "value": name, "selected": name == "core"} for name in PROFILED],
+        "current": {"text": "core", "value": "core"},
+        "includeAll": False,
+        "multi": False,
+    }
+    board = Board("jwallet-processor", "Processor time", "Which lines of code use the processor?", [service], since="now-30m")
+
+    def ask(selector, group_by=None):
+        return {
+            "refId": "A",
+            "datasource": PYROSCOPE,
+            "profileTypeId": CPU,
+            "labelSelector": selector,
+            "groupBy": [group_by] if group_by else [],
+            "queryType": "metrics" if group_by else "profile",
+            **({"limit": 12} if group_by else {"maxNodes": 16_384}),
+        }
+
+    def used(title, selector, group_by, description, below=False):
+        panel = lines(title, {}, description, unit="percentunit", stacked=True)
+        panel.update(datasource=PYROSCOPE, targets=[ask(selector, group_by)])
+        if below:
+            panel["options"]["legend"] = {
+                "displayMode": "table",
+                "placement": "bottom",
+                "showLegend": True,
+                "calcs": ["mean"],
+                "sortBy": "Mean",
+                "sortDesc": True,
+            }
+        return panel
+
+    board.add(used("By service", "{}", "service_name", "One core is one processor, all the time. Python and the website are not in here."), 24, 8)
+    board.heading("Line by line")
+    board.add(
+        {
+            "type": "flamegraph",
+            "title": "$service",
+            "description": "The wider, the more time. Click a box to look inside it. GRPC::Core::Call#run_batch is mostly waiting.",
+            "datasource": PYROSCOPE,
+            "targets": [ask('{service_name="$service"}')],
+        },
+        24,
+        20,
+    )
+    board.heading("The database, by statement")
+    board.add(
+        used(
+            "Statements",
+            '{service_name="cockroach", statement!=""}',
+            "statement",
+            "Values are taken out. What the database does for itself, such as tidying its files, is not in here.",
+            below=True,
+        ),
+        24,
+        14,
+    )
+    return board
+
+
+def releases():
+    board = Board("jwallet-releases", "Releases", "Is the new version worse than the one it replaces?", refresh="15s", since="now-1h")
+    board.heading("The release that is going on")
+    verdict = {0: "Too quiet to tell", 1: "No worse", 2: "Stop"}
+    for service, title in (("core", "Core"), ("edge-api", "API")):
+        board.add(
+            stat(title, f'jwallet:release_verdict{{service="{service}"}}', "What Argo Rollouts is told every 15 seconds.", words=verdict, bad=2, empty="No release"),
+            6,
+            4,
+        )
+        board.add(
+            stat(
+                f"{title}: new version's share",
+                f'sum(rate(jwallet:release_counter:calls{{service="{service}", track="canary"}}[1m])) / sum(rate(jwallet:release_counter:calls{{service="{service}"}}[1m]))',
+                "Of the calls answered in the last minute.",
+                unit="percentunit",
+                decimals=1,
+                empty="No release",
+            ),
+            6,
+            4,
+        )
+    board.add(
+        table(
+            "Reasons to stop",
+            {"": "jwallet:release_problem"},
+            "Empty while the new version is no worse. For requests, the number is how much larger its share is.",
+            {"service": "Service", "reason": "What is worse", "Value": "By"},
+            units={"Value": "percentunit"},
+            sort="Value",
+        ),
+        24,
+        6,
+    )
+    for service, title in (("core", "Core"), ("edge-api", "API")):
+        board.heading(f"{title}, old version and new")
+        for kind, name, text in (
+            ("failed", "Failed", "Our failures."),
+            ("refused", "Refused", "Our no. A version that refuses good payments shows up only here."),
+            ("over 0.25 s", "Slower than 250 ms", "Share of calls."),
+        ):
+            share = f'jwallet:release_share:recent{{service="{service}", op="everything", kind="{kind}", track="%s"}}'
+            board.add(
+                lines(
+                    name,
+                    {"Old": share % "stable", "New": share % "canary"},
+                    text + " Counted since the new version appeared; after 7 minutes a call counts half.",
+                    unit="percentunit",
+                    colors=(("Old", SERIES[0]), ("New", SERIES[1])),
+                ),
+                8,
+                8,
+            )
     return board
 
 
@@ -799,6 +1129,9 @@ def main():
         ("services", services()),
         ("payment", payment()),
         ("infrastructure", infrastructure()),
+        ("fraud", fraud()),
+        ("processor", processor()),
+        ("releases", releases()),
     ):
         path, text = OUT / f"{name}.json", board.json()
         if "--check" not in sys.argv:

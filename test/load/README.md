@@ -11,11 +11,14 @@ One command per question. Results against our targets are in [docs/scorecard.md]
 | How long do people notice a dead service, and is anything lost? | `make kill-drill` | 2 min |
 | The same with two copies of everything and three database servers | `make copies`, then `make copies-drill` | 4 min, then 4 |
 | A release and its database changes, and then back, on Kubernetes | `test/recovery/release_drill.sh OVERLAY TAG` | 5 min |
+| Does a bad version stop by itself, on Kubernetes? | `test/recovery/canary_drill.sh OVERLAY TAG stopped`, with the bad versions in `test/recovery/faults` | 5 min |
+| How often would it stop a good one? | `python3 test/recovery/canary_odds.py` | 1 min |
 | Is it still fast with years of business in the books? | `jwallet-loadgen history`, then `make perf`, below | 2 h for all of it, less with fewer payments |
 | Do the books match, to the cent? | `jwallet-loadgen books` | under a minute, or a few with 90 million ledger lines |
 | Does any query read a whole table that keeps growing? | `make check-queries` | 5 min |
 | Can we get the database back? | `make restore-drill` | 1 min |
 | What does a burst, a busy shop or a deploy do? | `jwallet-loadgen steady`, below | you choose |
+| How many payments can the ledger alone record, without orders and events? Compared with our own engine | `test/load/ledger_only.rb` in ruby/core, `make engine-bench` | 1 min |
 | How does core behave when many writers want the same rows? | `jwallet-loadgen run` | 1 min |
 
 `jwallet-loadgen` (python/packages/jwallet_loadgen) drives core over gRPC from many threads, then proves the

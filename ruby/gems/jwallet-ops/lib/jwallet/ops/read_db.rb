@@ -10,12 +10,13 @@ module Jwallet
 
       def connect(url = ENV.fetch("OPS_DATABASE_URL"), max_connections: Integer(ENV.fetch("OPS_DB_POOL", "5")),
                   statement_timeout: ENV.fetch("OPS_STATEMENT_TIMEOUT", "5s"))
-        db = Sequel.connect(url, max_connections:, after_connect: lambda { |conn|
+        options = Jwallet::Shared::DbLogin.options do |conn|
           conn.exec("SET default_transaction_read_only = on")
           conn.exec("SET statement_timeout = #{conn.escape_literal(statement_timeout)}")
-        })
+        end
+        db = Sequel.connect(url, max_connections:, **options)
         db.extension(:pg_json)
-        db
+        Jwallet::Shared::DbLogin.watch(db)
       end
     end
   end

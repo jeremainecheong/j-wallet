@@ -29,17 +29,18 @@ module Deals
       held = Prepaid.held_by(db, buyer_id)
       visited = db[LATELY_SQL, { buyer_id:, latest: LATEST }].as_hash(:merchant_id, :at)
       offers = db[OFFERS].where(merchant_id: visited.keys | held.map { it[:merchant_id] }, status: "ACTIVE").order(:price, :id)
-                         .to_hash_groups(%i[merchant_id currency])
+                         .all.select { Features.on?("deals", it[:merchant_id]) }
+                         .group_by { it.values_at(:merchant_id, :currency) }
       named(db, shops(held.to_h { [it.values_at(:merchant_id, :currency), it] }, offers, visited))
     end
 
-    # Most to spend first, then the latest visit.
+    # Most to spend first, then the latest visit. The ids settle a tie, so that two looks never show another order.
     def shops(held, offers, visited)
       found = (held.keys | offers.keys).map do |shop|
         { merchant_id: shop.first, currency: shop.last, offers: offers.fetch(shop, []),
           **held.fetch(shop, NONE).slice(:held, :frozen) }
       end
-      found.sort_by { [-it[:held], -visited[it[:merchant_id]].to_i] }.first(MOST)
+      found.sort_by { [-it[:held], -visited[it[:merchant_id]].to_f, *it.values_at(:merchant_id, :currency)] }.first(MOST)
     end
 
     def named(db, shops)

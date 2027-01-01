@@ -1,0 +1,12 @@
+# The rest is in flags, beside the image in Compose and Kubernetes.
+limits:
+  ingestion_relabeling_rules:
+    # CockroachDB says for every sample which statement it worked on, with the values taken out. The
+    # beginning is enough to know it by, and the whole text is longer than a label may be.
+    - source_labels: [stmt.no.constants]
+      regex: '(?s)(.{1,160}).*'
+      target_label: statement
+      replacement: $1
+    # Everything else it says (connection, range, transaction) would make a profile of its own out of each.
+    - action: labelkeep
+      regex: __.*|service_name|version|statement

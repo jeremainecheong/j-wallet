@@ -8,7 +8,7 @@ module App
   class StaffSettingsController < BaseController
     include UnixTimes
 
-    before_action { @organisation = require_permission!(*(request.get? ? %w[business.view location.run] : %w[team.manage])) }
+    before_action { @organisation = permitted! }
 
     def show
       answer = CoreClient.staff.get_staff_settings(V1::GetStaffSettingsRequest.new(merchant_id:), deadline:)

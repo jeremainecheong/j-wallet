@@ -82,7 +82,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
         <div className="lg:grid lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
           <div>
             <h1 className="font-display rise-in text-[2.6rem] leading-[1.04] text-balance lg:text-[3.1rem]">
-              One payment. <em className="text-foil">Every part it touches.</em>
+              What it takes to <em className="text-foil">move {usd(recorded.amount)}</em>
             </h1>
             <form
               className="rise-in mt-6"
@@ -185,7 +185,7 @@ function Caption({ trip, steps, at, sending, children }: { trip: { wire: TripWir
 
 // What a part is for, in place of the story.
 function About({ id, steps, close }: { id: PlaceId; steps: Step[]; close: () => void }) {
-  const { name, made, does, why, more } = place(id);
+  const { name, made, does, why, more, silent } = place(id);
   const visits = steps.filter(({ way }) => way.includes(id));
   return (
     <div role="region" aria-label={name}>
@@ -200,7 +200,7 @@ function About({ id, steps, close }: { id: PlaceId; steps: Step[]; close: () => 
       </div>
       <p className="mt-2 text-[0.95rem] leading-snug text-pretty">{does}</p>
       <p className="text-vault-muted mt-1.5 text-[0.95rem] leading-snug text-pretty">{why}</p>
-      <p className="text-vault-muted mt-2 text-sm text-pretty">{visits.length === 0 ? "This payment did not come by here." : `This payment came by at ${visits.map(({ at }) => timed(at)).join(", ")}.`}</p>
+      <p className="text-vault-muted mt-2 text-sm text-pretty">{silent ?? (visits.length === 0 ? "This payment did not come by here." : `This payment came by at ${visits.map(({ at }) => timed(at)).join(", ")}.`)}</p>
       {more && (
         <Link href={more.href} className="mt-2 inline-block text-[0.95rem] underline underline-offset-4">
           {more.text}

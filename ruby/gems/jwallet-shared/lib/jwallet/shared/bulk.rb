@@ -16,13 +16,15 @@ module Jwallet
         { 16 => PG::TextDecoder::Boolean, 20 => PG::TextDecoder::Integer, 21 => PG::TextDecoder::Integer,
           23 => PG::TextDecoder::Integer, 701 => PG::TextDecoder::Float }.each { |oid, reader| map.add_coder(reader.new(oid:)) }
       end.freeze
+      READ_TYPES = READ_BY_PG.coders.to_set(&:oid).freeze
       # What an array cannot hold, and how it travels instead.
       SENT_AS = { "JSONB" => "STRING", "BYTES" => "STRING" }.freeze
       LOCKS = { update: "FOR UPDATE", share: "FOR SHARE" }.freeze
 
       # A query and what to make of its rows, which are hashes as a dataset's are. sql may be nil: no rows.
-      Reading = Data.define(:sql, :take) do
-        def self.of(sql, &take) = new(sql:, take: take || :itself.to_proc)
+      # With plain: they are arrays, in the order of the SELECT. That costs a third, for when there are thousands.
+      Reading = Data.define(:sql, :take, :plain) do
+        def self.of(sql, plain: false, &take) = new(sql:, take: take || :itself.to_proc, plain:)
       end
 
       module_function
@@ -70,21 +72,25 @@ module Jwallet
       # earlier ones locked. Inside a transaction, one that fails fails all.
       def read(db, **readings)
         asked = readings.select { |_, reading| reading.sql }
-        rows = asked.empty? ? {} : asked.keys.zip(Remembered.run(db, asked.values.map(&:sql)).map { rows_of(db, it) }).to_h
+        results = asked.empty? ? [] : Remembered.run(db, asked.values.map(&:sql))
+        rows = asked.zip(results).to_h { |(name, reading), result| [name, rows_of(db, result, plain: reading.plain)] }
         readings.to_h { |name, reading| [name, reading.take.call(rows.fetch(name, []))] }
       end
 
-      def rows_of(db, result)
-        names = result.fields.map(&:to_sym)
-        others = names.each_index.filter_map do |i|
-          type = result.ftype(i)
-          [i, db.conversion_procs[type]] if db.conversion_procs[type] && READ_BY_PG.coders.none? { it.oid == type }
-        end
+      # pg makes the hashes itself. Making them here, with zip and to_h, was a tenth of what a payment cost core.
+      def rows_of(db, result, plain: false)
         result.type_map = READ_BY_PG
-        result.values.map do |values|
-          others.each { |i, convert| values[i] &&= convert.call(values[i]) }
-          names.zip(values).to_h
+        result.field_name_type = :symbol
+        rows = plain ? result.values : result.to_a
+        result.fields.each_with_index do |name, i|
+          type = result.ftype(i)
+          convert = db.conversion_procs[type] unless READ_TYPES.include?(type)
+          next unless convert
+
+          at = plain ? i : name
+          rows.each { |row| (value = row[at]) && row[at] = convert.call(value) }
         end
+        rows
       ensure
         result.clear
       end

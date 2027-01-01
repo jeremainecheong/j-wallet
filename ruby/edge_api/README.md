@@ -79,8 +79,8 @@ Conventions (`V1::BaseController`):
   a key in the dashboard clears its entry, so it stops at once when `REDIS_URL` is set; without Redis, other
   processes may accept it for up to a minute.
 - **Dashboard sessions.** The dashboard calls the same endpoints with a team member's session token (`ses_...`)
-  and the merchant in `JWallet-Merchant`. Reads need membership; each controller names the permission its writes
-  need (`self.write_permission`), and a controller that names none is read-only for sessions. Writes always
+  and the merchant in `JWallet-Merchant`. Every endpoint asks [the rules](../gems/jwallet-policy/README.md) under its
+  own name, such as `v1/refunds#create` (`Permitted`), and one without a rule answers nobody. Writes always
   re-check the session with core, and are added to the organisation's history (`DashboardActions`).
 - **Idempotency.** Send `Idempotency-Key` (up to 255 characters) on every POST. core claims
   `(merchant, operation, key)` in the same transaction as the effect: a retry with the same key and
@@ -112,7 +112,7 @@ as `GET /v1/orders/:id`.
 What the dashboard needs beyond the merchant API: sign-in with an emailed code, organisations, members, invites,
 API keys and history. Controllers inherit `App::BaseController` and pass the signed-in user to core's
 `AccountsService`, which checks roles ([`packs/accounts`](../core/packs/accounts/README.md)). A controller whose core
-call does not check roles calls `require_permission!("billing.manage")` first.
+call does not check roles calls `permitted!` first.
 
 | Route | Does |
 | --- | --- |

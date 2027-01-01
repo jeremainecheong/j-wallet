@@ -1,0 +1,194 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "risk.assessed",
+  "description": "Core checked a card payment or a transfer for fraud. The same check comes again when it gets its outcome. Straight from the table, not from the outbox.",
+  "type": "object",
+  "required": ["event_type", "schema_version", "id", "operation", "action", "enforced", "outcome", "amount", "currency", "buyer_id", "merchant_id", "counterparty_id", "address_key", "sale_id", "signals", "created_at"],
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "const": "risk.assessed"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "description": "The check. Keep the newest message for each.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "operation": {
+      "description": "What was checked.",
+      "type": "string",
+      "x-values": ["card_payment", "transfer"]
+    },
+    "action": {
+      "description": "What the rules said.",
+      "type": "string",
+      "x-values": ["ALLOW", "HOLD", "BLOCK"]
+    },
+    "enforced": {
+      "description": "Whether core did what the rules said. If not, it went through.",
+      "type": "boolean"
+    },
+    "outcome": {
+      "description": "What became of it. Null while nobody knows, and for whatever simply went through.",
+      "type": ["string", "null"],
+      "x-values": ["DECLINED", "DISPUTED"]
+    },
+    "amount": {
+      "description": "In the smallest unit of the currency.",
+      "type": "integer"
+    },
+    "currency": {
+      "description": "Three upper-case letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "buyer_id": {
+      "description": "Who pays or sends. Null for a guest.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "merchant_id": {
+      "description": "The shop, for a payment.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "counterparty_id": {
+      "description": "Who receives a transfer.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "address_key": {
+      "description": "The network it came from, as a code that cannot be turned back into an address.",
+      "type": ["string", "null"]
+    },
+    "sale_id": {
+      "description": "The sale at a counter, where staff see who is paying.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "signals": {
+      "description": "What the rules went by. A fact that is not known is left out.",
+      "type": "object",
+      "required": ["amount"],
+      "properties": {
+        "amount": {
+          "description": "In the smallest unit of the currency.",
+          "type": "integer"
+        },
+        "account_age_days": {
+          "description": "Days since the customer joined.",
+          "type": "integer"
+        },
+        "guest": {
+          "description": "Paying without an account.",
+          "type": "boolean"
+        },
+        "cards_tried": {
+          "description": "Different cards tried in 10 minutes.",
+          "type": "integer"
+        },
+        "declines": {
+          "description": "Cards declined in the last hour.",
+          "type": "integer"
+        },
+        "tries_10m": {
+          "description": "Things done in 10 minutes.",
+          "type": "integer"
+        },
+        "new_device": {
+          "description": "The browser was first used today.",
+          "type": "boolean"
+        },
+        "people_on_device": {
+          "description": "Customers on this browser today.",
+          "type": "integer"
+        },
+        "times_usual": {
+          "description": "How many times their usual most this is.",
+          "type": "number"
+        },
+        "new_recipient": {
+          "description": "They never sent to this person before.",
+          "type": "boolean"
+        },
+        "recipient_age_days": {
+          "description": "Days since the recipient joined.",
+          "type": "integer"
+        },
+        "recipient_senders": {
+          "description": "People who sent to the recipient today.",
+          "type": "integer"
+        },
+        "card_money_today": {
+          "description": "Added by card today, in the smallest unit of the currency.",
+          "type": "integer"
+        },
+        "stopped_today": {
+          "description": "Times stopped today.",
+          "type": "integer"
+        },
+        "disputed_before": {
+          "description": "Payments they later said were not theirs.",
+          "type": "integer"
+        },
+        "shop_tries_10m": {
+          "description": "Card payments at the shop in 10 minutes.",
+          "type": "integer"
+        },
+        "shop_declined_share": {
+          "description": "Share of those declined, in percent.",
+          "type": "integer"
+        },
+        "shop_age_days": {
+          "description": "Days since the shop joined.",
+          "type": "integer"
+        },
+        "shop_disputes": {
+          "description": "Sales disputed in 30 days.",
+          "type": "integer"
+        },
+        "shop_sales": {
+          "description": "Sales in 30 days.",
+          "type": "integer"
+        },
+        "shop_top_customer_share": {
+          "description": "Share of sales from one customer, in percent.",
+          "type": "integer"
+        },
+        "shop_doubtful_share": {
+          "description": "Share of sales that looked wrong, in percent.",
+          "type": "integer"
+        },
+        "testing_wave": {
+          "description": "Stolen cards were being tried at many shops. There only when true.",
+          "type": "boolean"
+        },
+        "passed_along": {
+          "description": "Money was passed along through them. There only when true.",
+          "type": "boolean"
+        },
+        "card_money_moved": {
+          "description": "New card money was moved in small pieces. There only when true.",
+          "type": "boolean"
+        },
+        "takeover_spree": {
+          "description": "Paid from accounts that look taken over. There only when true.",
+          "type": "boolean"
+        },
+        "takeover_network": {
+          "description": "Accounts were being emptied from this network. There only when true.",
+          "type": "boolean"
+        }
+      }
+    },
+    "created_at": {
+      "description": "When it was checked.",
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

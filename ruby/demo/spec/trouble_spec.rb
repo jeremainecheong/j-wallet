@@ -17,7 +17,7 @@ RSpec.describe Jwallet::Demo::Trouble do
 
   it "goes on with the next scene when one goes wrong, and leaves the mode as it was" do
     play
-    expect(log.grep(/nobody is here/).size).to eq(2)
+    expect(log.grep(/nobody is here/).size).to eq(3)
     expect(actions).to have_received(:pay_as_guest).exactly(11).times
     expect(Risk.mode).not_to eq("off")
   end

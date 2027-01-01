@@ -1,0 +1,69 @@
+# One question every 15 seconds. 2: worse than before, so stop now. 1: no worse, with enough
+# requests to say so; eight in a row pass the step. 0: too quiet to tell; after 30 minutes of that
+# Argo pauses and a person decides (release.sh promote or abort).
+# No answer from Prometheus for about 3 minutes also stops the release: nobody is watching it.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: no-worse-than-before
+  namespace: jwallet
+spec:
+  args: [{ name: service }]
+  metrics:
+    - name: verdict
+      initialDelay: 30s
+      interval: 15s
+      count: 120
+      successCondition: len(result) > 0 && result[0] == 1
+      failureCondition: len(result) > 0 && result[0] == 2
+      failureLimit: 0
+      consecutiveSuccessLimit: 8
+      inconclusiveLimit: 120
+      consecutiveErrorLimit: 18
+      provider:
+        prometheus:
+          address: http://prometheus:9090
+          timeout: 10
+          query: jwallet:release_verdict{service="{{args.service}}"}
+---
+# Opens the public pages and every script and style they ask for, over and over.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: web-pages-load
+  namespace: jwallet
+spec:
+  args: [{ name: url }, { name: seconds }]
+  metrics:
+    - name: pages
+      failureLimit: 0
+      provider:
+        job:
+          metadata:
+            labels: { app.kubernetes.io/name: web-check }
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 240
+            ttlSecondsAfterFinished: 86400
+            template:
+              metadata:
+                labels: { app.kubernetes.io/name: web-check }
+              spec:
+                serviceAccountName: web-check
+                restartPolicy: Never
+                enableServiceLinks: false
+                automountServiceAccountToken: false
+                securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000 }
+                containers:
+                  - name: web-check
+                    image: jwallet/web:dev
+                    imagePullPolicy: IfNotPresent
+                    command: [node, /check/web-check.mjs, "{{args.url}}", "{{args.seconds}}"]
+                    volumeMounts: [{ name: check, mountPath: /check }]
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities: { drop: [ALL] }
+                    resources:
+                      requests: { cpu: 10m, memory: 64Mi }
+                      limits: { memory: 256Mi }
+                volumes: [{ name: check, configMap: { name: web-check } }]

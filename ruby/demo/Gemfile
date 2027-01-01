@@ -8,6 +8,7 @@ ruby "~> 4.0"
 # server for the control API and a Temporal client to clear old workflows.
 gem "grpc", "~> 1.86"
 gem "jwallet-mailer", path: "../mailer"
+gem "jwallet-policy", path: "../gems/jwallet-policy"
 gem "jwallet-proto", path: "../gems/jwallet-proto"
 gem "jwallet-shared", path: "../gems/jwallet-shared"
 gem "jwallet-telemetry", path: "../gems/jwallet-telemetry"

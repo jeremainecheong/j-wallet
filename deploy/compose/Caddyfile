@@ -9,7 +9,7 @@
 	request_header -X-Client-Ip
 	request_header -X-Web-Token
 	request_header -X-Ops-Session
-	# Nor may a visitor ask for their requests to be traced: that is for payments sent from /demo/map.
+	# Nor may a visitor ask for their requests to be traced: that is for payments sent from the map on /engineering.
 	request_header -Traceparent
 	request_header -Tracestate
 

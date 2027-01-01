@@ -345,7 +345,7 @@ cmd_consoles() {
   cat <<EOF
 Ops console   http://localhost:3000/recon  (also /ledger, /disputes)
 Temporal      http://localhost:8233
-CockroachDB   http://localhost:8080
+CockroachDB   https://localhost:8080  (sign in with what deploy/k8s/scripts/vault.sh login prints)
 Ctrl-C to close.
 EOF
   wait

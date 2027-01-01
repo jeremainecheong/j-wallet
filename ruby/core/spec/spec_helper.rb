@@ -75,14 +75,29 @@ module DbHelpers
 
   def balance_of(wallet_id) = Wallet.balance(db, wallet_id).amount_minor
 
+  # Every switch as the catalogue has it. For specs that change one, afterwards.
+  def reset_features
+    [Features::SHOPS, Features::SWITCHES, Features::STAMP].each { db[it].delete }
+    Features::Watch.forget
+    Features::Live.refresh
+  end
+
+  def switch_feature(key, action, **)
+    Features::Desk.new(db, Features::Desk::AUTOMATIC).change(key, action, version: nil, note: "",
+                                                                          merchant_id: nil, percentage: nil, **)
+  end
+
   # Sum of each journal's postings; a balanced ledger returns all zeros.
   def journal_sums(journal_ids)
     db[Ledger::POSTINGS].where(journal_id: journal_ids).group(:journal_id).select_map(Sequel.function(:sum, :amount))
   end
 end
 
+require_relative "support/clickhouse_helpers"
+
 RSpec.configure do |config|
   config.include DbHelpers, :db
+  config.include ClickhouseHelpers, :db
   config.before(:each, :db) do
     skip "DATABASE_URL is not set; run make up migrate seed and export it" if ENV["DATABASE_URL"].to_s.empty?
   end

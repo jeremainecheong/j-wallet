@@ -1,0 +1,8 @@
+# Switches: which shops have a feature, and turning one off at once when it
+# misbehaves (docs/architecture/0027). Any pack may ask; it knows none of them.
+enforce_dependencies: true
+enforce_privacy: true
+dependencies:
+  - packs/audit
+  - packs/onboarding
+  - packs/operators

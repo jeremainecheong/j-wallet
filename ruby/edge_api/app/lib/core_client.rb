@@ -64,6 +64,7 @@ module CoreClient
   def status = @status ||= build(V1::StatusService)
   def ledger_log = @ledger_log ||= build(V1::LedgerLogService)
   def risk = @risk ||= build(V1::RiskService)
+  def features = @features ||= build(V1::FeaturesService)
   def operators = @operators ||= build(V1::OperatorsService)
 
   def build(service) = Jwallet::CoreStub.build(service, address, caller: "edge_api", interceptors: [RequestOrigin::Sender.new])

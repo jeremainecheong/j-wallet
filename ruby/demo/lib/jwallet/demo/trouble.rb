@@ -10,6 +10,9 @@ module Jwallet
       HOUR = 3600
       TRIED = "Olive oil soap"
       WORTHLESS = Array.new(5) { |i| "pm_card_stolen_#{i}" }.freeze # after those the bank declined
+      # What each takes along, a little less every time.
+      PASSED = [240_00, 235_00, 230_00].freeze
+      PATIENCE = 20 # seconds
 
       def initialize(actions, ends_at, desk:, log: ->(message) { warn message })
         @actions = actions
@@ -27,6 +30,7 @@ module Jwallet
           scene(24) { lessons }
           scene(3) { banquet }
           scene(0.8) { doubtful_transfer }
+          scene(0.4) { passed_along }
         end
       end
 
@@ -83,6 +87,31 @@ module Jwallet
         end
       end
 
+      # Stolen money goes from one account to the next, each time to somebody new. No single transfer looks
+      # wrong. Whoever watches all of them (python/fraud_watch) sees the chain, and its end does not get away.
+      def passed_along
+        chain = strangers(PASSED.size + 2)
+        chain.each_cons(2).zip(PASSED).first(PASSED.size).each do |(sender, recipient), amount|
+          at_home(sender) { send_money(sender, recipient, amount) }
+          Timeline.pass(6 * 60)
+        end
+        Risk.flush
+        return unless noticed?(@actions.id_of(chain[-2]))
+
+        at_home(chain[-2]) { refused { send_money(chain[-2], chain[-1], 225_00) } }
+      end
+
+      # It takes about a second. Without Flink running nobody ever does.
+      def noticed?(buyer_id)
+        PATIENCE.times do
+          return true if @db[Risk::Findings::TABLE].where(value: buyer_id).any?
+
+          sleep 1
+        end
+        @log.call("demo: trouble: nobody noticed the money being passed along")
+        false
+      end
+
       # What the desk wrote down for next time.
       def lessons
         token = @desk.call
@@ -99,11 +128,27 @@ module Jwallet
       # Two customers with a history and somebody neither has ever sent money to.
       def people
         @people ||= begin
-          known = Catalog.crowd.select { |buyer| buyer.verified? && @actions.world.buyers.key?(buyer.slug) } - [Catalog::MAYA]
-          first, second = known.first(2)
-          sent = @db[Sequel[:wallet][:transfers]].where(from_wallet_id: [first, second].map { @actions.wallet_of(it) })
-                                                 .select_map(:to_wallet_id)
-          [first, second, known.drop(2).find { |buyer| !sent.include?(@actions.wallet_of(buyer)) }]
+          first, second = crowd.first(2)
+          sent = sent_by([first, second])
+          [first, second, crowd.drop(2).find { |buyer| !sent.include?(@actions.wallet_of(buyer)) }]
+        end
+      end
+
+      def crowd
+        Catalog.crowd.select { |buyer| buyer.verified? && @actions.world.buyers.key?(buyer.slug) } - [Catalog::MAYA]
+      end
+
+      def sent_by(buyers)
+        @db[Sequel[:wallet][:transfers]].where(from_wallet_id: buyers.map { @actions.wallet_of(it) }).select_map(:to_wallet_id)
+      end
+
+      # People with a history, none of whom ever sent the next one money.
+      def strangers(count)
+        known = crowd - people
+        known.each_with_object([known.first]) do |buyer, line|
+          return line if line.size == count
+
+          line << buyer unless line.include?(buyer) || sent_by([line.last]).include?(@actions.wallet_of(buyer))
         end
       end
 
@@ -129,6 +174,10 @@ module Jwallet
       end
 
       def from(place, &) = Risk.with_origin(Risk::Origin.new(address: "demo:#{place}", device: "demo:#{place}"), &)
+
+      def at_home(buyer, &)
+        Risk.with_origin(Risk::Origin.new(address: "demo:home:#{buyer.slug}", device: "home:#{buyer.slug}"), &)
+      end
 
       def decide(sale, approve:, note:, remember: [])
         open = @db[Risk::Reviews::TABLE].where(status: "OPEN")

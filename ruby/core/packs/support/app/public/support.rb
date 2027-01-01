@@ -10,10 +10,6 @@
 # and addresses must not collect in a log that nothing can be removed from.
 module Support
   KINDS = %w[buyer merchant].freeze
-  # May change what a customer can do. The others only look.
-  ACTING_ROLES = %w[OPERATOR ADMIN].freeze
-  # See names and addresses in full.
-  FULL_DETAIL_ROLES = ACTING_ROLES
   # What a customer may be told. Anything more specific goes in the note.
   REASONS = %w[account_review unusual_activity reported customer_request].freeze
   MAX_NOTE = 500
@@ -84,7 +80,7 @@ module Support
   def acting!(db, token, kind, id)
     operator = Operators.authenticate(db, token:)
     ref = ref!(kind, id)
-    return [operator, ref] if ACTING_ROLES.include?(operator["role"])
+    return [operator, ref] if Jwallet::Policy.staff(operator["role"]).may?("customers.stop")
 
     record(db, operator, "customer.change_refused", ref, role: operator["role"])
     raise NotAllowed, "your role can look but not stop or allow anything"
@@ -98,7 +94,7 @@ module Support
   end
 
   def pack(ref) = ref.kind == "buyer" ? Identity : Onboarding
-  def full?(operator) = FULL_DETAIL_ROLES.include?(operator["role"])
+  def full?(operator) = Jwallet::Policy.staff(operator["role"]).may?("customers.see_details")
 
   # A shop's name is on its storefront; a buyer's is not.
   def person(found) = found.ref.kind == "buyer" ? Privacy.name(found.name) : found.name

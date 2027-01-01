@@ -135,6 +135,7 @@ module Payments
       # copy of an order says, when the shop lives elsewhere, is no answer to anyone.
       def ours?(request)
         order = @orders[request.order_id] or return true
+        return false unless Features.on?("shared_payments", order[:merchant_id])
         return false if @merchants[order[:merchant_id]].is_a?(Merchants::Elsewhere)
 
         known = { order_id: order[:id], **order.slice(:amount, :currency, :merchant_id) }

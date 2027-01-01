@@ -1,0 +1,35 @@
+# Our own ledger engine, beside a running stack: `make engine`. It follows the ledger and compares every balance, and
+# nothing depends on it (docs/architecture/0029). Leave it out and all else is the same.
+services:
+  engine:
+    image: jwallet/python:dev
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.python
+    restart: unless-stopped
+    # No port to the outside: it has no passwords.
+    command: ["jwallet-engine", "serve", "/data/engine", "--host", "0.0.0.0"]
+    volumes: ["engine:/data"]
+
+  # Nothing is confirmed before this one has it on disk too. Here it is on the same machine, which shows how it works but
+  # does not survive the machine; for that, run it on another.
+  engine-copy:
+    image: jwallet/python:dev
+    restart: unless-stopped
+    command: ["jwallet-engine", "copy", "/data/copy", "--host", "engine"]
+    volumes: ["engine-copy:/data"]
+    depends_on: [engine]
+
+  engine-mirror:
+    image: jwallet/python:dev
+    # When the two books differ it says so and stops, so that somebody looks.
+    restart: "no"
+    command: ["jwallet-engine", "mirror", "/data/mirror.json", "--host", "engine"]
+    environment:
+      RECON_DATABASE_URL: postgresql://python_recon@cockroach:26257/jwallet?sslmode=disable
+    volumes: ["engine:/data"]
+    depends_on: [engine, engine-copy]
+
+volumes:
+  engine:
+  engine-copy:

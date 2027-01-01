@@ -12,7 +12,7 @@ module App
   #
   # Each answers with the settings as they are now.
   class TaxController < BaseController
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("account.manage") }
+    before_action { @organisation = permitted! }
 
     def show = answer(tax.get_tax_settings(V1::GetTaxSettingsRequest.new(merchant_id:), deadline:))
 

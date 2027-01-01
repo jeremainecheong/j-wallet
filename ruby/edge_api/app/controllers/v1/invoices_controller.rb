@@ -13,8 +13,6 @@ module V1
   # core scopes every call to the authenticated merchant; another merchant's
   # invoice is reported as missing.
   class InvoicesController < BaseController
-    self.write_permission = "payments.manage"
-
     KINDS = { "invoice" => :INVOICE_KIND_INVOICE, "quote" => :INVOICE_KIND_QUOTE }.freeze
     TEXTS = %i[customer_name customer_email customer_address note due_on].freeze
     AFTER_SENDING = %w[due_on remind].freeze

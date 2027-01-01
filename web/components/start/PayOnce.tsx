@@ -76,7 +76,7 @@ export function PayOnce({ recorded }: { recorded: TripWire }) {
         setStage("before");
         setAt(-1);
       }}
-      more={{ href: "/demo/map", text: "What is each part for?" }}
+      more={{ href: "/engineering", text: "What is each part for?" }}
     >
       <div ref={box}>
         <Atlas layout="wide" {...atlas} className="hidden lg:block" />

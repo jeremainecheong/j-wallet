@@ -73,6 +73,24 @@ export function Trip() {
   );
 }
 
+// Three cells with shops in them, one of them dark.
+export function Honeycomb() {
+  const cells: [number, number, boolean][] = [[36, 20, false], [20, 48, true], [52, 48, false]];
+  const edge = (x: number, y: number) => Array.from({ length: 6 }, (_, i) => `${(x + Math.sin((i * Math.PI) / 3) * 16).toFixed(1)} ${(y - Math.cos((i * Math.PI) / 3) * 16).toFixed(1)}`).join("L");
+  return (
+    <g {...line}>
+      {cells.map(([x, y, dark]) => (
+        <g key={x} opacity={dark ? 0.5 : 1}>
+          <path d={`M${edge(x, y)}Z`} strokeDasharray={dark ? "2 3" : undefined} />
+          {[-5, 5].map((side) => (
+            <circle key={side} cx={x + side} cy={y} r="2.5" fill={dark ? "none" : "currentColor"} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 export function Page() {
   return (
     <g {...line}>
@@ -81,5 +99,48 @@ export function Page() {
       <rect x="44" y="28" width="16" height="16" rx="1.5" />
       <rect x="12" y="46" width="24" height="9" rx="4.5" fill="currentColor" />
     </g>
+  );
+}
+
+// Money from hand to hand, stopped before the last.
+export function Chain() {
+  return (
+    <>
+      <path {...line} d="M10 50h34" />
+      <path {...line} strokeDasharray="1.5 3" d="M52 50h8" />
+      <path {...line} d="M10 43C10 22 28 14 32 14M27 43C27 30 32 24 34 19M44 43C44 30 40 24 38 19" opacity={0.65} />
+      <circle {...line} cx="36" cy="13" r="5.5" />
+      <circle cx="36" cy="13" r="1.8" fill="currentColor" />
+      {[10, 27, 44, 62].map((x) => (
+        <circle key={x} {...line} cx={x} cy="50" r="6" fill={x === 44 ? "currentColor" : "var(--vault)"} />
+      ))}
+    </>
+  );
+}
+
+// Two fields of dots, one of them full long before the other.
+export function Lanes() {
+  return (
+    <>
+      {[12, 42].map((top, lane) =>
+        Array.from({ length: 30 }, (_, i) => {
+          const full = lane === 1 || i < 4;
+          return <circle key={`${lane}-${i}`} cx={9 + (i % 10) * 6} cy={top + Math.floor(i / 10) * 8} r="2" fill="currentColor" opacity={full ? 1 : 0.22} />;
+        }),
+      )}
+    </>
+  );
+}
+
+// Three places that know of each other, and one of them gone.
+export function Islands() {
+  return (
+    <>
+      <path d="M16 18L56 30" stroke="currentColor" fill="none" />
+      <path d="M16 18L42 60M56 30L42 60" stroke="currentColor" strokeDasharray="2 3" opacity="0.6" fill="none" />
+      <circle cx="16" cy="18" r="8" fill="currentColor" />
+      <circle cx="56" cy="30" r="8" fill="var(--vault)" stroke="currentColor" />
+      <circle cx="42" cy="60" r="8" fill="var(--vault)" stroke="currentColor" strokeDasharray="3 3" />
+    </>
   );
 }

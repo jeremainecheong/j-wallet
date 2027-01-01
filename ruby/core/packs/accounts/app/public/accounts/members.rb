@@ -8,7 +8,7 @@ module Accounts
 
     def list(db, user_id:, organisation_id:)
       Jwallet::Shared::Db.transaction(db) do
-        Access.require!(db, "business.view", user_id:, organisation_id:)
+        Access.require!(db, "team.see", user_id:, organisation_id:)
         db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:)
                        .order(Sequel[:memberships][:created_at], :user_id)
                        .select(:user_id, :email, :name, :role, :location_ids, Sequel[:memberships][:created_at],
@@ -18,13 +18,13 @@ module Accounts
     end
 
     # {email:, name:} of someone on the team of a merchant's organisation whose
-    # role has the permission, or nil. For what is sent to them later.
-    def reader(db, merchant_id:, user_id:, permission:)
+    # role may do the action, or nil. For what is sent to them later.
+    def reader(db, merchant_id:, user_id:, action:)
       return unless [merchant_id, user_id].all? { Jwallet::Shared::Ids.uuid?(it) }
 
       organisation_id = db[Merchants::TABLE].where(id: merchant_id).get(:organisation_id)
       row = db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:, user_id:).select(:email, :name, :role).first
-      row.slice(:email, :name) if row && Roles.permissions(row[:role]).include?(permission)
+      row.slice(:email, :name) if row && Roles.may?(row[:role], action)
     end
 
     # Places on the team in use: members, and people invited but not yet in.
@@ -78,7 +78,7 @@ module Accounts
         role = if self_service && user_id == member_id
                  Access.role!(db, user_id:, organisation_id:)
                else
-                 Access.require!(db, "team.manage", user_id:, organisation_id:)
+                 Access.require!(db, "team.change", user_id:, organisation_id:)
                end
         member = db[MEMBERSHIPS].join(USERS, id: :user_id).where(organisation_id:, user_id: member_id)
                                 .select(:role, :location_ids, :email).first or raise NotFound, "member not found"

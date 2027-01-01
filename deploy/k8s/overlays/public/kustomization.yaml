@@ -20,6 +20,8 @@ resources:
 # which is fine only while everything here is made up.
 components:
   - ../../components/test-switches
+  - ../../components/mesh
+  - ../../components/vault
 
 configMapGenerator:
   - name: jwallet-config

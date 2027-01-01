@@ -55,7 +55,7 @@ module Merchants
 
     Jwallet::Shared::Db.transaction(db) do
       Idempotency.run(db, actor:, operation: "merchants.create", key:, params: { name:, fee_bps: }) do
-        merchant_id = SecureRandom.uuid
+        merchant_id = Jwallet::Shared::Ids.lasting
         db[TABLE].insert(id: merchant_id, name:, fee_bps:)
         { "merchant_id" => merchant_id }
       end
@@ -99,7 +99,7 @@ module Merchants
   # Adds an organisation's merchant, in the caller's transaction. Returns its id.
   def add!(db, organisation_id:, mode:, name:, fee_bps:)
     Jwallet::Shared::Db.require_transaction!(db)
-    id = SecureRandom.uuid
+    id = Jwallet::Shared::Ids.lasting
     db[TABLE].insert(id:, organisation_id:, mode:, name:, fee_bps:)
     id
   end

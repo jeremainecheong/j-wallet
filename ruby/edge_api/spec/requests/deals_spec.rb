@@ -15,7 +15,7 @@ RSpec.describe "Dashboard deals", type: :request do
     allow(deals_stub).to receive_messages(create_deal: deal, stop_deal: deal,
                                           list_deals: PB::ListDealsResponse.new(deals: [deal]))
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[account.manage business.view])
+    member_of_organisation(:owner)
   end
 
   it "lists deals with what they brought in" do
@@ -49,7 +49,7 @@ RSpec.describe "Dashboard deals", type: :request do
   end
 
   it "is closed to people who only work the till" do
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     get base, headers: session_headers
     expect(response).to have_http_status(:forbidden)
     post base, params: { currency: "usd", price: 5_000, value: 5_500 }, headers: session_headers

@@ -46,7 +46,7 @@ export default function TeamPage() {
 
 async function InviteButton() {
   const team = await currentTeamOrNull();
-  return team && <InviteDialog actorRole={team.organisation.role} locations={await shopLocations(team)} />;
+  return team && <InviteDialog managesOwners={can(team, "owners.manage")} locations={await shopLocations(team)} />;
 }
 
 // Without them the team still shows; only where somebody works is missing.
@@ -64,6 +64,7 @@ async function Members() {
     shopLocations(team),
   ]);
   const manage = can(team, "team.manage");
+  const managesOwners = can(team, "owners.manage");
   const now = nowUnix();
 
   return (
@@ -98,7 +99,7 @@ async function Members() {
                   {self ? (
                     members.length > 1 && <LeaveDialog business={organisation.name} />
                   ) : (
-                    manage && mayManage(organisation.role, member.role) && <MemberDialog member={member} actorRole={organisation.role} locations={locations} />
+                    manage && mayManage(managesOwners, member.role) && <MemberDialog member={member} managesOwners={managesOwners} locations={locations} />
                   )}
                 </div>
               </li>
@@ -121,7 +122,7 @@ async function Members() {
                     {[roleLabel(invite.role), placesText(invite, locations)].filter(Boolean).join(", ")}. Expires {until(invite.expires_at, now)}.
                   </p>
                 </div>
-                {manage && mayManage(organisation.role, invite.role) && <PendingInviteActions invite={invite} />}
+                {manage && mayManage(managesOwners, invite.role) && <PendingInviteActions invite={invite} />}
               </li>
             ))}
           </ul>

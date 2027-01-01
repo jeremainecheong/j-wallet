@@ -24,7 +24,7 @@ RSpec.describe "Dashboard rewards", type: :request do
     allow(rewards_stub).to receive(:get_rewards).with(PB::GetRewardsRequest.new(merchant_id:), any_args).and_return(results)
     allow(rewards_stub).to receive_messages(set_reward_program: program, end_reward_program: PB::EndRewardProgramResponse.new)
     sign_in_as(:owner)
-    member_of_organisation(:owner, permissions: %w[business.view account.manage])
+    member_of_organisation(:owner)
   end
 
   it "shows the terms, how they are doing and the shop's rates" do
@@ -38,7 +38,7 @@ RSpec.describe "Dashboard rewards", type: :request do
   end
 
   it "keeps what the shop earns from a cashier" do
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     get base, headers: session_headers
     expect(response).to have_http_status(:forbidden)
     expect(rewards_stub).not_to have_received(:get_rewards)

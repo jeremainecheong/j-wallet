@@ -1,0 +1,23 @@
+# Who gets a login to the database, and the database role whose rights it has (db/migrations).
+# service account        database role
+core                     ruby_core
+core-settlements         ruby_core
+core-ledger-log          ruby_core
+core-reports-feed        ruby_core
+core-fraud-findings      ruby_core
+orchestrator             ruby_core
+stripe-bridge            ruby_core
+stripe-bridge-worker     ruby_core
+stripe-bridge-sweeper    ruby_core
+webhook-dispatcher       webhook_dispatcher
+webhook-delivery         webhook_dispatcher
+mail-consumer            mailer
+mail-sender              mailer
+edge-api                 ops_reader
+recon                    python_recon
+monitor                  monitor
+lake                     python_lake
+# The load generator compares what it paid with every table there is, so it needs more than a reader.
+loadgen                  ruby_core
+# scripts/vault.sh login
+person                   person

@@ -7,7 +7,7 @@ module App
   #   GET  whether it sells them, the code of the page that does, and the cards it sold
   #   PUT  enabled: start or stop selling. Cards already sold go on working.
   class GiftCardsController < BaseController
-    before_action { @organisation = require_permission!(request.get? ? "business.view" : "account.manage") }
+    before_action { @organisation = permitted! }
 
     def show
       shop = CoreClient.gift_cards.get_gift_shop(V1::GetGiftShopRequest.new(merchant_id:), deadline:)

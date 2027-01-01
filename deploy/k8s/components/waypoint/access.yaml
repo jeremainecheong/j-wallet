@@ -1,0 +1,52 @@
+# The proxy asks these before it passes a request on. They must name the same callers as the policies of
+# core, edge-api and web in components/mesh/access.yaml; scripts/check-mesh.py compares them.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: core-through-waypoint
+  namespace: jwallet
+spec:
+  targetRefs:
+    - { group: "", kind: Service, name: core }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - edge-api
+              - orchestrator
+              - loadgen
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: edge-api-through-waypoint
+  namespace: jwallet
+spec:
+  targetRefs:
+    - { group: "", kind: Service, name: edge-api }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - web
+              - orchestrator
+              - loadgen
+              - kube-system/traefik
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: web-through-waypoint
+  namespace: jwallet
+spec:
+  targetRefs:
+    - { group: "", kind: Service, name: web }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts:
+              - orchestrator
+              - kube-system/traefik

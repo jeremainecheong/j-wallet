@@ -231,7 +231,7 @@ RSpec.describe "Subscriptions API", type: :request do
                             "people" => { "active" => 41, "trialing" => 6, "past_due" => 2, "paused" => 3 },
                             "weeks" => [{ "starts_on" => "2026-12-28", "taken_minor" => 25_000, "payments" => 10 }])
 
-    member_of_organisation(:cashier, permissions: %w[till.sell])
+    member_of_organisation(:cashier)
     get "/app/organisations/#{organisation_id}/subscriptions", headers: session_headers
     expect(response).to have_http_status(:forbidden)
   end

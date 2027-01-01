@@ -4,6 +4,9 @@ source "https://rubygems.org"
 
 gemspec
 
+gem "jwallet-policy", path: "../jwallet-policy"
+gem "jwallet-shared", path: "../jwallet-shared"
+
 group :test do
   gem "rack-test", "~> 2.2"
   gem "rspec", "~> 3.13"

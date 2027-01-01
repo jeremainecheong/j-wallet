@@ -29,6 +29,7 @@ reconnect by themselves and must not be restarted. Afterwards trigger `ledger-in
 **Means.** Some data has no working copy. On one node this means damaged storage.
 
 **Do.** Do not delete the volume. The CockroachDB console lists the ranges under Problem Ranges. Restore from backup if the node cannot recover.
+With servers in several regions it means that two are away: [losing-a-region](losing-a-region.md).
 
 ## DatabaseDiskFilling
 
@@ -72,6 +73,35 @@ copies. One merchant or address behind it all: its rate limit is `RATE_LIMIT_PER
 **Do.** Core logs `refused <method> from <caller>`. A service of ours: compare `CORE_TOKEN_*` in its Secret and in core's; `deploy/k8s/scripts/secrets.sh`
 puts them right. An unknown caller: find which pod it is and treat it as a break-in until explained.
 
+## VaultDown
+
+**Means.** Kubernetes only. Vault gives every pod its database login. Running services keep theirs for at least half an hour more and go on
+asking; a pod that starts now gets none and waits. Nothing fails yet.
+
+**Confirm.** `kubectl -n jwallet logs vault-0`. Running but not ready means sealed: it opens itself with the key in Secret `vault-unseal`.
+
+**Do.** `deploy/k8s/scripts/vault.sh setup` repairs what can be repaired, and is safe to repeat. Volume or key lost: nothing in Vault is
+worth saving, so delete the StatefulSet `vault`, its volume claim `data-vault-0` and Secret `vault-unseal`, apply the overlay and run it again.
+No time left: `deploy/k8s/scripts/vault.sh doors open` lets our services in without a password, and the mesh still keeps everybody else out.
+`doors shut` afterwards.
+
+## DatabaseLoginEnding
+
+**Means.** One pod has not got its next database login. When this one ends the pod cannot reach the database.
+
+**Confirm.** Its logs say what Vault answers. All services at once: [VaultDown](#vaultdown). `403`: Vault does not know the service, or its
+token is refused.
+
+**Do.** `deploy/k8s/scripts/vault.sh setup`. A new service also needs a line in `deploy/k8s/components/vault/logins.txt`. `500`: Vault cannot
+make users; its log has the answer of the database.
+
+## DatabaseCertificateEnding
+
+**Means.** CockroachDB on Kubernetes will not start, nor its scripts get in, with a certificate that has ended.
+
+**Do.** `deploy/k8s/scripts/secrets.sh <env file>` makes a new one in the last 90 days, as every release on AWS does. A minute later
+`kubectl -n jwallet exec cockroach-0 -- sh -c 'kill -HUP 1'` (each server, if there are several) makes the database read it.
+
 ## WorkflowFailures
 
 **Means.** Workflows of one type end in failure, after all their retries.
@@ -107,3 +137,55 @@ puts them right. An unknown caller: find which pod it is and treat it as a break
 **Means.** Always firing, on purpose. If it is missing from Alertmanager, alerts do not arrive and silence means nothing.
 
 **Do.** Check Prometheus is up and its Status, Rules page shows no errors.
+
+## MeshRefused
+
+**Means.** On Kubernetes, a pod tried to reach a service that [its identity](../architecture/0030-services-prove-who-they-are.md) may not call.
+The connection was refused and nothing got through. Either somebody is inside a pod and looking around, or a release added a call without adding it to the list.
+
+**Confirm.** The alert names who tried; **Infrastructure**, "Refused", shows what. `kubectl -n istio-system logs daemonset/ztunnel | grep 'policy rejection'` has every
+attempt with its address. During the first release with the mesh, connections from before it are cut once and count here too, and a newly started
+Prometheus reports old refusals once more. What `components/waypoint` refuses
+is answered with 403 and not counted here.
+
+**Do.** A new call of ours: add the caller in `deploy/k8s/components/mesh/access.yaml` and release. Anything else: treat the pod as broken into.
+Keep a copy of its logs, delete the pod, and [replace the secrets](../../deploy/k8s/README.md) that service holds.
+
+## MeshUnencrypted
+
+**Means.** A service accepted data that did not come through the mesh, so it could be read on the way. The rule `encrypted-only` makes this impossible, so it is gone or was loosened.
+
+**Do.** `kubectl -n jwallet get peerauthentication` must show `encrypted-only` as `STRICT` and nothing else; applying the release again puts it back.
+On a developer's machine `overlays/kind-sandbox/doors.yaml` opens some ports on purpose.
+
+## MeshProxyDown
+
+**Means.** `ztunnel`, which encrypts for every pod of a machine, does not run on one. No pod on that machine can reach another until it is back. It fails closed: nothing is sent unencrypted instead.
+
+**Do.** `kubectl -n istio-system get pods -o wide`, then the logs of the ztunnel on that node. Kubernetes restarts it by itself within seconds. If it
+cannot start, move the work away with `kubectl drain <node>`. Payments cut off halfway are [finished by the sweeps](../architecture/reliability.md); nothing needs repairing by hand.
+
+## MeshControlDown
+
+**Means.** `istiod` has been gone for ten minutes. Payments go on: ztunnel keeps the rules and certificates it has. New pods get no certificate and cannot talk, and the certificates in use run out within a day.
+
+**Do.** `kubectl -n istio-system logs deployment/istiod`. `deploy/k8s/scripts/mesh.sh install` puts it back as it was. Do not release or restart services before it runs.
+
+## ReleaseStopped
+
+**Means.** Argo Rollouts judged a new version worse than the one before and gave the old one all traffic back. Customers are fine. This stays
+only when nothing put the old version back in writing, because `release.sh` was cut off or someone used `kubectl` by hand.
+
+**Confirm.** `deploy/k8s/scripts/release.sh status` names what was worse. **Releases** shows both versions side by side.
+
+**Do.** `release.sh rollback <tag>` with the tag marked `*` in `release.sh list`. Fix the new version; do not send it again unchanged.
+
+**Never** use `SKIP_CANARY=1` to get a stopped version out. It is for a fix that cannot wait, such as when the books do not add up already:
+that stops every gradual release too.
+
+## ReleaseWaiting
+
+**Means.** For half an hour the new version got too few requests (under 200 in 10 minutes) to say whether it is worse. It keeps the share it has.
+
+**Do.** Look at **Releases**. `release.sh promote <service>` goes on to the next share, where it is judged again. `release.sh abort <service>`
+gives everything back to the old version.

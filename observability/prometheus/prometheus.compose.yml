@@ -14,6 +14,7 @@ scrape_configs:
           - core:9394
           - core-settlements:9394
           - core-ledger-log:9394
+          - core-reports-feed:9394
           - orchestrator:9394
           - stripe-bridge:9394
           - stripe-bridge-worker:9394
@@ -27,6 +28,25 @@ scrape_configs:
           - monitor:9394
     relabel_configs: &service_from_host
       - { source_labels: [__address__], regex: "([^:]+):.*", target_label: service }
+
+  # Not part of every stack (docker-compose.fraud-watch.yml), and nobody misses a name that does not exist.
+  - job_name: fraud-findings
+    dns_sd_configs: [{ names: [core-fraud-findings], type: A, port: 9394 }]
+    relabel_configs: &service_from_name
+      - { source_labels: [__meta_dns_name], target_label: service }
+
+  - job_name: lake
+    dns_sd_configs: [{ names: [lake], type: A, port: 9394 }]
+    relabel_configs: *service_from_name
+
+  - job_name: fraud-watch
+    dns_sd_configs: [{ names: [fraud-watch, fraud-watch-worker], type: A, port: 9394 }]
+    relabel_configs: *service_from_name
+    # Flink has some two thousand series, each with a long name; keep the ones we look at.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: up|flink_jobmanager_job_(uptime|numRestarts|lastCheckpoint(CompletedTimestamp|Duration|Size))|flink_taskmanager_job_task_operator_(unreadable|too_late|numRecords(In|Out)|KafkaSourceReader_KafkaConsumer_records_lag_max)|flink_taskmanager_Status_JVM_Memory_Heap_Used
+        action: keep
 
   # Workflow and activity metrics from the Temporal SDK inside our workers.
   - job_name: temporal-worker
@@ -52,7 +72,7 @@ scrape_configs:
         action: keep
 
   - job_name: observability
-    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "alloy:12345", "grafana:3000"] }]
+    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "pyroscope:4040", "alloy:12345", "grafana:3000"] }]
     relabel_configs: *service_from_host
     metric_relabel_configs: &observability_keep
       - source_labels: [__name__]

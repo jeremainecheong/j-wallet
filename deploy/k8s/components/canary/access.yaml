@@ -1,0 +1,73 @@
+# Who may call whom, besides components/mesh/access.yaml and components/waypoint/access.yaml: the
+# judge asks Prometheus, and the check opens the website's pages. A second list for the same service
+# adds to the first.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: prometheus-from-argo-rollouts
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: [argo-rollouts]
+      to:
+        - operation:
+            ports: ["9090"]
+---
+# web-preview goes to the pod directly, web through the waypoint.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: web-from-web-check
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: [web-check]
+      to:
+        - operation:
+            ports: ["3000"]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: web-from-web-check-through-waypoint
+  namespace: jwallet
+spec:
+  targetRefs:
+    - { group: "", kind: Service, name: web }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: [web-check]
+---
+# The new versions' own addresses are for the proxy's routes only. Without this anybody in the mesh could
+# go through them past the lists for core and edge-api. No rules means nobody.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: nobody-calls-the-canaries
+  namespace: jwallet
+spec:
+  targetRefs:
+    - { group: "", kind: Service, name: core-canary }
+    - { group: "", kind: Service, name: edge-api-canary }
+  action: ALLOW
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web-check
+  namespace: jwallet
+automountServiceAccountToken: false

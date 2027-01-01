@@ -16,7 +16,7 @@ module Jwallet
         Onboarding::NotEligible => "merchant_not_eligible", Refunds::Disputed => "payment_disputed",
         Merchants::LiveModeClosed => "live_mode_unavailable", ::Billing::LimitReached => "plan_limit_reached",
         ::Rewards::Changed => "reward_changed", ::Rewards::NotClaimable => "reward_not_claimable",
-        Merchants::TooManyKeys => "too_many_api_keys"
+        Merchants::TooManyKeys => "too_many_api_keys", ::Features::Off => "feature_off"
       }.freeze
 
       V1 = Jwallet::Core::V1
@@ -24,20 +24,21 @@ module Jwallet
                    Payments::NotFound, Refunds::NotFound, ::Till::NotFound, Catalog::NotFound, ::Locations::NotFound,
                    ::Staff::NotFound, ::Tax::NotFound, ::Store::NotFound, Discounts::NotFound, ::Invoices::NotFound,
                    ::Prepaid::NotFound, ::Deals::NotFound, ::GiftCards::NotFound, ::LedgerLog::NotFound, ::Receipts::NotFound,
+                   ::Features::NotFound,
                    WebhookDispatcher::Endpoints::NotFound].freeze
       INVALID_REQUESTS = [Wallet::InvalidRequest, Merchants::InvalidRequest, Orders::InvalidRequest, PaymentLinks::InvalidRequest,
                           Payments::InvalidRequest, Funds::InvalidRequest, Refunds::InvalidRequest, Catalog::InvalidRequest,
                           ::Rewards::InvalidRequest, ::Locations::InvalidRequest, ::Customers::InvalidRequest, ::Staff::InvalidRequest,
                           ::Tax::InvalidRequest, Discounts::InvalidRequest, ::Store::InvalidRequest, ::Invoices::InvalidRequest,
                           ::Prepaid::InvalidRequest, ::Deals::InvalidRequest, ::GiftCards::InvalidRequest, ::Reports::InvalidRequest,
-                          ::LedgerLog::InvalidRequest,
+                          ::LedgerLog::InvalidRequest, ::Features::InvalidRequest,
                           WebhookDispatcher::Endpoints::InvalidRequest, ArgumentError].freeze
       # Refusals whose code precondition_code decides.
       PRECONDITION_ERRORS = [Orders::NotPayable, Onboarding::NotEligible, Identity::LimitExceeded, Refunds::Disputed,
                              Merchants::LiveModeClosed, Merchants::TooManyKeys, ::Billing::LimitReached, ::Till::SaleClosed,
                              ::Rewards::Changed, ::Rewards::NotClaimable, ::Store::Refused, ::Customers::NotSendable,
                              ::Staff::Refused, Discounts::Refused, ::Invoices::Refused, ::Risk::Refused,
-                             ::Deals::Refused, ::GiftCards::Refused].freeze
+                             ::Deals::Refused, ::GiftCards::Refused, ::Features::Off].freeze
 
       private
 
@@ -66,10 +67,17 @@ module Jwallet
         fail_with GRPC::FailedPrecondition, e.message, "refund_state_conflict"
       rescue Ledger::InsufficientFunds
         fail_with GRPC::FailedPrecondition, "insufficient funds", "insufficient_funds"
-      rescue Placement::Moving, Merchants::Elsewhere
-        fail_with GRPC::Unavailable, "this shop is moving, retry with the same idempotency key", "shop_moving"
+      rescue Placement::Moving, Merchants::Elsewhere, Placement::Unreachable => e
+        not_just_now(e)
       rescue Jwallet::Shared::Db::RetriesExhausted => e
         too_much_contention(e)
+      end
+
+      # The shop is between two databases, or in one that does not answer.
+      def not_just_now(error)
+        silent = error.is_a?(Placement::Unreachable)
+        fail_with GRPC::Unavailable, "#{silent ? 'a part of jwallet does not answer' : 'this shop is moving'}, " \
+                                     "retry with the same idempotency key", silent ? "cell_down" : "shop_moving"
       end
 
       # Nothing committed; the client may retry with the same idempotency key.

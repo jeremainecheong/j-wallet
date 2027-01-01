@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "risk.found",
+  "description": "Flink saw a fraud pattern across payments. A newer one about the same person or place has the same id and takes its place.",
+  "type": "object",
+  "required": ["id", "event_type", "schema_version", "pattern", "kind", "value", "first_at", "seen_at", "expires_at", "evidence"],
+  "properties": {
+    "id": {
+      "description": "The same for everything found about one person or place and one pattern.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "event_type": {
+      "type": "string",
+      "const": "risk.found"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "pattern": {
+      "description": "What was seen.",
+      "type": "string",
+      "x-values": ["testing_wave", "passed_along", "takeover_spree", "card_money_moved"]
+    },
+    "kind": {
+      "description": "What it is about.",
+      "type": "string",
+      "x-values": ["buyer", "address", "guests"]
+    },
+    "value": {
+      "description": "Who: a customer's id, a network's code, or the currency in which guests are trying cards.",
+      "type": "string"
+    },
+    "first_at": {
+      "description": "The first payment of the pattern, in milliseconds since 1970.",
+      "type": "integer"
+    },
+    "seen_at": {
+      "description": "The last one.",
+      "type": "integer"
+    },
+    "expires_at": {
+      "description": "Until when it counts against new payments.",
+      "type": "integer"
+    },
+    "evidence": {
+      "description": "What there was to see. Which fields there are depends on the pattern.",
+      "type": "object",
+      "required": ["amount"],
+      "properties": {
+        "amount": {
+          "description": "Of the pattern in all, or for testing_wave the largest amount tried. In the smallest unit of the currency.",
+          "type": "integer"
+        },
+        "currency": {
+          "description": "Three upper-case letters.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "checks": {
+          "description": "The checks it was seen in, the newest 10 at most.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "people": {
+          "description": "Different people on the other side.",
+          "type": "integer"
+        },
+        "transfers": {
+          "description": "How many times the money moved on.",
+          "type": "integer"
+        },
+        "minutes": {
+          "description": "From the first transfer to the last.",
+          "type": "integer"
+        },
+        "shops": {
+          "description": "Shops where most cards were declined.",
+          "type": "integer"
+        },
+        "of_shops": {
+          "description": "Shops where guests paid by card at all.",
+          "type": "integer"
+        },
+        "tries": {
+          "description": "Cards tried at the shops where most were declined.",
+          "type": "integer"
+        },
+        "declined": {
+          "description": "How many of those were declined.",
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+[project]
+name = "jwallet-engine"
+version = "0.1.0"
+description = "A ledger engine: balances in memory, every change on disk before it is confirmed, and a simulator that tries to break it"
+requires-python = ">=3.14"
+dependencies = ["jwallet-common"]
+
+[project.scripts]
+jwallet-engine = "jwallet_engine.__main__:main"
+
+[tool.uv.sources]
+jwallet-common = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9"]
+build-backend = "uv_build"

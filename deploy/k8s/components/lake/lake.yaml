@@ -1,0 +1,104 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lake
+  namespace: jwallet
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lake
+  namespace: jwallet
+  labels:
+    app.kubernetes.io/name: lake
+    jwallet.dev/tier: app
+spec:
+  # A second one would only wait: one loads at a time (lake.lease).
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lake
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lake
+    spec:
+      enableServiceLinks: false
+      serviceAccountName: lake
+      # Spark's own user, in the image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 185
+        runAsGroup: 185
+        fsGroup: 185
+      containers:
+        - name: lake
+          image: jwallet/lake:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LAKE_DATABASE_URL
+              value: postgresql://python_lake@cockroach:26257/jwallet?sslmode=disable
+            # The user in there is not used where Vault gives us one.
+            - name: VAULT_ADDR
+              valueFrom:
+                configMapKeyRef:
+                  name: jwallet-config
+                  key: VAULT_ADDR
+                  optional: true
+            - name: LAKE_STORAGE_URL
+              value: http://lake-storage:8333
+            - name: LAKE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jwallet-lake
+                  key: LAKE_SECRET_KEY
+            - name: KAFKA_BROKERS
+              value: kafka:19092
+            - name: METRICS_PORT
+              value: "9394"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: metrics
+              containerPort: 9394
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 200m
+              memory: 1536Mi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: scratch
+              mountPath: /tmp
+            - name: vault-token
+              mountPath: /var/run/secrets/vault
+              readOnly: true
+      volumes:
+        # Says to Vault which service this is (components/vault). That component gives it to the services of the base only.
+        - name: vault-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vault
+                  expirationSeconds: 3600
+                  path: token
+        - name: scratch
+          emptyDir: {}

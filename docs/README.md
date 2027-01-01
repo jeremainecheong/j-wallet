@@ -26,6 +26,7 @@
 | Run it on your machine | [Run it](../README.md#run-it) |
 | Take payments from your own code | `/docs` on the website, the [client libraries](../sdks/README.md), the [sample shop](../examples/shop/README.md) |
 | Know why something was built this way | [Decisions](architecture/README.md#decisions) |
+| Know or change who may do what | [Permissions](permissions.md), written from [the rules](../ruby/gems/jwallet-policy/README.md) |
 | Change the database | [Migrations and queries](../db/README.md) |
 | Change a screen | [Design notes](../web/DESIGN.md) and the [website](../web/README.md) |
 | Put it online | [Free on Oracle](../deploy/oracle/README.md), [AWS](../deploy/aws/README.md), [Kubernetes](../deploy/k8s/README.md) |

@@ -2,9 +2,10 @@
 # frozen_string_literal: true
 
 # bin/move-shop MERCHANT_ID second   ask for a shop to live on the second cluster
-# bin/move-shop MERCHANT_ID home     and back
+# bin/move-shop MERCHANT_ID home     and back. With cells, the cell's name
 # bin/move-shop status               the shops being looked after
 # bin/move-shop check MERCHANT_ID    compare every row on both, when nothing is under way
+ENV["CELL_LIMIT_SECONDS"] ||= "60"
 require "bundler/setup"
 $LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
 require "jwallet/core"

@@ -10,9 +10,25 @@ module Jwallet
     # would multiply the spans of every payment, and CockroachDB's own console
     # already ranks statements.
     module Database
+      # Hears of the logins that this process gets from Vault.
+      module Login
+        module_function
+
+        def replaced(login)
+          Metrics::DB_LOGIN_EXPIRES.set(login.expires_at.to_i)
+          Telemetry.logger.info(event: "db_login.replaced", user: login.user, expires_at: login.expires_at.utc.iso8601)
+        end
+
+        def failed(error)
+          Metrics::DB_LOGIN_FAILURES.increment
+          Telemetry.logger.warn(event: "db_login.failed", error: error.class.name, message: error.message)
+        end
+      end
+
       class << self
         def install!
           Jwallet::Shared::Db.observer = self
+          Jwallet::Shared::DbLogin.listener = Login
           Jwallet::Shared::Outbox.trace_context = -> { Tracing.traceparent }
           Jwallet::Shared::Outbox.on_held = method(:event_held)
         end

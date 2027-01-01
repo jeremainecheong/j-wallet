@@ -3,8 +3,6 @@
 module Till
   # POST /till/photos {image}, base64. Returns the id to save an item with. Seen at GET /photos/:id.
   class PhotosController < BaseController
-    self.write_permission = "payments.manage"
-
     MAX_BASE64 = 560_000 # core takes 400 kB
 
     def create

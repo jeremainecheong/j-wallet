@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { NewDealDialog, StopDealDialog } from "@/components/deals/forms";
 import { WithMerchant } from "@/components/merchant/guard";
+import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
@@ -26,6 +27,7 @@ export default function DealsPage() {
           </Can>
         }
       />
+      <SwitchedOff feature="deals" />
       <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
         <WithMerchant>{() => Deals()}</WithMerchant>
       </Suspense>

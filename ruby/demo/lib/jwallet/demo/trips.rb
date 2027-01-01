@@ -5,7 +5,7 @@ require "zlib"
 
 module Jwallet
   module Demo
-    # The payments sent through the map (/demo/map), and the place every service reports its part of them to: this process
+    # The payments sent through the map (/engineering), and the place every service reports its part of them to: this process
     # stands where an OpenTelemetry collector would. Services are set to trace nothing by themselves (docker-compose.demo.yml),
     # so all that arrives here is about these payments, and anything else is dropped.
     class Trips

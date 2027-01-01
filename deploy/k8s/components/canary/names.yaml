@@ -1,0 +1,5 @@
+# web-check gets a new name when it changes; tell Kustomize where that name is used.
+nameReference:
+  - kind: ConfigMap
+    fieldSpecs:
+      - { kind: AnalysisTemplate, path: spec/metrics/provider/job/spec/template/spec/volumes/configMap/name }

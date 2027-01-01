@@ -1,0 +1,11 @@
+# Puts the Traefik that k3s installs in the mesh, so that what it passes on is encrypted (components/mesh).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    deployment:
+      podLabels:
+        istio.io/dataplane-mode: ambient

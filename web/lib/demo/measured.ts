@@ -1,7 +1,8 @@
-// What was measured away from the demo server, for the page at /demo/engine. Add a row when a test has a new result:
-// a number somebody can check, what it was measured on, and the command that repeats it. Never an estimate or a target.
+// What was measured away from the demo server, for the page at /engineering. Add a row when a test has a new result:
+// a number somebody can check, what it was measured on, and the command that repeats it. Never an estimate or a target. A row no
+// story there names (components/engineering/stories.ts) stands in the list at its end.
 
-export type Measured = { figure: string; what: string; how: string; command: string; on: Machine; when: string };
+export type Measured = { id: string; figure: string; what: string; how: string; command: string; on: Machine; when: string };
 
 /** Where. A figure only means something next to the machine it was made on. */
 export type Machine = keyof typeof MACHINES;
@@ -12,6 +13,7 @@ export const MACHINES = {
 
 export const MEASURED: Measured[] = [
   {
+    id: "together",
     figure: "754 a second",
     what: "payments on one machine where the first version managed 108",
     how: "Payments that arrive together now share one trip to the books. Each one also leaves nine entries fewer behind. Old and new took turns on copies of the same data, and every balance was counted again after each run. That was with small books: with 102 million ledger lines the same machine takes 447. We were after ten times as many and got seven: now the machine itself has no more to give.",
@@ -20,6 +22,43 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "ledger",
+    figure: "38,990 a second",
+    what: "payments written down by a ledger we built ourselves, where the database managed 3,770",
+    how: "It keeps balances in memory and does nothing but keep the books, so this is not how fast a whole payment is. Each one is on two disks before anybody hears yes, in two copies of the books. 300 people at once, middle of three rounds, every balance added up again. It runs beside the real books to be compared with them, and nothing depends on it. The idea is TigerBeetle’s.",
+    command: "make engine-bench",
+    on: "cloud",
+    when: "1 January 2027",
+  },
+  {
+    id: "fuzz",
+    figure: "4,494",
+    what: "payments, transfers and refunds with lost answers and doubled requests, and the books agree to the cent",
+    how: "Random movements, many of them sent twice or answered late, compared with a second set of books kept apart. We also broke the service on purpose, twice, to see whether the test notices. It does.",
+    command: "make fuzz",
+    on: "cloud",
+    when: "29 December 2026",
+  },
+  {
+    id: "thief",
+    figure: "95 of 95",
+    what: "hidden patterns found while we killed the program that looks for them, and nobody else accused",
+    how: "Two runs with thieves among ordinary payments, while Flink’s worker, its manager and Kafka were each killed. A crash makes it late, and it forgets nothing. On a quiet day core knows about a second after the last transfer of a chain: 0.96 s in the middle of 40 tries, 1.8 s for the slowest two. The thieves are our own invention, so this says that the patterns work, not how much real fraud there would be.",
+    command: "make fraud-drill",
+    on: "cloud",
+    when: "1 January 2027",
+  },
+  {
+    id: "lake",
+    figure: "0 of 173,681,300",
+    what: "rows of history that differ between the books and the copy kept for big questions",
+    how: "20 million invented payments and all that came with them, each row held against the database as it was at the same moment. Bringing them in took about 23 minutes, and paying took 38 ms meanwhile instead of 36. In a smaller test we killed the loader, its storage and the database while shops were selling, and nothing was missing or there twice.",
+    command: "make lake-drill",
+    on: "cloud",
+    when: "1 January 2027",
+  },
+  {
+    id: "torture",
     figure: "0 of 5,525",
     what: "confirmed payments lost, doubled or out of order while we broke 65 things in 10 minutes",
     how: "Servers killed, frozen and cut off from each other, clocks set wrong. A judge then compared what every customer was told with the books: 18,883 balances and 31,812 refusals as well. Four mistakes put in on purpose were all caught.",
@@ -28,6 +67,7 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "prove",
     figure: "2,419,427",
     what: "situations two payouts can get into, and the money is right in every one",
     how: "A program tried every order in which answers can be lost and steps can fail, in a small model of the design. It covers the design, not the code. Writing it turned up a real fault, since fixed.",
@@ -36,6 +76,25 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "reports",
+    figure: "0 of 1,656",
+    what: "sales reports wrong while we broke everything that feeds them",
+    how: "Reports are added up in a second database, seconds behind the books, and what is missing comes from the books themselves. We killed each part in turn and threw all of its data away during 3,127 sales. Every report had exactly the sales confirmed before it was asked for.",
+    command: "make reports-drill",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
+    id: "shadow",
+    figure: "22 of 22",
+    what: "mistakes we hid in a new version were found before a customer could have met them",
+    how: "One at a time: fees off by a cent, answers mixed up, events never written, a database update gone wrong. Each new version was asked the same recorded traffic as the old one, on a private copy. With no mistake in it, 3,868 answers were compared and none differed. The traffic was made up, 79 kinds of request. A trial only finds what somebody does while it runs.",
+    command: "make shadow-mistakes",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
+    id: "move",
     figure: "0 of 3,938",
     what: "requests failed while a busy shop moved to another database and back, four times",
     how: "Each switch held its payments for a third to half a second, and nobody saw an error. Then we killed the program that does it at every step, both ways: 3,704 more payments, none lost or doubled, and every balance the same on both sides.",
@@ -44,6 +103,25 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "cells",
+    figure: "834 of 834",
+    what: "payments answered at the first try while a third of jwallet was broken",
+    how: "Three separate copies, each with its own shops and database. One was killed, then frozen, then had only its database frozen. These payments needed nothing from it. Whoever did need it waited until it was back, 20 seconds at most, and no payment was lost or doubled.",
+    command: "make cells-break",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
+    id: "balance",
+    figure: "91% to 61%",
+    what: "is how busy an overloaded copy was before and after three of its shops left by themselves",
+    how: "It got six times its customers. It waited to see whether the rush would last, asked the other copies for room and moved the shops while they sold. Each was closed for about 0.6 seconds, and all 2,224 payments were right. Runs differ: a longer one, on the final version, settled at 67% after four shops had left.",
+    command: "make cells-busy",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
+    id: "years",
     figure: "202 million",
     what: "ledger lines in the books, and paying still takes 112 ms",
     how: "Two years of invented business: 44 million payments by 2.2 million customers at 20,000 shops, with seasons, regulars, refunds and disputes. Every balance was then added up again from its lines, and all of them match to the cent. Paying was timed with eight people at once; half were faster.",
@@ -52,6 +130,16 @@ export const MEASURED: Measured[] = [
     when: "30 December 2026",
   },
   {
+    id: "region",
+    figure: "0 of 1,178",
+    what: "payments and transfers lost when the leading one of three simulated regions disappeared",
+    how: "Nobody was told yes for 6.3 seconds, and for 3.4 to 7.9 when we did it ten times. Then the next region went on by itself. The regions, the distances between them and the disasters were all simulated on one machine.",
+    command: "make regions regions-drill",
+    on: "cloud",
+    when: "31 December 2026",
+  },
+  {
+    id: "killed",
     figure: "0 of 686",
     what: "confirmed payments lost when the service that moves money was killed",
     how: "Killed without warning at 30 requests a second. No first try failed either: callers waited a moment and asked again.",
@@ -60,6 +148,7 @@ export const MEASURED: Measured[] = [
     when: "29 December 2026",
   },
   {
+    id: "release",
     figure: "0 of 4,133",
     what: "payments lost while a new version went live, and then the old one came back",
     how: "Database changes included. One request in 13,931 needed a second try.",
@@ -68,6 +157,7 @@ export const MEASURED: Measured[] = [
     when: "29 December 2026",
   },
   {
+    id: "busy",
     figure: "100%",
     what: "of payments answered within a second at 200 requests a second, a third more than it can carry",
     how: "Browsing is told to come back a moment later, so that paying never is. Before that rule it was 52%.",
@@ -76,6 +166,7 @@ export const MEASURED: Measured[] = [
     when: "29 December 2026",
   },
   {
+    id: "restore",
     figure: "11 seconds",
     what: "from a lost database to a restored one",
     how: "36,000 journals from a backup, then every journal, line and balance compared with what the lost server held.",
@@ -84,6 +175,7 @@ export const MEASURED: Measured[] = [
     when: "29 December 2026",
   },
   {
+    id: "tamper",
     figure: "10 of 10",
     what: "ways to change the past caught, with every right on the database",
     how: "Amounts, dates, deleted and invented payments, forged seals. Ordinary bookkeeping noticed one of them, the nightly check nine. The last, with a stolen signing key, only the customer’s own device could catch, and did.",

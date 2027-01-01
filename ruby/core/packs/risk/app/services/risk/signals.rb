@@ -29,7 +29,13 @@ module Risk
       "shop_disputes" => ["Sales disputed in 30 days", "number"],
       "shop_sales" => ["Sales in 30 days", "number"],
       "shop_top_customer_share" => ["Share of sales from one customer, in percent", "number"],
-      "shop_doubtful_share" => ["Share of sales that looked wrong, in percent", "number"]
+      "shop_doubtful_share" => ["Share of sales that looked wrong, in percent", "number"],
+      # Seen across everybody's payments (Findings). There only when true.
+      "testing_wave" => ["Stolen cards being tried at many shops", "yes_no"],
+      "passed_along" => ["Money passed along through them", "yes_no"],
+      "card_money_moved" => ["New card money moved in small pieces", "yes_no"],
+      "takeover_spree" => ["Paid from accounts that look taken over", "yes_no"],
+      "takeover_network" => ["Accounts being emptied from this network", "yes_no"]
     }.freeze
 
     MINUTE = Windows::MINUTE
@@ -59,7 +65,7 @@ module Risk
         "new_device" => new_device?, "people_on_device" => people_on_device, "times_usual" => times_usual,
         "stopped_today" => within(buyer, DAY).count(&:stopped?), "disputed_before" => buyer.count { it.outcome == "DISPUTED" },
         **(@attempt.card_key ? cards : {}), **(@attempt.by_card? ? card_payment : {}),
-        **(@attempt.operation == "transfer" ? transfer : {})
+        **(@attempt.operation == "transfer" ? transfer : {}), **@picture.live
       }
     end
 

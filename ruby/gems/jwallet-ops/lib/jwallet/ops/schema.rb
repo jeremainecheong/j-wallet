@@ -71,13 +71,14 @@ module Jwallet
       field :risk_review, Types::RiskReview do
         argument :id, ID
       end
+      field :risk_findings, [Types::RiskFinding], null: false
       field :risk_entries, [Types::RiskEntry], null: false
       field :risk_rules, [Types::RiskRule], null: false
 
       def operator = context[:operator]
 
       def audit_events(**)
-        unless context[:operator].role == "ADMIN"
+        unless Jwallet::Policy.staff(context[:operator].role).may?("audit.read")
           raise GraphQL::ExecutionError.new("Only administrators can read the audit log", extensions: { "code" => "FORBIDDEN" })
         end
 
@@ -108,6 +109,7 @@ module Jwallet
       def risk_summary = queries.risk.summary
       def risk_reviews(**) = queries.risk.reviews(**)
       def risk_review(id:) = queries.risk.review(id)
+      def risk_findings = queries.risk.findings
       def risk_entries = queries.risk.entries
       def risk_rules = queries.risk.rules
 

@@ -3,6 +3,7 @@
 require "tzinfo"
 require "zeitwerk"
 require "jwallet/mailer"
+require "jwallet/policy"
 require "jwallet/shared"
 
 module Jwallet

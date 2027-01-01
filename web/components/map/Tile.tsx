@@ -31,6 +31,7 @@ const FACES: Record<Exclude<PlaceId, "you">, React.ComponentType<{ className?: s
   inbox: Mail,
   seal: Lock,
   recon: logo(logos.Python),
+  flink: logo(logos.Flink),
 };
 
 export function Face({ id, className }: { id: PlaceId; className?: string }) {

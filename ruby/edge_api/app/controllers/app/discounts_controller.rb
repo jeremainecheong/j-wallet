@@ -11,7 +11,7 @@ module App
   class DiscountsController < BaseController
     LATEST = Time.utc(2200).to_i
 
-    before_action { @organisation = request.get? ? require_membership! : require_permission!("account.manage") }
+    before_action { @organisation = permitted! }
 
     def index
       found = CoreClient.discounts.list_discounts(V1::ListDiscountsRequest.new(merchant_id:), deadline:)

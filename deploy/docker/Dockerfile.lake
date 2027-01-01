@@ -1,0 +1,30 @@
+# The data lake's loader: Spark with Iceberg, and our job (python/lake). One process does all of it.
+FROM ghcr.io/astral-sh/uv:0.9-bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+RUN uv python install 3.12
+WORKDIR /app
+ARG MAVEN_URL=
+COPY python/lake/jars.txt ./
+COPY python/lake/bin/jars bin/
+RUN bin/jars /jars
+COPY python/lake/pyproject.toml python/lake/uv.lock ./
+# Its own copy of Spark (430 MB) stays behind: the image below is Spark.
+RUN uv sync --frozen --no-dev --no-install-project --managed-python --no-cache && rm -rf .venv/lib/python3.12/site-packages/pyspark
+COPY python/lake/ ./
+RUN uv build --wheel -q -o /tmp/wheel && uv pip install -q --no-deps /tmp/wheel/*.whl
+
+FROM apache/spark:4.1.3-scala2.13-java21-python3-ubuntu
+COPY --from=build /opt/python /opt/python
+COPY --from=build /app/.venv /app/.venv
+COPY --from=build /jars /app/jars
+# What an event may contain. The lake keeps no field that is not in here.
+COPY ruby/gems/jwallet-shared/events /app/events
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYSPARK_PYTHON=/app/.venv/bin/python SPARK_LOCAL_DIRS=/tmp \
+    PYTHONPATH=/opt/spark/python:/opt/spark/python/lib/py4j-src.zip LAKE_JARS=/app/jars EVENT_SHAPES=/app/events
+USER root
+RUN ln -s /opt/spark/python/lib/py4j-*-src.zip /opt/spark/python/lib/py4j-src.zip
+USER 185
+WORKDIR /tmp
+ENTRYPOINT []
+CMD ["jwallet-lake", "follow"]

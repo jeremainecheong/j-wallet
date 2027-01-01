@@ -20,8 +20,13 @@ module Placement
     IDLE_SAVE = 1.0 # seconds between moments saved when nothing about the shop changed
     HEARTBEAT = "50ms"
     MAX_WAITING = 100_000 # changes held in memory before the feed is left waiting
+    # Seconds between writes while no switch is near. Every write costs about as much as a payment, however
+    # little is in it, and home gets these for a shop that left because home had too much to do.
+    CALM = 2.0
 
     attr_reader :error, :rows
+    # Whether to write at once whatever comes, which a switch needs, or to save the copy's database the work.
+    attr_accessor :hurry
 
     def initialize(source, copy, part:)
       @source = source
@@ -37,6 +42,7 @@ module Placement
       @saved_at = 0
       @rows = 0
       @writing = 0.0
+      @hurry = true
     end
 
     # Seconds spent writing, for finding out what holds a copy up.
@@ -128,7 +134,7 @@ module Placement
                   value["after"]]
       end
       @lock.synchronize do
-        next @buffer << change if change
+        next hear(change) if change
 
         @reached = value["resolved"] || value.dig("__crdb__", "resolved")
         @heard.signal
@@ -136,12 +142,22 @@ module Placement
       end
     end
 
+    # A feed that had to start again inside the database may send changes a second time, the older ones
+    # first. What is written already must not be written over with what it was before.
+    def hear(change)
+      @buffer << change if change.first.to_r > @through.to_r
+    end
+
     def write
       until @stopping
         @applying.synchronize { catch_up(*heard) }
+        rest until hurry || rested? || @stopping
         @lock.synchronize { @heard.wait(@lock, 1) if @reached == @through }
       end
     end
+
+    def rest = sleep(0.05)
+    def rested? = now - @saved_at > CALM
 
     # The latest moment the feed is complete up to, and the changes until then.
     def heard

@@ -50,14 +50,16 @@ test("the way can be left or skipped at any step", async ({ page }) => {
 
 test("anyone can send a payment across the map and ask what a part is for", async ({ page }) => {
   await page.goto("/demo");
-  await page.getByRole("link", { name: /The map/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every part it touches");
+  await page.getByRole("link", { name: /Engineering marvels/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("What it takes to move $4.50");
   await page.getByText("From the balance", { exact: true }).click();
   await page.getByRole("button", { name: "Pay $4.50" }).click();
   await expect(page.getByText("Your payment", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /^Paid in/ })).toBeVisible();
   await page.getByRole("button", { name: /^Core/ }).filter({ visible: true }).click();
   await expect(page.getByRole("region", { name: "Core" })).toContainText("Decides everything about money");
+  await page.getByText("How we measured it: 4,494").click();
+  await expect(page.getByText("make fuzz")).toBeVisible();
   await expectUsable(page);
 });
 

@@ -203,6 +203,133 @@ tests:
         eval_time: 30m
         exp_samples: [{ labels: '{alertname="TurningPeopleAway"}', value: 1 }, { labels: '{alertname="PaymentsTurnedAway"}', value: 1 }]
 
+  - name: Flink that stops looking is noticed, whether it hangs or is gone
+    interval: 1m
+    input_series:
+      # Finishes a checkpoint a minute for half an hour (times in milliseconds), then is gone.
+      - { series: 'flink_jobmanager_job_lastCheckpointCompletedTimestamp{service="fraud-watch"}', values: "0+60000x30 _x60" }
+    alert_rule_test:
+      - { eval_time: 25m, alertname: FraudWatchStopped, exp_alerts: [] }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudWatchStopped", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ labels: "{}", value: 1 }]
+
+  - name: findings nobody reads are noticed, but only where Flink runs
+    interval: 1m
+    input_series:
+      - { series: 'flink_jobmanager_job_uptime{service="fraud-watch"}', values: "0+60000x60" }
+      - { series: 'up{service="core-fraud-findings"}', values: "1x30 0x30" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudFindingsNotRead", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: []
+      - expr: count(ALERTS{alertname="FraudFindingsNotRead", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ labels: "{}", value: 1 }]
+
+  - name: a lake that stands still, refuses a load or differs is noticed, and one that is well is not
+    interval: 1m
+    input_series:
+      # Loads every five minutes for half an hour, then stops where it is.
+      - { series: 'lake_cut_timestamp_seconds{service="lake"}', values: "0+60x30 1800x90" }
+      - { series: 'lake_loads_total{service="lake", result="refused"}', values: "0x60 1x60" }
+      - { series: 'lake_check_differences{service="lake"}', values: "0x90 3x30" }
+      - { series: 'lake_fields_left_out_total{service="lake"}', values: "0x120" }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"Lake.*", alertstate="firing"})
+        eval_time: 55m
+        exp_samples: []
+      - expr: count by (alertname) (ALERTS{alertname=~"Lake.*", alertstate="firing"})
+        eval_time: 75m
+        exp_samples: [{ labels: '{alertname="LakeBehind"}', value: 1 }, { labels: '{alertname="LakeRefuses"}', value: 1 }]
+      - expr: count by (alertname) (ALERTS{alertname=~"Lake.*", alertstate="firing"})
+        eval_time: 100m
+        exp_samples: [{ labels: '{alertname="LakeBehind"}', value: 1 }, { labels: '{alertname="LakeDiffers"}', value: 1 }]
+
+  - name: a lake that never gets its first load done is noticed
+    interval: 1m
+    input_series:
+      - { series: 'lake_loads_total{service="lake", instance="lake:9394", result="failed"}', values: "0+1x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="LakeBehind", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ labels: "{}", value: 1 }]
+
+  - name: a stack without Flink hears nothing of it
+    interval: 1m
+    input_series:
+      - { series: 'up{service="core", job="jwallet"}', values: "1x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"FraudWatch.*|FraudFindings.*"})
+        eval_time: 40m
+        exp_samples: []
+
+  - name: the first message Flink cannot read is noticed, and later forgotten
+    interval: 1m
+    input_series:
+      - { series: 'flink_taskmanager_job_task_operator_unreadable{service="fraud-watch-worker"}', values: "_x10 1x60" }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FraudWatchUnreadable", alertstate="firing"})
+        eval_time: 12m
+        exp_samples: [{ labels: "{}", value: 1 }]
+      - expr: count(ALERTS{alertname="FraudWatchUnreadable", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: []
+
+  - name: a feature that turned itself off pages at once, and only the first time counts from zero
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_feature_stops_total{feature="deals", scope="everyone", instance="core:9394"}', values: 0x5 1x30 }
+      - { series: 'jwallet_feature_stops_total{feature="deals", scope="shop", instance="core:9394"}', values: 0x35 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"})
+        eval_time: 5m
+      - expr: ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"}
+        eval_time: 7m
+        exp_samples:
+          - { labels: 'ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing", feature="deals", scope="everyone", severity="page"}', value: 1 }
+      - expr: count(ALERTS{alertname="FeatureTurnedItselfOff", alertstate="firing"})
+        eval_time: 30m
+
+  - name: a core that stopped reading the switches warns
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="core:9394"}', values: 0+60x5 300x10 }
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="core-2:9394"}', values: 0+60x15 }
+      - { series: 'jwallet_features_read_timestamp_seconds{instance="mail-sender:9394"}', values: 0x15 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"})
+        eval_time: 5m
+      - expr: ALERTS{alertname="FeatureSwitchesStale", alertstate="firing"}
+        eval_time: 10m
+        exp_samples:
+          - { labels: 'ALERTS{alertname="FeatureSwitchesStale", alertstate="firing", instance="core:9394", severity="warn"}', value: 1 }
+
+  - name: a copy for the reports that stopped is noticed, one that is seconds behind is not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_reports_feed_moment_seconds', values: "0+60x10 600x20" }
+    alert_rule_test:
+      - { eval_time: 14m, alertname: ReportsCopyBehind }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReportsCopyBehind", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ value: 1 }]
+
+  - name: one shop whose copy differs is noticed at once, and a report that waits for a new shop is not
+    interval: 1m
+    input_series:
+      - { series: 'jwallet_reports_feed_differences_total', values: "0x5 1x5" }
+      - { series: 'jwallet_reports_answered_total{source="ledger", reason="behind"}', values: 0+100x40 }
+      - { series: 'jwallet_reports_answered_total{source="ledger", reason="failed"}', values: 0x40 }
+    alert_rule_test:
+      - { eval_time: 40m, alertname: ReportsCopyRefused }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="ReportsCopyDiffers", alertstate="firing"})
+        eval_time: 7m
+        exp_samples: [{ value: 1 }]
+
   - name: an event kept from Kafka warns, and stops once it is let through
     interval: 1m
     input_series:
@@ -215,3 +342,96 @@ tests:
         exp_samples: [{ value: 1 }]
       - expr: count(ALERTS{alertname="EventsHeld", alertstate="firing"})
         eval_time: 20m
+
+  - name: workers that stopped following their queue are noticed, a single failed reading is not
+    interval: 1m
+    input_series:
+      - { series: 'keda_scaled_object_errors_total{scaledObject="mail-consumer"}', values: 0x5 1x30 }
+      - { series: 'keda_scaled_object_errors_total{scaledObject="webhook-delivery"}', values: 0x5 1+4x30 }
+      - { series: 'keda_scaled_object_paused{scaledObject="webhook-delivery"}', values: 0x35 }
+      - { series: 'up{job="keda", service="keda"}', values: 1x35 }
+    promql_expr_test:
+      - expr: count by (service) (ALERTS{alertname="WorkersNotFollowing", alertstate="firing"})
+        eval_time: 30m
+        exp_samples: [{ labels: '{service="webhook-delivery"}', value: 1 }]
+
+  - name: KEDA being gone is noticed
+    interval: 1m
+    input_series:
+      - { series: 'up{job="keda", service="keda"}', values: 1x5 0x20 }
+    promql_expr_test:
+      - expr: count by (service) (ALERTS{alertname="WorkersNotFollowing", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ labels: '{service="keda"}', value: 1 }]
+
+  - name: one refused call pages at once, even as the first of its kind, and allowed calls do not
+    interval: 1m
+    input_series:
+      - { series: 'istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", source_workload="web", source_workload_namespace="jwallet", destination_workload="cockroach", destination_workload_namespace="jwallet"}', values: _x20 1x40 }
+      - { series: 'istio_tcp_connections_failed_total{reporter="destination", response_flags="CONNECT", source_workload="core", source_workload_namespace="jwallet", destination_workload="kafka", destination_workload_namespace="jwallet"}', values: 0+1x60 }
+      - { series: 'istio_tcp_received_bytes_total{reporter="destination", connection_security_policy="mutual_tls", source_workload="core", destination_workload="cockroach", destination_workload_namespace="jwallet"}', values: 0+100x60 }
+      # An outsider that is refused is counted, with nothing received.
+      - { series: 'istio_tcp_received_bytes_total{reporter="destination", connection_security_policy="unknown", source_workload="unknown", destination_workload="core", destination_workload_namespace="jwallet"}', values: _x20 0x40 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 18m
+      - expr: count by (alertname, source_workload) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ labels: '{alertname="MeshRefused", source_workload="web"}', value: 1 }]
+      - expr: count(ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 40m
+
+  - name: data accepted without encryption pages
+    interval: 1m
+    input_series:
+      - { series: 'istio_tcp_received_bytes_total{reporter="destination", connection_security_policy="unknown", source_workload="unknown", destination_workload="core", destination_workload_namespace="jwallet"}', values: 0x20 0+50x20 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="MeshUnencrypted", alertstate="firing"})
+        eval_time: 20m
+      - expr: count by (destination_workload) (ALERTS{alertname="MeshUnencrypted", alertstate="firing"})
+        eval_time: 25m
+        exp_samples: [{ labels: '{destination_workload="core"}', value: 1 }]
+
+  - name: a dead proxy pages in a minute, a dead control plane after ten
+    interval: 1m
+    input_series:
+      - { series: 'up{job="mesh", service="ztunnel", node="a"}', values: 1x10 0x5 1x45 }
+      - { series: 'up{job="mesh", service="istiod"}', values: 1x20 _x40 }
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 13m
+        exp_samples: [{ labels: '{alertname="MeshProxyDown"}', value: 1 }]
+      - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 25m
+      - expr: count by (alertname) (ALERTS{alertname=~"Mesh.*", alertstate="firing"})
+        eval_time: 40m
+        exp_samples: [{ labels: '{alertname="MeshControlDown"}', value: 1 }]
+
+  - name: a sealed Vault pages before any login ends, a service whose login runs out pages too, and one just replaced does not
+    interval: 1m
+    input_series:
+      - { series: 'up{job="vault", service="vault"}', values: 1x10 0x50 }
+      - { series: 'jwallet_db_login_expires_timestamp_seconds{service="core", instance="a"}', values: 3600x60 }
+      - { series: 'jwallet_db_login_expires_timestamp_seconds{service="core", instance="b"}', values: 3600x30 5400x30 }
+      - { series: 'jwallet_db_login_expires_timestamp_seconds{service="web"}', values: 0x60 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname=~"VaultDown|DatabaseLoginEnding", alertstate="firing"})
+        eval_time: 12m
+      - expr: count by (alertname) (ALERTS{alertname=~"VaultDown|DatabaseLoginEnding", alertstate="firing"})
+        eval_time: 20m
+        exp_samples: [{ labels: '{alertname="VaultDown"}', value: 1 }]
+      - expr: count by (instance) (ALERTS{alertname="DatabaseLoginEnding", alertstate="firing"})
+        eval_time: 45m
+        exp_samples: [{ labels: '{instance="a"}', value: 1 }]
+
+  - name: a database certificate in its last month warns, and a database without one does not
+    interval: 1m
+    input_series:
+      - { series: 'security_certificate_expiration_node{service="cockroach"}', values: 2592600x100 }
+      - { series: 'security_certificate_expiration_node{service="open"}', values: 0x100 }
+    promql_expr_test:
+      - expr: count(ALERTS{alertname="DatabaseCertificateEnding", alertstate="firing"})
+        eval_time: 60m
+      - expr: count(ALERTS{alertname="DatabaseCertificateEnding", alertstate="firing"})
+        eval_time: 80m
+        exp_samples: [{ value: 1 }]

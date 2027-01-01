@@ -69,6 +69,21 @@ module Jwallet
         field :degraded, Int, null: false, description: "Decided by amount alone, because the facts could not be read"
       end
 
+      class RiskFinding < BaseObject
+        description "Something that shows only across many payments"
+        field :id, ID, null: false
+        field :pattern, String, null: false, description: "testing_wave, passed_along, card_money_moved or takeover_spree"
+        field :kind, String, null: false, description: "Who or what it is about: buyer, address or guests"
+        field :buyer_id, ID, description: "The customer in the middle of it"
+        field :evidence, Json, null: false, description: "How many people, shops and transfers, and how much money"
+        field :first_at, Time, null: false
+        field :seen_at, Time, null: false
+        field :expires_at, Time, null: false, description: "Until when it counts towards other checks"
+
+        def id = object.values_at(:pattern, :kind, :value).join(":")
+        def buyer_id = (object[:value] if object[:kind] == "buyer")
+      end
+
       class RiskEntry < BaseObject
         description "Somebody or something that is always stopped or always let through"
         field :id, ID, null: false

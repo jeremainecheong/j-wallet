@@ -6,8 +6,6 @@ module Till
   class BaseController < ::V1::BaseController
     include SessionOnly
 
-    self.read_permissions = %w[till.sell business.view]
-
     # Which till the device is, and what it got for its user's PIN.
     REGISTER_HEADER = "JWallet-Till"
     STAFF_HEADER = "JWallet-Staff"

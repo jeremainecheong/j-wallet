@@ -5,13 +5,14 @@ Status: accepted (2026-12-06)
 ## Context
 
 A committed change must reach Kafka consumers even if the process that made it crashes right after
-commit. A stream-processing engine was considered and dropped.
+commit. A stream-processing engine was considered and dropped,
+as nothing needed one. Since 2027-01-01 fraud patterns do ([0028](0028-fraud-across-payments.md)).
 
 ## Decision
 
 - Every change that others must learn about writes a row to `integration.outbox` in the same transaction.
 - One changefeed per Kafka topic, each a CDC query over the outbox filtered by its `topic` column
-  (`db/changefeeds.sql`), with `key_column = 'partition_key'` so all events for one entity land on one
+  (`db/changefeeds`), with `key_column = 'partition_key'` so all events for one entity land on one
   partition in order.
 - What each event contains is fixed and checked ([0026](0026-events-have-fixed-shapes.md)).
 - Consumers are plain idempotent services that deduplicate on `event_id`.

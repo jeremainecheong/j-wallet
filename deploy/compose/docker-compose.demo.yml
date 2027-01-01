@@ -6,7 +6,7 @@
 #   JWALLET_SHARED_DEMO=1 make demo    as strangers on the internet would meet it (ruby/demo/README.md)
 name: jwallet
 
-# /demo/map shows one payment as every service saw it. The services report their part to the demo service, which stands
+# /engineering shows one payment as every service saw it. The services report their part to the demo service, which stands
 # where a collector would, and only of payments sent from that page: nothing else is traced.
 # (`make observe` traces everything and sends it to Grafana instead, so do not mix the two.)
 x-map-env: &map-env

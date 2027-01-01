@@ -49,7 +49,7 @@ RSpec.describe PersonalData::Erasure, :db do
       accounts.invites.email accounts.sessions.ip accounts.sessions.user_agent accounts.sign_in_codes.email accounts.users.email
       onboarding.people.first_name onboarding.people.last_name onboarding.people.name_tokens onboarding.people.email
       onboarding.legal_entities.support_email onboarding.restrictions.note onboarding.locations.address recon.exceptions.note
-      risk.reviews.note risk.entries.note
+      risk.reviews.note risk.entries.note features.changes.note
       ops.operators.email audit.events.ip
     ]
   end

@@ -6,9 +6,12 @@ kind: Kustomization
 
 resources:
   - ../../base
+  - doors.yaml
 
 components:
   - ../../components/test-switches
+  - ../../components/mesh
+  - ../../components/vault
 
 # Local only: let merchant webhooks go to plain-http and private addresses,
 # such as a test server on the host.

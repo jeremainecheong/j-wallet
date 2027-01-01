@@ -30,6 +30,8 @@ module Placement
         due = expected || Orders.due(order)
         row = { id: SecureRandom.uuid, actor:, idem_key: key, cluster: cluster.name, order_id:, wallet_id:,
                 merchant_id: order[:merchant_id], amount: due - reward, reward:, due:, currency: order[:currency],
+                merchant_name: Merchants.find!(cluster.db, order[:merchant_id])[:name],
+                order_reference: order[:merchant_reference],
                 fingerprint: Sequel.blob(Idempotency.fingerprint(request[:params])) }
         new(home, row).send_money(risk).pay.tap { risk.record(it["payment_id"]) }
       end
@@ -44,8 +46,12 @@ module Placement
 
       # Calls off what nobody came back for. Returns how many.
       def settle_old(home, older_than:)
-        old = home[TABLE].where(status: "SENT").where { created_at < Time.now - older_than }.order(:created_at).limit(200)
-        old.all.each { new(home, it).call_off }.size
+        old = home[TABLE].where(status: "SENT").where { created_at < Time.now - older_than }.order(:created_at)
+        # One cluster at a time, so that one which does not answer keeps only its own waiting.
+        settled, = Clusters.ask(Clusters.others) do |cluster|
+          old.where(cluster: cluster.name).limit(200).all.each { new(home, it).call_off }.size
+        end
+        settled.sum
       end
     end
 
@@ -113,7 +119,7 @@ module Placement
     end
 
     def arrive_and_pay
-      visitor = Visitors.open!(@there, @home, [@row[:wallet_id]]).fetch(@row[:wallet_id])
+      visitor = Visitors.open!(@there, Clusters.own(@home), [@row[:wallet_id]]).fetch(@row[:wallet_id])
       move(@there, "arrived_from_other_cluster", from: other(@there), to: visitor)
       Payments.pay_with_wallet_within(@there, order_id: @row[:order_id], wallet_id: @row[:wallet_id], reward: @row[:reward],
                                               expected: @row[:due])

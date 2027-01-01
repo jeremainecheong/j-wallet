@@ -1,4 +1,4 @@
-# Logs, metrics, traces, alerts and dashboards for the whole stack, all
+# Logs, metrics, traces, profiles, alerts and dashboards for the whole stack, all
 # self-hosted (observability/README.md). On top of docker-compose.yml and
 # docker-compose.apps.yml:
 #   make observe        Grafana http://localhost:3030
@@ -8,19 +8,23 @@ name: jwallet
 x-traced: &traced
   environment:
     OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+    PYROSCOPE_SERVER_ADDRESS: http://pyroscope:4040
 
 x-worker: &worker
   environment:
     OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+    PYROSCOPE_SERVER_ADDRESS: http://pyroscope:4040
     TEMPORAL_METRICS_PORT: "9395"
 
 services:
   core: *traced
   core-settlements: *traced
   core-ledger-log: *traced
+  core-reports-feed: *traced
   orchestrator:
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      PYROSCOPE_SERVER_ADDRESS: http://pyroscope:4040
       TEMPORAL_METRICS_PORT: "9395"
       # The public status page also heeds the alerts that are firing.
       STATUS_ALERTMANAGER_URL: http://alertmanager:9093
@@ -32,7 +36,9 @@ services:
   webhook-delivery: *traced
   mail-consumer: *traced
   mail-sender: *traced
-  web: *traced
+  web:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
   temporal:
     environment:
       PROMETHEUS_ENDPOINT: 0.0.0.0:9090
@@ -56,6 +62,7 @@ services:
     volumes:
       - ../../observability/alloy/traces.alloy:/etc/alloy.d/traces.alloy:ro
       - ../../observability/alloy/logs.alloy:/etc/alloy.d/logs.alloy:ro
+      - ../../observability/alloy/profiles.alloy:/etc/alloy.d/profiles.alloy:ro
       - ../../observability/alloy/compose/source.alloy:/etc/alloy.d/source.alloy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
 
@@ -74,6 +81,25 @@ services:
     volumes:
       - ../../observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
       - tempo-data:/var/tempo
+
+  # Which code uses the processor (ADR 0034). observability/profile.py prints it as a table.
+  pyroscope:
+    image: grafana/pyroscope:2.5.1
+    restart: unless-stopped
+    command:
+      - -config.file=/etc/pyroscope/pyroscope.yml
+      - -architecture.storage=v2
+      - -retention-period=7d
+      - -usage-stats.enabled=false
+      - -self-profiling.disable-push=true
+      # These waits help when many copies are replaced one after another. There is one.
+      - -metastore.min-ready-duration=0
+      - -segment-writer.min-ready-duration=0
+    ports:
+      - "127.0.0.1:4040:4040"
+    volumes:
+      - ../../observability/pyroscope/pyroscope.yml:/etc/pyroscope/pyroscope.yml:ro
+      - pyroscope-data:/data
 
   prometheus:
     image: prom/prometheus:v3.17.0
@@ -132,6 +158,7 @@ services:
 volumes:
   loki-data:
   tempo-data:
+  pyroscope-data:
   prometheus-data:
   alertmanager-data:
   grafana-data:

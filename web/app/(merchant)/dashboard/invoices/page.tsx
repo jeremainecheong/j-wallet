@@ -5,6 +5,7 @@ import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight, Plus, Search } from "@/components/icons";
 import { InvoiceSettingsDialog } from "@/components/invoices/forms";
 import { WithMerchant } from "@/components/merchant/guard";
+import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { Records } from "@/components/merchant/Records";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -44,6 +45,7 @@ export default function InvoicesPage({ searchParams }: { searchParams: SearchPar
           </Can>
         }
       />
+      <SwitchedOff feature="invoices" />
       <Suspense fallback={<Loading />}>
         <WithMerchant>{() => Content({ searchParams })}</WithMerchant>
       </Suspense>

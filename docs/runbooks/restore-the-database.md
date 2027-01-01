@@ -34,6 +34,7 @@ only replaces what is missing, so the bucket and the address stay the same.
   schedules start payments and refunds again within five minutes.
 - **Kafka.** The changefeeds are recreated and send every outbox event again. Consumers skip event ids they
   have already handled.
+- **Database logins.** The users come back with old passwords. The restore has Vault make new ones before the services start.
 - **Stripe.** Payments made after the restore point still exist there. The hourly match lists them as
   exceptions: [stripe-reconciliation-exception.md](stripe-reconciliation-exception.md).
   The offline fake keeps its own data on the box's disk, so on a new box it knows none of the old payments
@@ -46,6 +47,17 @@ cannot go on as if nothing had happened, and it should not: start a new one and 
 receipt is shown the reason.
 
 `kubectl -n jwallet exec deployment/core-ledger-log -- bundle exec bin/ledger-log start-over "The database was restored to 08:38 on 29 December after a disk failed."`
+
+## The reports' copy
+
+ClickHouse still has what happened after the restore point. Fill it again:
+
+`kubectl -n jwallet exec deployment/core-reports-feed -- bundle exec bin/reports-feed start-over "The database was restored."`
+
+## The data lake
+
+Where one runs, it too has what happened after the restore point. `kubectl -n jwallet exec deployment/lake -- jwallet-lake start-over`, and
+its next load reads everything again.
 
 ## Getting the disk space back
 

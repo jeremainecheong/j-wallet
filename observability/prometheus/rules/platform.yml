@@ -64,6 +64,69 @@ groups:
         annotations:
           summary: "{{ $labels.service }} is refusing calls from a service without a valid token"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#callerrefused
+      # The mesh (deploy/k8s/components/mesh). Without one these have no numbers and stay quiet.
+      # increase() cannot see the first event of a new counter, which appears already at 1, and here the first
+      # one matters; the "unless ... offset" half catches it.
+      - alert: MeshRefused
+        expr: |
+          sum by (source_workload, source_workload_namespace) (
+            (istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", destination_workload_namespace="jwallet"} unless istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", destination_workload_namespace="jwallet"} offset 10m)
+            or increase(istio_tcp_connections_failed_total{reporter="destination", response_flags="DENY", destination_workload_namespace="jwallet"}[10m])
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.source_workload }} tried to reach a service that it may not call"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshrefused
+      - alert: MeshUnencrypted
+        expr: |
+          sum by (source_workload, destination_workload) (
+            (istio_tcp_received_bytes_total{reporter="destination", connection_security_policy!="mutual_tls", destination_workload_namespace="jwallet"} unless istio_tcp_received_bytes_total{reporter="destination", connection_security_policy!="mutual_tls", destination_workload_namespace="jwallet"} offset 10m)
+            or increase(istio_tcp_received_bytes_total{reporter="destination", connection_security_policy!="mutual_tls", destination_workload_namespace="jwallet"}[10m])
+          ) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.destination_workload }} accepted data from {{ $labels.source_workload }} that was not encrypted"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshunencrypted
+      - alert: MeshProxyDown
+        expr: |
+          up{job="mesh", service="ztunnel"} == 0
+          or (up{job="mesh", service="istiod"} == 1 unless on () up{job="mesh", service="ztunnel"})
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "The encrypting proxy of a machine is down, so nothing on it can talk"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshproxydown
+      - alert: MeshControlDown
+        expr: |
+          max(up{job="mesh", service="istiod"}) == 0
+          or (count(up{job="mesh", service="ztunnel"}) unless on () up{job="mesh", service="istiod"})
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "No certificates are given out: running services go on for up to a day, new ones cannot join"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#meshcontroldown
+      # Vault (deploy/k8s/components/vault). Without one these have no numbers either.
+      - alert: VaultDown
+        expr: up{job="vault"} == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Vault is down or sealed: services keep their database logins for half an hour, new pods get none"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#vaultdown
+      - alert: DatabaseLoginEnding
+        expr: (jwallet_db_login_expires_timestamp_seconds > 0) - time() < 1200
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.service }} cannot get a new database login, and has {{ $value | humanizeDuration }} left on this one"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databaseloginending
+      - alert: DatabaseCertificateEnding
+        expr: (min(security_certificate_expiration_node > 0) - time()) / 86400 < 30
+        for: 1h
+        labels: { severity: warn }
+        annotations:
+          summary: "The certificate of the database ends in {{ $value | humanize }} days"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#databasecertificateending
       - alert: StripeUnavailable
         expr: |
           sum(rate(jwallet_stripe_request_duration_seconds_count{outcome="transient"}[5m]))
@@ -102,12 +165,57 @@ groups:
       - alert: ChangefeedBehind
         expr: |
           max(changefeed_max_behind_nanos) / 1e9 > 300
-          or sum(changefeed_running) < 2
+          or sum(changefeed_running) < 3
         for: 5m
         labels: { severity: warn }
         annotations:
-          summary: "Events are not leaving the database, so webhooks and emails are late"
+          summary: "Events are not leaving the database, so webhooks, emails and fraud patterns are late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#changefeedbehind
+      - alert: ReportsCopyBehind
+        expr: time() - max(jwallet_reports_feed_moment_seconds) > 300
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "ClickHouse is {{ $value | humanizeDuration }} behind the ledger; reports come from CockroachDB"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopybehind
+      - alert: ReportsCopyDiffers
+        expr: increase(jwallet_reports_feed_differences_total[1h]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "What ClickHouse had for {{ $value | humanize }} shops was not what the ledger says"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopydiffers
+      - alert: ReportsCopyRefused
+        expr: sum(increase(jwallet_reports_answered_total{source="ledger", reason=~"failed|resting|differs"}[15m])) > 10
+        for: 15m
+        labels: { severity: warn }
+        annotations:
+          summary: "ClickHouse could not answer {{ $value | humanize }} reports in 15 minutes; they came from CockroachDB"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/reports.md#reportscopyrefused
+      - alert: LakeBehind
+        expr: time() - max(lake_cut_timestamp_seconds) > 1800 or max(lake_loads_total{result="failed"} unless on (instance) lake_cut_timestamp_seconds) > 3
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "The data lake has brought in nothing for half an hour"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakebehind
+      - alert: LakeRefuses
+        expr: increase(lake_loads_total{result="refused"}[30m]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "What arrived for the data lake does not balance, so it stays at its last good load"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakerefuses
+      - alert: LakeDiffers
+        expr: max(lake_check_differences) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "The data lake and the database do not say the same on {{ $value | humanize }} days of a table"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakediffers
+      - alert: LakeLeavesFieldsOut
+        expr: increase(lake_fields_left_out_total[1h]) > 0
+        labels: { severity: warn }
+        annotations:
+          summary: "Events carry fields that their shape does not name, and the data lake left them out"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/lake.md#lakeleavesfieldsout
       - alert: ConsumerBehind
         expr: sum by (service, topic) (jwallet_kafka_consumer_lag) > 1000
         for: 10m
@@ -122,6 +230,17 @@ groups:
         annotations:
           summary: "Merchant webhooks are going out {{ $value | humanizeDuration }} late"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#webhookbacklog
+      # Only where KEDA runs (deploy/k8s/overlays/k3s-autoscale); elsewhere there is nothing to look at.
+      - alert: WorkersNotFollowing
+        expr: |
+          up{job="keda"} == 0
+          or sum by (service) (label_replace(increase(keda_scaled_object_errors_total[5m]), "service", "$1", "scaledObject", "(.*)")) > 0
+          or max by (service) (label_replace(keda_scaled_object_paused, "service", "$1", "scaledObject", "(.*)")) == 1
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "The number of {{ $labels.service }} workers no longer follows the queue"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/webhooks-and-emails.md#workersnotfollowing
       - alert: EmailBacklog
         expr: jwallet_emails_oldest_due_seconds > 300
         for: 5m
@@ -150,6 +269,20 @@ groups:
         annotations:
           summary: "So busy that payments are told to come back: {{ $value | humanize }} a second"
           runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/platform.md#paymentsturnedaway
+      - alert: FeatureTurnedItselfOff
+        expr: sum by (feature, scope) (increase(jwallet_feature_stops_total[15m])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "The feature {{ $labels.feature }} kept failing and is now off for {{ $labels.scope }}"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/features.md#featureturneditselfoff
+      - alert: FeatureSwitchesStale
+        # 0 is a process that has never needed them, such as the mailer.
+        expr: time() - (jwallet_features_read_timestamp_seconds > 0) > 60
+        for: 1m
+        labels: { severity: warn }
+        annotations:
+          summary: "{{ $labels.instance }} last read the feature switches {{ $value | humanizeDuration }} ago, so it does not follow a change"
+          runbook_url: https://github.com/jeremainecheong/j-wallet/blob/main/docs/runbooks/features.md#featureswitchesstale
       - alert: OldDataNotRemoved
         expr: jwallet_data_cleanup_oldest_seconds > 2 * 86400
         for: 1h

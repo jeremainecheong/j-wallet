@@ -1,0 +1,6 @@
+*
+!python/fraud_watch
+**/.venv
+**/__pycache__
+**/.*_cache
+**/.hypothesis

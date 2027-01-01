@@ -6,7 +6,7 @@
 # Needs a free CockroachDB licence key within seven days of the first start (docs/architecture/0002).
 # An existing single server must be moved first: deploy/k8s/README.md, "Several copies".
 #
-# Still one of each: Kafka, Redis and Temporal. While one of those restarts, payments go on and
+# Still one of each: Kafka, Redis, ClickHouse and Temporal. While one of those restarts, payments go on and
 # notifications wait. The Stripe sweeper, card settlements and recon also stay at one,
 # because nobody waits for them and Kubernetes starts them again within a minute.
 apiVersion: kustomize.config.k8s.io/v1alpha1
@@ -49,6 +49,14 @@ patches:
       - op: replace
         path: /spec/replicas
         value: 2
+  # The email provider counts what the account sends, not each sender, so two share what one may (8 a second).
+  - target:
+      kind: Deployment
+      name: ^mail-sender$
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: MAIL_MAX_PER_SECOND, value: "4" }
   # On different machines where there are any.
   - target:
       kind: Deployment

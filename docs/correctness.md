@@ -74,6 +74,11 @@ minutes with everything breaking (seeds 31, 32, 33), and one with nothing but wr
 were confirmed, 3,509 of them in a transaction shared with others, up to 22 in one. None was lost, doubled or out of order. The
 database never refused a group because of one payment in it: that case is covered by the model and by core's own tests.
 
+**Three regions.** The same test on [a database spread over three simulated regions](architecture/0035-losing-a-region-loses-nothing.md)
+adds whole regions that are lost, cut off, or deaf to one other region (`make regions-torture`). Four runs of 90 to 120 seconds on
+2026-12-31 (seeds 11 to 14, the last with `RUSH=1`): 27 things broke, 13 of them a region lost or cut off. 3,187 requests were
+confirmed and 4,918 refused. None was lost, doubled, out of order or untrue.
+
 One wrong clock can still stop everything for a while. In the run with only clocks, a second database server stopped itself besides the
 one whose clock was wrong, and for 38 seconds, until both were started again, almost nobody got an answer. Nobody got a wrong one.
 
@@ -100,8 +105,50 @@ It never happened: jwallet has only run on test money.
 passed that on as an unknown error, on which callers give up. No money was wrong, but people would have seen a failure instead of a
 short wait. The first run with a broken clock showed it. Core now says "try again".
 
+**One frozen copy of core kept others waiting.** A copy that hangs in the middle of a payment still holds the lock on that wallet and
+that shop, and nothing took the lock away for as long as it hung. With three regions and a frozen core, five requests were answered in
+18 seconds. No answer was wrong. The database now ends a transaction whose program has said nothing for 5 seconds. If that
+program wakes up, it is told so and runs the request again.
+
 **An older one, for comparison.** Until PR 118 a transfer could go through after its sender was told no
 ([scorecard](scorecard.md#accuracy)). Random testing found it then. Put back into the model, TLC finds it in 7 steps and 1 second.
+
+## The engine, in made-up worlds
+
+[Our own ledger engine](architecture/0029-a-ledger-engine-of-our-own.md) runs beside the ledger and carries no money. It is there to find out how far one can go when everything is built to be tested. Its code never
+asks for the time, a file or a network by itself; it is handed them. So a simulator can hand it made-up ones, in which one number, the seed, decides
+everything: when the power goes and which blocks of a half finished write survive, what goes bad on the disk, which messages are lost, doubled, damaged or late, and when the clock jumps. In most worlds there are two machines, and one of them may be lost for good. The same seed tells the same story every
+time. [FoundationDB](https://apple.github.io/foundationdb/testing.html) has tested its database that way for more than ten years, and [TigerBeetle](https://docs.tigerbeetle.com/) its ledger.
+
+Afterwards a judge keeps the books a second time, in the simplest way and from what the customers meant, and compares: every answer anybody got, in an order that fits when it was
+asked and answered; every balance, no wallet below zero, all of it adding up to nothing; every confirmed journal still there, once; and whether everybody got an answer once the trouble was over.
+
+**200,400 worlds in half an hour on 4 processors, with 96 million journals, 358,246 power cuts and 261,523 kills: none wrong.** (1 January 2027.) `make engine-simulate MINUTES=30`
+
+**Would it notice?** `make engine-mistakes` puts 21 mistakes into the engine, one at a time: answering before the disk has it, starting without syncing again what was read, cutting a log short at a bad record, forgetting refusals. It noticed all 21, sixteen of them within 33 worlds,
+the others in the 101st, 146th, 336th, 1,852nd and 2,589th.
+
+**What it found while the engine was being written:**
+
+- The copy on the other machine was given the newest record before it was certain. After a power cut the engine rightly dropped that record and went on differently, and the copy no longer agreed. It now gets a record only once another follows it.
+- The same again, after a start: there the engine still took the last record it had read for certain. It needs a start, a power cut within milliseconds and a bad block in just that record, and it turned up
+  after some 20,000 worlds of a run that was meant to be the last. It is now one of the 21 mistakes, and the made-up worlds have more such moments.
+- After a start, somebody who asked for a balance heard the right balance, but "as of record 29", and record 29 was an empty one. When it went bad and was dropped, the next reader heard "as of record 28".
+  No money was wrong, but time seemed to run backwards. That took 207,574 worlds. The judge now looks at this number at the end of every world, and would notice in the first.
+- The copy read past a record it could not read and went on with the next file.
+- The second machine made one loss possible that it was there to prevent. A copy with a damaged record asked for it again, and that question said that its log ended there. If the engine had lost its newest record at just that moment, it believed
+  that it had everything, and wrote another record in its place. 7 of 191,000 worlds went wrong that way. A damaged copy now says that this is not its end, and it is one of the 21 mistakes too.
+- The checksum left out the empty space at the end of a record, so damage there was copied as if it were right.
+
+**It also corrected us.** The one loss a single log cannot notice is its very last record going bad with nothing after it. We had written that this takes damage within 5 milliseconds. Two worlds in 74,300 showed
+that the record is at risk for as long as the engine stays stopped. So the engine [now has a partner](architecture/0029-a-ledger-engine-of-our-own.md#decision): nothing is confirmed before a second machine has it on disk too.
+
+**That loss is gone.** The simulator used to leave the last record alone on purpose. With two machines nothing is spared any more: it damages any block on either, above all the newest, and burns down whole machines, one fault at a time. In the run above
+37,999 times the start found that the engine had lost a record that only its copy still knew of, and 48,038 machines were lost with their disks. No confirmed payment was. When we make the engine confirm without waiting, it is noticed in the 28th world.
+The three worlds in ten where the engine is alone still leave that record out, because there the loss is real.
+
+**What this does not prove.** It covers the engine's rules, its log, its copy and its client. The threads, sockets and the real disk are only tested by `make engine-drill`, which kills the real program again and again, and no real power cut was tried. The simulator's
+disk does what we believe bad disks do.
 
 ## What came from Stripe
 

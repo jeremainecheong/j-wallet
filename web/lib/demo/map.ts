@@ -1,9 +1,9 @@
-// What stands on the map at /demo/map, and what is connected to what. Only parts that run in this demo belong here: when a new
+// What stands on the map at /engineering, and what is connected to what. Only parts that run in this demo belong here: when a new
 // one goes live, add a row to PLACES with its spot in both layouts, its WIRES, and what its spans mean in trip.ts.
 
 export type PlaceId =
   | "you" | "web" | "api" | "redis" | "core" | "database" | "temporal" | "orchestrator" | "bridge" | "stripe"
-  | "kafka" | "webhooks" | "shop" | "mail" | "inbox" | "seal" | "recon";
+  | "kafka" | "webhooks" | "shop" | "mail" | "inbox" | "seal" | "recon" | "flink";
 
 /** The part of a place a wire leaves from or arrives at. */
 type Side = "left" | "right" | "top" | "bottom";
@@ -21,9 +21,11 @@ export type Place = {
   why: string;
   /** Where a visitor can try it for themselves. */
   more?: { href: string; text: string };
+  /** For a part that never says which payments it had: why it stays dark. */
+  silent?: string;
 };
 
-export type ZoneId = "outside" | "door" | "money" | "work" | "news" | "checks";
+export type ZoneId = "outside" | "door" | "money" | "work" | "news" | "checks" | "watch";
 export const ZONES: Record<ZoneId, string> = {
   outside: "Outside jwallet",
   door: "The way in",
@@ -31,6 +33,7 @@ export const ZONES: Record<ZoneId, string> = {
   work: "Work that has to finish",
   news: "Telling others",
   checks: "Keeping it honest",
+  watch: "Watching",
 };
 
 // The size each layout is drawn in.
@@ -127,6 +130,13 @@ export const PLACES: readonly Place[] = [
     does: "Adds all the books up again, and holds them against Stripe’s.",
     why: "It may only read. What checks the money must not be able to move it.",
   },
+  {
+    id: "flink", name: "Fraud watch", made: "Apache Flink", zone: "watch", wide: [1170, 404], tall: [60, 675],
+    does: "Looks at card payments and transfers together, across all shops and customers.",
+    why: "A careful thief makes every payment look harmless. What it sees goes back to core about a second later, and no payment ever waits for it.",
+    more: { href: "/demo/thief", text: "Steal some money" },
+    silent: "It reads every card payment but keeps no diary of single ones, so it stays dark here.",
+  },
 ];
 
 export const place = (id: PlaceId): Place => PLACES.find((one) => one.id === id)!;
@@ -154,6 +164,7 @@ export const WIRES: readonly Wire[] = [
   { between: ["kafka", "mail"], wide: ["bottom", "left", 524], tall: ["bottom", "top", 499] },
   { between: ["webhooks", "shop"], wide: ["right", "left"], tall: ["bottom", "top"] },
   { between: ["mail", "inbox"], wide: ["right", "left"], tall: ["bottom", "top"] },
+  { between: ["kafka", "flink"], wide: ["right", "left"], tall: ["bottom", "right", 499] },
   { between: ["database", "seal"], wide: ["bottom", "top", 524], tall: ["right", "left"] },
   { between: ["database", "recon"], wide: ["bottom", "top"], tall: ["right", "left", 240] },
 ];

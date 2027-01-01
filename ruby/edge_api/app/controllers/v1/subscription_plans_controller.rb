@@ -7,8 +7,6 @@ module V1
   # core scopes every call to the authenticated merchant; another merchant's
   # plan is reported as missing.
   class SubscriptionPlansController < BaseController
-    self.write_permission = "payments.manage"
-
     UNITS = %w[week month year].freeze
     STATUSES = %w[active closed ended].freeze
     EVERY = %w[day period].freeze

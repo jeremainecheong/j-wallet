@@ -1,6 +1,6 @@
 # The shared demo on the open internet, on one small server: HTTPS in front, no other port open, and everything
 # back by itself after a restart. deploy/oracle/box/release.sh runs it and writes the settings it needs.
-# Goes after docker-compose.yml, docker-compose.apps.yml and docker-compose.demo.yml.
+# Goes after docker-compose.yml and its .apps and .demo parts. With .fraud-watch, .public-fraud-watch follows it.
 name: jwallet
 
 services:
@@ -26,6 +26,9 @@ services:
     ports: !reset []
     restart: unless-stopped
   redis:
+    ports: !reset []
+    restart: unless-stopped
+  clickhouse:
     ports: !reset []
     restart: unless-stopped
   temporal-postgres:

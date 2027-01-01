@@ -9,8 +9,6 @@ module V1
   # leg; a refund that spans both returns the first refund with the other in
   # related_refunds.
   class RefundsController < BaseController
-    self.write_permission = "payments.manage"
-
     def index
       order = paid_order!(params[:order_id])
       page = CoreClient.refunds.list_refunds(V1::ListRefundsRequest.new(order_id: order.id), deadline: CoreClient.deadline)

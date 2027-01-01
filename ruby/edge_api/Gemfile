@@ -10,6 +10,10 @@ gem "grpc", "~> 1.86"
 gem "jwallet-proto", path: "../gems/jwallet-proto", require: "jwallet_proto"
 # Read-only ops console API, mounted at /ops/graphql (config/routes.rb).
 gem "jwallet-ops", path: "../gems/jwallet-ops", require: "jwallet/ops"
+# Who on a team may do what.
+gem "jwallet-policy", path: "../gems/jwallet-policy", require: "jwallet/policy"
+# What jwallet-ops logs in to the database with.
+gem "jwallet-shared", path: "../gems/jwallet-shared", require: false
 # Logs, traces, metrics and health checks (config/initializers/telemetry.rb).
 gem "jwallet-telemetry", path: "../gems/jwallet-telemetry", require: "jwallet/telemetry/rack"
 gem "puma", "~> 8.1"

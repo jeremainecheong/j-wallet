@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cockroach
+  namespace: jwallet
+spec:
+  template:
+    spec:
+      containers:
+        - name: cockroach
+          env:
+            # For `cockroach sql` inside this pod, which is how scripts become root.
+            - name: COCKROACH_CERTS_DIR
+              value: /cockroach/certs
+          volumeMounts:
+            - name: certs
+              mountPath: /cockroach/certs
+              readOnly: true
+      volumes:
+        - name: certs
+          secret:
+            secretName: cockroach-certs
+            defaultMode: 0400

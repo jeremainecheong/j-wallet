@@ -9,8 +9,6 @@ module V1
   # core scopes every call to the authenticated merchant; another merchant's
   # endpoint is reported as missing.
   class WebhookEndpointsController < BaseController
-    self.write_permission = "developers.manage"
-
     DELIVERY_STATUSES = %w[pending succeeded failed cancelled].freeze
 
     def index

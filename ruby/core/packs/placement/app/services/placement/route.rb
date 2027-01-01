@@ -10,6 +10,9 @@ module Placement
     # A switch takes well under a second. One that takes this long has lost
     # its mover, and whoever is waiting undoes it.
     OVERDUE = 1.5
+    # Whether something happened there is not known. It cannot also happen on
+    # another cluster, because at most one is open for a shop.
+    SILENT = Reach::Unreachable
     MISSING = [Orders::NotFound, Payments::NotFound, Merchants::NotFound, Funds::NotFound].freeze
     MERCHANTS = Sequel[:onboarding][:merchants]
 
@@ -26,7 +29,8 @@ module Placement
       def []=(id, cluster)
         @lock.synchronize do
           @where.clear if @where.size >= MAX
-          cluster.home? ? @where.delete(id) : @where[id] = cluster.name
+          # Home is where anybody looks first, unless the id says otherwise.
+          cluster.home? && !Clusters.cells? ? @where.delete(id) : @where[id] = cluster.name
         end
       end
     end
@@ -43,8 +47,20 @@ module Placement
       return yield(Clusters.all(@home).first) if Clusters.alone?
 
       until_settled do
-        cluster = candidates.find { lives_on?(it) }
-        next yield(cluster || Clusters.all(@home).first) if cluster || !known?
+        silent = nil
+        cluster = candidates.find do |one|
+          lives_on?(one)
+        rescue SILENT => e
+          silent = e
+          nil
+        end
+        if cluster
+          Seen[@id] = cluster
+          redirect(cluster)
+          next yield(cluster)
+        end
+        raise silent if silent
+        next yield(Clusters.own(@home)) unless known?
 
         raise Merchants::Elsewhere, @id
       end
@@ -68,19 +84,39 @@ module Placement
 
     def try_each
       failures = candidates.map do |cluster|
-        result = yield(cluster)
+        redirect(cluster) { sure_it_lives_on(cluster) }
+        result = cluster.home? ? yield(cluster) : Jwallet::Shared::Ids.made_in(cluster.mark) { yield(cluster) }
         Seen[@id] = cluster
         return result
-      rescue Merchants::Elsewhere, *MISSING => e
+      rescue Merchants::Elsewhere, SILENT, *MISSING => e
         e
       end
-      raise failures.grep(Merchants::Elsewhere).first || failures.first
+      # A cluster that is silent may be the right one, so nobody can say "not found" or "moving".
+      raise failures.grep(SILENT).first || failures.grep(Merchants::Elsewhere).first || failures.first
     end
 
-    # The likeliest first.
+    # Between cells whoever asks about a shop is sent to the cell where it lives, and goes there directly
+    # from then on. So the cell it left has nothing to do with it any more, and need not even be up.
+    # The block makes sure that it lives there.
+    def redirect(cluster)
+      return if cluster.home? || @kind != :merchant_id || !Clusters.cells?
+
+      yield if block_given?
+      Seen[@id] = cluster
+      raise WrongCell, cluster.name
+    end
+
+    def sure_it_lives_on(cluster)
+      lives = lives_on?(cluster)
+      raise Merchants::NotFound, @id if lives.nil?
+      raise Merchants::Elsewhere, @id unless lives
+    end
+
+    # The likeliest first: where the shop was last found, then here if somebody was sent here for it,
+    # then where the id was made.
     def candidates
-      guess = Seen[@id]
-      Clusters.all(@home).partition { it.name == guess }.flatten
+      guesses = [Seen[@id], (Clusters.own_name if @kind == :merchant_id), Clusters.made(@home, @id)&.name].compact
+      Clusters.all(@home).sort_by.with_index { |cluster, i| [guesses.index(cluster.name) || guesses.size, i] }
     end
 
     def lives_on?(cluster) = cluster.db[MERCHANTS].where(id: merchant_id(cluster.db)).get(:lives_here)
@@ -99,7 +135,8 @@ module Placement
     end
 
     def undo_overdue
-      merchant = Clusters.all(@home).filter_map { merchant_id(it.db) }.first or return
+      found, = Clusters.ask(Clusters.all(@home)) { merchant_id(it.db) }
+      merchant = found.first or return
       Gate.new(@home, merchant).undo
     end
 

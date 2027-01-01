@@ -7,6 +7,9 @@ alerting:
   alertmanagers:
     - static_configs: [{ targets: ["alertmanager:9093"] }]
 
+# What an overlay adds (deploy/k8s/overlays/k3s-autoscale).
+scrape_config_files: [/etc/prometheus/scrape-*.yml]
+
 scrape_configs:
   # Every container port named "metrics" of a pod in this namespace, so a
   # new role is watched as soon as it names its port.
@@ -16,6 +19,23 @@ scrape_configs:
       - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: metrics, action: keep }
       - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
       - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
+      # stable or canary, during a gradual release (rules/releases.yml).
+      - { source_labels: [__meta_kubernetes_pod_label_jwallet_dev_track], target_label: track }
+      # The two are compared, so read them close together.
+      - { source_labels: [track], regex: .+, target_label: __scrape_interval__, replacement: 5s }
+      - { source_labels: [track], regex: .+, target_label: __scrape_timeout__, replacement: 4s }
+
+  - job_name: fraud-watch
+    kubernetes_sd_configs: *pods
+    relabel_configs:
+      - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: flink-metrics.*, action: keep }
+      - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
+      - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
+    # Flink has some two thousand series, each with a long name; keep the ones we look at.
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: up|flink_jobmanager_job_(uptime|numRestarts|lastCheckpoint(CompletedTimestamp|Duration|Size))|flink_taskmanager_job_task_operator_(unreadable|too_late|numRecords(In|Out)|KafkaSourceReader_KafkaConsumer_records_lag_max)|flink_taskmanager_Status_JVM_Memory_Heap_Used
+        action: keep
 
   - job_name: temporal-worker
     kubernetes_sd_configs: *pods
@@ -23,6 +43,28 @@ scrape_configs:
       - { source_labels: [__meta_kubernetes_pod_container_port_name], regex: temporal-sdk, action: keep }
       - { source_labels: [__meta_kubernetes_pod_phase], regex: Succeeded|Failed, action: drop }
       - { source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name], target_label: service }
+
+  # Istio: ztunnel, which encrypts for every pod of its machine, and istiod, which gives out the certificates.
+  # Reading them needs no certificate, so this works when the mesh does not.
+  - job_name: mesh
+    metrics_path: /stats/prometheus
+    kubernetes_sd_configs: [{ role: pod, namespaces: { names: [istio-system] } }]
+    relabel_configs:
+      - { source_labels: [__meta_kubernetes_pod_label_app], regex: ztunnel|istiod, action: keep }
+      - { source_labels: [__meta_kubernetes_pod_label_app], target_label: service }
+      - { source_labels: [__meta_kubernetes_pod_node_name], target_label: node }
+      - { source_labels: [service, __meta_kubernetes_pod_ip], separator: ";", regex: "ztunnel;(.+)", replacement: "$1:15020", target_label: __address__ }
+      - { source_labels: [service, __meta_kubernetes_pod_ip], separator: ";", regex: "istiod;(.+)", replacement: "$1:15014", target_label: __address__ }
+      - { source_labels: [service], regex: istiod, replacement: /metrics, target_label: __metrics_path__ }
+      # A pod with several ports is found once for each.
+      - { source_labels: [__address__], target_label: instance }
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: istio_tcp_(connections_(opened|failed)|received_bytes|sent_bytes)_total|citadel_server_(csr|success_cert_issuance)_count|workload_manager_(active|pending)_proxy_count
+        action: keep
+      # Every connection carries some twenty names; these say who and where.
+      - regex: (source|destination)_(canonical_.*|version|app|cluster|region|zone|service|service_namespace)|request_protocol
+        action: labeldrop
 
   - job_name: temporal
     static_configs: [{ targets: ["temporal:9090"] }]
@@ -35,16 +77,30 @@ scrape_configs:
 
   - job_name: cockroach
     metrics_path: /_status/vars
+    # Its certificate is signed by our own authority; that this is the database, the mesh has proven already.
+    scheme: https
+    tls_config: { insecure_skip_verify: true }
     static_configs: [{ targets: ["cockroach:8080"] }]
     relabel_configs: *service_from_host
     # CockroachDB exports thousands of series; keep the ones we look at.
     metric_relabel_configs: &cockroach_keep
       - source_labels: [__name__]
-        regex: sql_(service_latency_bucket|query_count|conns|txn_restart_.*|statements_active)|sys_cpu_combined_percent_normalized|sys_rss|sys_uptime|capacity(_available|_used)?|liveness_livenodes|ranges_(unavailable|underreplicated)|changefeed_(running|max_behind_nanos|failures|error_retries|emitted_messages)|jobs_changefeed_currently_(running|paused)
+        regex: sql_(service_latency_bucket|query_count|conns|txn_restart_.*|statements_active)|sys_cpu_combined_percent_normalized|sys_rss|sys_uptime|capacity(_available|_used)?|liveness_livenodes|ranges_(unavailable|underreplicated)|changefeed_(running|max_behind_nanos|failures|error_retries|emitted_messages)|jobs_changefeed_currently_(running|paused)|security_certificate_expiration_node
+        action: keep
+
+  # Not there while Vault is sealed, so "down" covers both.
+  - job_name: vault
+    metrics_path: /v1/sys/metrics
+    params: { format: [prometheus] }
+    static_configs: [{ targets: ["vault:8200"] }]
+    relabel_configs: *service_from_host
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: vault_(core_unsealed|expire_num_(irrevocable_)?leases|database_(NewUser|DeleteUser)(_error|_count)?|audit_log_request_failure)
         action: keep
 
   - job_name: observability
-    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "alloy:12345", "grafana:3000"] }]
+    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093", "loki:3100", "tempo:3200", "pyroscope:4040", "alloy:12345", "grafana:3000"] }]
     relabel_configs: *service_from_host
     metric_relabel_configs: &observability_keep
       - source_labels: [__name__]

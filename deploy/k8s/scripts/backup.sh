@@ -18,7 +18,8 @@ source "$(dirname "$0")/lib.sh"
 : "${BACKUP_URI:?set BACKUP_URI, for example s3://bucket/cockroach?AUTH=implicit}"
 [[ "${BACKUP_URI}" != *"'"* ]] || { echo "BACKUP_URI may not contain a quote" >&2; exit 1; }
 
-sql() { kc exec -i cockroach-0 -c cockroach -- ./cockroach sql --insecure "$@"; }
+flags="$(database_flags)"
+sql() { kc exec -i cockroach-0 -c cockroach -- ./cockroach sql ${flags:+"${flags}"} "$@"; }
 scalar() { sql --format=tsv -e "$1" | tail -n 1; }
 
 # The number of rows that break a rule of the ledger; must be 0.
@@ -139,6 +140,8 @@ YAML
   [[ "${problems}" == "0" ]] || { echo "the restored ledger does not balance; services left stopped" >&2; exit 1; }
   # Applies migrations newer than the backup and recreates the changefeeds.
   "$(dirname "$0")/migrate.sh"
+  # The users came back with the data, and with passwords that Vault has replaced since.
+  [[ -n "${flags}" ]] || "$(dirname "$0")/vault.sh" setup
   # The restored cluster has a new identity and may not add to the old one's
   # backups, so start over: a new schedule begins with a full backup.
   sql -e "DROP SCHEDULES SELECT id FROM [SHOW SCHEDULES] WHERE label = 'jwallet_backup';" >/dev/null

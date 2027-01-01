@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Keeps the reports' copy of the ledger in ClickHouse (packs/reports, Reports::Analytics). Runs
+# forever; while it is stopped, reports come from CockroachDB. Two copies do no harm.
+#
+#   bin/reports-feed
+#   bin/reports-feed start-over "WHY"   empty tables, filled from the ledger again. For after the
+#                                       database was restored from a backup.
+#
+#   CLICKHOUSE_URL      http://user:password@host:8123; the feed is off without it
+#   KAFKA_BROKERS       localhost:9092
+#   REPORTS_LOADERS     shops whose past is loaded at the same time (1)
+
+require "bundler/setup"
+$LOAD_PATH.unshift(File.expand_path("../lib", __dir__))
+require "jwallet/core"
+require "jwallet/core/reports_feed"
+
+Jwallet::Core::ReportsFeed.new.run(ARGV)

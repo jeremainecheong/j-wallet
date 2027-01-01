@@ -26,6 +26,8 @@ RSpec.describe Jwallet::Telemetry::Health do
     port = admin.start(0, host: "127.0.0.1")
     response = Net::HTTP.get_response(URI("http://127.0.0.1:#{port}/metrics"))
     expect(response.body).to include("jwallet_db_transaction_retries_total")
+    started = response.body[/^jwallet_process_start_time_seconds(?:\{[^}]*\})? (\S+)$/, 1].to_f
+    expect(started).to be_between(Time.now.to_f - 600, Time.now.to_f)
     expect(Net::HTTP.get_response(URI("http://127.0.0.1:#{port}/secrets")).code).to eq("404")
   end
 end

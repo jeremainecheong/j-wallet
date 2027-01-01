@@ -3,7 +3,7 @@
 Every alert links to its entry here. An entry says what the alert means for customers and shops, how to confirm it, what to
 do, and what never to do. A check fails if an alert has no entry (`observability/check.sh`).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 49 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services and infrastructure."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/watching-dark.svg"><img src="../images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 74 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 | | Money | |
 | --- | --- | --- |
@@ -23,9 +23,12 @@ do, and what never to do. A check fails if an alert has no entry (`observability
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/mail-dark.svg"><img src="../images/icons/mail-light.svg" width="20" alt=""></picture> | [webhooks-and-emails](webhooks-and-emails.md) | What we tell shops and customers |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/trendingup-dark.svg"><img src="../images/icons/trendingup-light.svg" width="20" alt=""></picture> | [service-targets](service-targets.md) | The promises, and how much of each is used up |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/users-dark.svg"><img src="../images/icons/users-light.svg" width="20" alt=""></picture> | [personal-data](personal-data.md) | Deleted accounts, old data, and who asks for it |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/switches-dark.svg"><img src="../images/icons/switches-light.svg" width="20" alt=""></picture> | [features](features.md) | A feature that turned itself off, and `bin/feature` |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/flag-dark.svg"><img src="../images/icons/flag-light.svg" width="20" alt=""></picture> | [status-page](status-page.md) | What everyone reads at `/status`, and how to write there |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/bookopen-dark.svg"><img src="../images/icons/bookopen-light.svg" width="20" alt=""></picture> | [reports](reports.md) | The copy of the ledger that shops' reports are read from |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../images/icons/layers-dark.svg"><img src="../images/icons/layers-light.svg" width="20" alt=""></picture> | [lake](lake.md) | The data lake: loads that stopped, and starting it over |
 
-Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md).
+Damaged data, or a lost demo box: [restore-the-database](restore-the-database.md). A whole region lost: [losing-a-region](losing-a-region.md).
 
 ## First five minutes
 
@@ -51,7 +54,7 @@ In the ops console, open **Customers**, find them by email, name, shop or any or
 beside what they should not do. It asks for a reason (they may be told it) and a note only staff see. **Allow again** on the
 same page undoes it. Both take effect on the next request and are in the audit log. It needs the OPERATOR or ADMIN role.
 
-To stop a customer, a shop, a card or a browser at every fraud check instead, use **Fraud, Rules and lists** ([fraud](fraud.md)).
+To stop a customer, a shop, a card or a browser at every fraud check instead, use **Fraud, Rules** ([fraud](fraud.md)).
 
 When the console is down, run the same thing where core runs, with your own operator email:
 
@@ -60,7 +63,7 @@ bin/restrict stop merchant <merchant id> accept_payments card_testing you@exampl
 bin/restrict stop buyer <buyer id> send_money stolen_card you@example.com                # or top_up
 bin/restrict list merchant <merchant id>
 bin/restrict lift merchant <restriction id> you@example.com
-kubectl -n jwallet exec deployment/core -- bin/restrict ...                              # on Kubernetes
+kubectl -n jwallet exec service/core -- bin/restrict ...                                 # on Kubernetes
 ```
 
 The shop sees the reason, so keep it neutral. A stopped buyer can still pay a shop by card.
@@ -73,7 +76,7 @@ older key: run `bin/encrypt-fields` once where core runs.
 ```sh
 # SQL (Compose, then Kubernetes)
 make sql
-kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql --insecure -d jwallet
+kubectl -n jwallet exec -it cockroach-0 -- ./cockroach sql -d jwallet
 # Run a Temporal schedule now: ledger-integrity, stripe-match, recovery-sweep, status-check, billing ...
 docker exec jwallet-temporal-1 sh -c 'temporal schedule trigger --address $(hostname -i):7233 -s ledger-integrity'
 kubectl -n jwallet exec deployment/temporal -- sh -c 'temporal schedule trigger --address temporal:7233 -s ledger-integrity'

@@ -7,8 +7,6 @@ module Till
   # POST /till/sales/:id/cancel
   # Refunds: Till::RefundsController.
   class SalesController < BaseController
-    self.write_permission = "till.sell"
-
     MAX_LINES = 60
     MAX_CHOICES = 120
 

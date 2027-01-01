@@ -49,6 +49,32 @@ RSpec.describe Reports, :db do
     raise "the books differ" unless held.uniq == [totals[:kept] - totals[:payout_fees]]
 
     described_class.statement(db, merchant_id: shop, from: today - 7, to: today - 1)
+    same_in_clickhouse if clickhouse
+  end
+
+  # Every question there is.
+  def questions
+    asked = [{ channel: "TILL" }, { channel: "ONLINE" }, { location_id: described_class::NOWHERE }, { item_limit: 1 }]
+            .map { |more| -> { whole(**more) } }
+    asked + [[60, 0], [9, 1], [0, 0]].map { |days| days.map { today - it } }.flat_map do |from, to|
+      [-> { report(from, to, compare_from: from - 7, compare_to: to - 7) },
+       -> { described_class.statement(db, merchant_id: shop, from:, to:) },
+       -> { books(from:, to:) }, -> { books(from:, to:, by: "MONTH") }]
+    end
+  end
+
+  # Asks both databases everything.
+  def same_in_clickhouse
+    store = fill_clickhouse(shop)
+    questions.each_with_index do |ask, index|
+      ledger = ask.call
+      copy = from_clickhouse(&ask)
+      raise "question #{index}: ClickHouse says\n#{copy}\nand the ledger\n#{ledger}" unless copy == ledger
+    end
+    wrong = Reports::Analytics::Audit.new(db, client: clickhouse, log: ClickhouseHelpers::QUIET).call
+    raise "the audit found something" if wrong.any?
+
+    raise "nothing was checked" unless db[Sequel[:reports][:loads]].where(epoch: store.epoch).exclude(checked_at: nil).any?
   end
 
   def books(from: today - 60, to: today, **) = described_class.journal(db, merchant_id: shop, from:, to:, **)[:entries]
