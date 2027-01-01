@@ -9,7 +9,9 @@ python3 docs/drawings/build.py            # all of them, into docs/images
 python3 docs/drawings/build.py system     # one
 ```
 
-- `kit.py` holds the inks and pens: boxes, arrows, lettering, icons and engravings.
+- `kit.py` holds the inks and pens: boxes, arrows, lettering and icons. Sage and the greys are the app's own, from `web/app/globals.css`.
+  Everything of ours is sage: our icons, step numbers and bars. Blue is a request, plum an event, ochre something that only reads. Oracle, AWS,
+  Docker and Kubernetes keep their own colours.
 - `tech.py` adds what architecture diagrams need: a `node` with a logo, a `group` for a network or a machine, and a `wire` whose colour says what
   travels along it. While building, it names words that overlap and lines that run through something.
 - `logos/` has the logos, with [where they come from](logos/README.md).
@@ -17,7 +19,8 @@ python3 docs/drawings/build.py system     # one
 - `speed.py` reads its numbers from [the scorecard](../scorecard.md), and `books.py` refuses rows that do not add up to
   zero. Run `build.py` after changing either.
 - `photos.mjs` photographs the running demo and makes the README's pictures. How to run it is in the file.
-- `paying.webp` is seven seconds of the product film.
+- `hero.py` puts our name on the homepage's picture of the wallet, for the top of the README.
+- `docs/images/objects` are small copies of the leather objects in `web/public/art/objects`.
 
 To show one on a page, use both versions and say in words what it shows:
 

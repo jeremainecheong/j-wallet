@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.webp" width="100%" alt="jwallet. Big chain loyalty, for every shop. The till on a tablet, and a customer's wallet on a phone.">
+  <img src="docs/images/hero.webp" width="100%" alt="jwallet. Big chain loyalty, for every shop. Customers pay, earn and order ahead, all in one. A green leather wallet holds a jwallet card and the cards of three shops, and a phone beside a till says: Paid $8.00, your next visit is on us.">
 </p>
 
 <p align="center">
@@ -25,14 +25,14 @@ repeated requests, a killed database.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/art-wallet-dark.svg"><img src="docs/images/icons/art-wallet-light.svg" width="72" alt=""></picture><br><b>A wallet for customers</b><br>Pay by phone, card or balance. Send money, split a bill, save into pots, see where it went.</td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/art-coin-dark.svg"><img src="docs/images/icons/art-coin-light.svg" width="72" alt=""></picture><br><b>Rewards that are money</b><br>Stamp cards and cash back on every way of paying. A reward is an amount in the books, never a loose count of points.</td>
-    <td width="33%" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/art-receipt-dark.svg"><img src="docs/images/icons/art-receipt-light.svg" width="72" alt=""></picture><br><b>A till and an online store</b><br>One product list for both, with order ahead, stock, tips, staff PINs and several locations.</td>
+    <td width="33%" valign="top"><img src="docs/images/objects/wallet.webp" width="84" alt=""><br><b>A wallet for customers</b><br>Pay by phone, card or balance. Send money, split a bill, save into pots, see where it went.</td>
+    <td width="33%" valign="top"><img src="docs/images/objects/gift.webp" width="84" alt=""><br><b>Rewards that are money</b><br>Stamp cards and cash back on every way of paying. A reward is an amount in the books, never a loose count of points.</td>
+    <td width="33%" valign="top"><img src="docs/images/objects/bag.webp" width="84" alt=""><br><b>A till and an online store</b><br>One product list for both, with order ahead, stock, tips, staff PINs and several locations.</td>
   </tr>
   <tr>
-    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/art-cards-dark.svg"><img src="docs/images/icons/art-cards-light.svg" width="72" alt=""></picture><br><b>Many ways to sell</b><br>Subscriptions, passes, gift cards, prepaid deals, invoices, payment links and a button for any website.</td>
-    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/art-bank-dark.svg"><img src="docs/images/icons/art-bank-light.svg" width="72" alt=""></picture><br><b>Payouts that add up</b><br>Daily or at once. Each payout opens into the sales, refunds and fees behind it, to the cent.</td>
-    <td valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/art-shield-dark.svg"><img src="docs/images/icons/art-shield-light.svg" width="72" alt=""></picture><br><b>Fraud checks and disputes</b><br>Every payment is scored before money moves. Doubtful ones wait for a person, with the reasons shown.</td>
+    <td valign="top"><img src="docs/images/objects/card.webp" width="84" alt=""><br><b>Many ways to sell</b><br>Subscriptions, passes, gift cards, prepaid deals, invoices, payment links and a button for any website.</td>
+    <td valign="top"><img src="docs/images/objects/bank.webp" width="84" alt=""><br><b>Payouts that add up</b><br>Daily or at once. Each payout opens into the sales, refunds and fees behind it, to the cent.</td>
+    <td valign="top"><img src="docs/images/objects/shield.webp" width="84" alt=""><br><b>Fraud checks and disputes</b><br>Every payment is scored before money moves. Doubtful ones wait for a person, with the reasons shown.</td>
   </tr>
 </table>
 
@@ -40,9 +40,9 @@ repeated requests, a killed database.
 
 [Every feature](docs/features.md), with what it does and where its code is.
 
-<p align="center"><img src="docs/images/paying.webp" width="100%" alt="The till shows a code, the customer scans it and pays, and the stamp lands on their card."></p>
+<p align="center"><img src="docs/images/till.webp" width="100%" alt="The till with pictures of what the shop sells and the sale being rung up, next to the same items in the shop's online store on a phone."></p>
 <p align="center"><img src="docs/images/shop.webp" width="100%" alt="The shop's side: how many customers come back, and the sales report."></p>
-<p align="center"><img src="docs/images/phones.webp" width="100%" alt="The customer's side on a phone: the wallet, an online store, spending by month and savings pots."></p>
+<p align="center"><img src="docs/images/phones.webp" width="100%" alt="The customer's side on a phone: the wallet, the cards in it, spending by month and savings pots."></p>
 
 ## Try it
 

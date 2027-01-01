@@ -17,13 +17,12 @@ from fontTools.varLib.instancer import instantiateVariableFont
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
 
+# The app's own colours (web/app/globals.css): sage, and neutrals with a little of it in them.
 THEMES = {
-    "light": {"paper": "#fafafa", "edge": "#e4e4e4", "card": "#ffffff", "rim": "#d9d9d9", "ink": "#0f0f0f", "soft": "#5c5c5c", "faint": "#8a8a8a",
-                  "line": "#8a8a8a", "wash": "#efefef", "solid": "#0f0f0f", "on_solid": "#ffffff", "on_solid_soft": "#b8b8b8", "solid_rim": "#0f0f0f",
-                  "chip": "#2a2a2a"},
-    "dark": {"paper": "#0f0f0f", "edge": "#2b2b2b", "card": "#191919", "rim": "#363636", "ink": "#f5f5f5", "soft": "#a8a8a8", "faint": "#7d7d7d",
-                 "line": "#7d7d7d", "wash": "#232323", "solid": "#f2f2f2", "on_solid": "#0f0f0f", "on_solid_soft": "#565656", "solid_rim": "#f2f2f2",
-                 "chip": "#dcdcdc"},
+    "light": {"paper": "#ffffff", "edge": "#e1e5df", "card": "#ffffff", "rim": "#d3dad0", "ink": "#161a17", "soft": "#59605a", "faint": "#767d77", "line": "#767d77",
+                  "brand": "#455d49", "wash": "#edf1ea", "solid": "#455d49", "on_solid": "#ffffff"},
+    "dark": {"paper": "#0f1210", "edge": "#2a302b", "card": "#171b18", "rim": "#363d37", "ink": "#f4f6f3", "soft": "#a6afa6", "faint": "#7f897f", "line": "#7f897f",
+                 "brand": "#b9c8b1", "wash": "#232924", "solid": "#b9c8b1", "on_solid": "#18211a"},
 }  # fmt: skip
 
 ICONS = dict(re.findall(r'export const (\w+) = "([^"]+)"', (WEB / "components/icon-paths.ts").read_text()))
@@ -120,11 +119,6 @@ class Drawing:
     def icon(self, name, x, y, size=24, ink="ink"):
         """From the app's own set (web/components/icon-paths.ts)."""
         self.add(f'<path transform="translate({n(x)} {n(y)}) scale({n(size / 24)})" fill="{self.ink(ink)}" fill-rule="evenodd" d="{ICONS[name]}"/>')
-
-    def art(self, name, x, y, size, ink="ink"):
-        """One of the large engraved drawings (web/public/art/icons)."""
-        d = re.search(r' d="([^"]+)"', (WEB / f"public/art/icons/{name}.svg").read_text())[1]
-        self.add(f'<path transform="translate({n(x)} {n(y)}) scale({size / 96:.4f})" fill="{self.ink(ink)}" d="{d}"/>')
 
     def lockup(self, x, y, size, ink="ink"):
         """The logo: symbol and name, `size` wide at the symbol, centred on y."""

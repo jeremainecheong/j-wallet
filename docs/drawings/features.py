@@ -23,10 +23,10 @@ def draw(theme):
     for i, (title, rows) in enumerate(GROUPS):
         x, y = 26 + (i % 4) * 312, 30 + (i // 4) * 383
         d.box(x, y, 302, 369, r=8, fill="panel", rim="edge", width=1.2)
-        d.box(x, y, 302, 46, r=8, fill="aws", rim=None)
+        d.box(x, y, 302, 46, r=8, fill="app", rim=None)
         d.text(x + 18, y + 30, title, 18.5, 700, "paper")
         for j, (glyph, name) in enumerate(rows):
             yy = y + 78 + j * 43
-            d.icon(glyph, x + 18, yy - 13, 26, "ink")
+            d.icon(glyph, x + 18, yy - 13, 26, "app")
             d.text(x + 58, yy + 6, name, 17, 500)
     return d

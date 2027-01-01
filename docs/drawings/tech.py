@@ -16,16 +16,16 @@ LOGOS = Path(__file__).resolve().parent / "logos"
 FULL = ("aws-", "oci-")  # these come as finished tiles
 
 COLOURS = {
-    "light": {"paper": "#ffffff", "edge": "#dfe3e8", "ink": "#16191f", "soft": "#545b64", "faint": "#7b838d", "line": "#545b64", "tile": "#ffffff",
-                  "tile_rim": "#d5dbe1", "panel": "#f7f8fa", "sync": "#2b6cb0", "event": "#7a3ff2", "watch": "#d9730d", "outside": "#545b64", "good": "#1d8348",
-                  "bad": "#c0392b", "bar": "#dfe5ec",
+    "light": {"paper": "#ffffff", "edge": "#e1e5df", "ink": "#161a17", "soft": "#59605a", "faint": "#767d77", "line": "#59605a", "tile": "#ffffff",
+                  "tile_rim": "#d3dad0", "panel": "#f4f6f2", "sync": "#2f62ad", "event": "#8f3a7d", "watch": "#a8690a", "outside": "#59605a", "good": "#1b7a46",
+                  "bad": "#b80f0c", "bar": "#dce3d8",
                   "aws": "#232f3e", "vpc": "#8c4fff", "subnet": "#7aa116", "region": "#00a4a6", "oracle": "#c74634", "box": "#ed7100", "cluster": "#326ce5",
-                  "docker": "#1d8fe1", "app": "#2b6cb0", "data": "#6933ff"},
-    "dark": {"paper": "#0f141a", "edge": "#2a313a", "ink": "#eef1f4", "soft": "#a9b2bc", "faint": "#7f8994", "line": "#8d97a3", "tile": "#ffffff",
-                 "tile_rim": "#ffffff", "panel": "#161c24", "sync": "#6aa9f0", "event": "#b18cff", "watch": "#f0a04b", "outside": "#8d97a3", "good": "#58c483",
-                 "bad": "#f0776a", "bar": "#2b3440",
+                  "docker": "#1d7fc4", "app": "#455d49", "data": "#8f3a7d"},
+    "dark": {"paper": "#0f1210", "edge": "#2a302b", "ink": "#f4f6f3", "soft": "#a6afa6", "faint": "#7f897f", "line": "#8f998f", "tile": "#ffffff",
+                 "tile_rim": "#ffffff", "panel": "#171b18", "sync": "#6b9cea", "event": "#d27fbd", "watch": "#cf9836", "outside": "#8f998f", "good": "#62c48d",
+                 "bad": "#f0776a", "bar": "#2c352d",
                  "aws": "#c5ced8", "vpc": "#a97bff", "subnet": "#9cc43a", "region": "#2cc5c7", "oracle": "#ee7564", "box": "#ff9a3d", "cluster": "#7ba4f7",
-                 "docker": "#58b4f5", "app": "#6aa9f0", "data": "#a488ff"},
+                 "docker": "#58b4f5", "app": "#b9c8b1", "data": "#d27fbd"},
 }  # fmt: skip
 
 
@@ -90,7 +90,7 @@ class Diagram(Drawing):
             return self.logo(name, a, b, size)
         self.box(a, b, size, size, r=size * 0.17, fill="tile", rim=rim, width=1.5)
         if glyph:
-            self.icon(glyph, x - size * 0.27, y - size * 0.27, size * 0.54, "#16191f")
+            self.icon(glyph, x - size * 0.27, y - size * 0.27, size * 0.54, "#455d49")
         else:
             self.logo(name, x - size * 0.31, y - size * 0.31, size * 0.62)
 
@@ -158,7 +158,7 @@ class Diagram(Drawing):
             self.number(ax + 15 * ((bx > ax) - (bx < ax)), ay + 15 * ((by > ay) - (by < ay)), number)
 
     def number(self, x, y, value, r=12):
-        self.add(f'<circle cx="{n(x)}" cy="{n(y)}" r="{r}" fill="{self.ink("ink")}"/>')
+        self.add(f'<circle cx="{n(x)}" cy="{n(y)}" r="{r}" fill="{self.ink("app")}"/>')
         super().text(x, y + 5, str(value), 14.5, 700, "paper", "middle")
 
     def legend(self, x, y, *entries):

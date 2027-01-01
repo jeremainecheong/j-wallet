@@ -47,7 +47,7 @@ def draw(theme):
         d.text(80, y + 10, what, 17.5, 600)
         d.text(80, y + 33, kind, 15, 400, "faint")
         for c, cents in cells.items():
-            d.box(at[c] - 46, y - 4, 97, 38, r=19, fill="sync" if cents > 0 else "wash", rim=None)
+            d.box(at[c] - 46, y - 4, 97, 38, r=19, fill="app" if cents > 0 else "wash", rim=None)
             d.text(at[c] + 38, y + 21, money(cents), 17.5, 600, "paper" if cents > 0 else "ink", "end", tabular=True)
 
     y = top + 6 * row
