@@ -11,7 +11,7 @@ test("the film waits to be asked for, then plays with sound", async ({ page }) =
   expect(asked).toEqual([]);
 
   await still.click();
-  const film = page.getByLabel("The jwallet film, 42 seconds");
+  const film = page.getByLabel("The jwallet film, 29 seconds");
   await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeGreaterThan(0.5);
   expect(await film.evaluate((video: HTMLVideoElement) => video.muted)).toBe(false);
   await expect(still).toBeHidden();
