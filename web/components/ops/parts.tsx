@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AlertCircle, ChevronLeft } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
+import { BackLink } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -28,9 +29,9 @@ export function DataError({ error }: { error: unknown }) {
 export function Back({ href, children }: { href: string; children: string }) {
   return (
     <p className="mb-5">
-      <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium">
+      <BackLink href={href} className="inline-flex items-center gap-1 text-sm font-medium">
         <ChevronLeft className="size-4" aria-hidden /> {children}
-      </Link>
+      </BackLink>
     </p>
   );
 }

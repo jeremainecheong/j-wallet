@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SignInCard } from "@/components/buyer/SignInCard";
-import { ChevronLeft, Loader2, RefreshCw } from "@/components/icons";
+import { Loader2, RefreshCw } from "@/components/icons";
+import { BackTo } from "@/components/shell/BackTo";
 import { Notice } from "@/components/subscriptions/Notice";
 import { Pass } from "@/components/subscriptions/Pass";
 import { useCardPayment } from "@/components/subscriptions/useCardPayment";
@@ -146,11 +147,7 @@ function Details({
   const owed = sub.status === "PAST_DUE" || (sub.status === "PAUSED" && sub.stoppedBy !== "SHOP");
   return (
     <div className="space-y-4">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/wallet">
-          <ChevronLeft /> Wallet
-        </Link>
-      </Button>
+      <BackTo href="/wallet">Wallet</BackTo>
       <div className={BESIDE}>
       <Pass shop={sub.merchantName} plan={sub.plan} badge={mark(sub)} left={sub.usesLeft}>
         <p className="text-lg font-medium text-pretty" data-testid="subscription-standing">

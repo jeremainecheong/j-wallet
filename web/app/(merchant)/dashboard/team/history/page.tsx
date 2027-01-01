@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Coin } from "@/components/brand/Coin";
-import { ChevronLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
+import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { RoleNotice } from "@/components/team/RoleNotice";
 import { Button } from "@/components/ui/button";
@@ -23,11 +23,7 @@ type SearchParams = Promise<{ before?: string | string[] }>;
 export default function HistoryPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/team">
-          <ChevronLeft /> Team
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/team">Team</BackTo>
       <PageHeader title="History" description="What everyone on the team did, newest first. Nobody can edit or delete it." />
       <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <WithMerchant>{() => Events({ searchParams })}</WithMerchant>

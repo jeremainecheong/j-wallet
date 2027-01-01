@@ -1,12 +1,10 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "@/components/icons";
 import { AcceptDisputeDialog, EvidenceForm } from "@/components/merchant/disputes";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
+import { BackTo } from "@/components/shell/BackTo";
 import { Time } from "@/components/Time";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type Dispute } from "@/lib/merchant/api";
@@ -23,11 +21,7 @@ type Params = Promise<{ id: string }>;
 export default function DisputePage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/disputes">
-          <ChevronLeft /> Disputes
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/disputes">Disputes</BackTo>
       <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params })}</WithMerchant>
       </Suspense>

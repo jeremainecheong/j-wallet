@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { ArtIcon } from "@/components/art-icons";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { AlertCircle, ArrowLeft, Loader2 } from "@/components/icons";
+import { BackLink } from "@/components/shell/BackTo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,9 +116,9 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
       <div className="grid items-start gap-x-16 gap-y-8 @3xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @3xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-8 @3xl:col-start-2">
           <div>
-            <Link href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 font-medium @3xl:hidden">
+            <BackLink href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 font-medium @3xl:hidden">
               <ArrowLeft className="size-4" aria-hidden /> {store.merchantName}
-            </Link>
+            </BackLink>
             <h1 id={`${id}-title`} className="font-display text-[2rem] leading-[1.02]">
               When do you want it?
             </h1>

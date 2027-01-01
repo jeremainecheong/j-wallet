@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowLeft } from "@/components/icons";
 import { QrImage } from "@/components/links/QrImage";
 import { RefundDialog } from "@/components/merchant/forms";
+import { BackLink } from "@/components/shell/BackTo";
 import { Time } from "@/components/Time";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -29,9 +29,9 @@ export default function SalePage({ params }: { params: Params }) {
     <TillPage
       title="Sale"
       action={
-        <Link href="/till/sales" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
+        <BackLink href="/till/sales" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
           <ArrowLeft className="size-4" aria-hidden /> All sales
-        </Link>
+        </BackLink>
       }
     >
       <Suspense fallback={<Skeleton className="mx-auto h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>

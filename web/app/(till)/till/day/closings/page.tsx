@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
+import { BackLink } from "@/components/shell/BackTo";
 import { closingPlace } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -28,9 +29,9 @@ export default function ClosingsPage({ searchParams }: { searchParams: SearchPar
       title="Closed days"
       description="Each time a till was closed, and what it had taken."
       action={
-        <Link href="/till/day" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
+        <BackLink href="/till/day" className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm">
           <ArrowLeft className="size-4" aria-hidden /> Day summary
-        </Link>
+        </BackLink>
       }
     >
       <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>

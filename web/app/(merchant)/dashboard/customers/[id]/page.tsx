@@ -4,10 +4,11 @@ import { Suspense } from "react";
 import { BigCoin } from "@/components/brand/Coin";
 import { GroupBadge } from "@/components/customers/CustomerList";
 import { Notes } from "@/components/customers/Notes";
-import { ChevronLeft, Send } from "@/components/icons";
+import { Send } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Records } from "@/components/merchant/Records";
 import { Figure, Figures, Stage } from "@/components/merchant/Stage";
+import { BackTo } from "@/components/shell/BackTo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,7 @@ type Params = Promise<{ id: string }>;
 export default function CustomerPage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/customers">
-          <ChevronLeft /> Customers
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/customers">Customers</BackTo>
       <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Customer(params)}</WithMerchant>
       </Suspense>

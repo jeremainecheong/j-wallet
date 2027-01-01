@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "@/components/icons";
 import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
 import { WithMerchant } from "@/components/merchant/guard";
+import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi } from "@/lib/merchant/api";
 import { draftOf, newDraft } from "@/lib/merchant/invoiceDraft";
@@ -20,11 +18,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function NewInvoicePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard/invoices">
-          <ChevronLeft /> Invoices
-        </Link>
-      </Button>
+      <BackTo href="/dashboard/invoices">Invoices</BackTo>
       <Suspense fallback={<Skeleton className="h-[40rem] rounded-3xl" />}>
         <WithMerchant>{() => Editor({ searchParams })}</WithMerchant>
       </Suspense>

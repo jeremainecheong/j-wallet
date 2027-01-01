@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ChevronLeft } from "@/components/icons";
 import { CheckSale } from "@/components/books/CheckSale";
 import { CheckoutLink, OrderActions, RefundDialog } from "@/components/merchant/forms";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
+import { BackTo } from "@/components/shell/BackTo";
 import { Time } from "@/components/Time";
 import { Can } from "@/components/team/Can";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi, type CardPayment, type List, type Order, type Refund } from "@/lib/merchant/api";
@@ -23,11 +22,7 @@ type Params = Promise<{ id: string }>;
 export default function OrderPage({ params }: { params: Params }) {
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
-        <Link href="/dashboard">
-          <ChevronLeft /> Orders
-        </Link>
-      </Button>
+      <BackTo href="/dashboard">Orders</BackTo>
       <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => OrderDetail({ params })}</WithMerchant>
       </Suspense>
