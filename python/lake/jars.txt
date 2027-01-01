@@ -1,0 +1,8 @@
+# What Spark needs besides itself: Iceberg, the ways to the storage, and the way to its catalog in CockroachDB.
+# sha256, then the path below a Maven repository. bin/jars fetches them.
+3123c3798af642dd537230923548e013ef41cc28b6626e5225808cf5670a0f82  org/apache/iceberg/iceberg-spark-runtime-4.1_2.13/1.12.0/iceberg-spark-runtime-4.1_2.13-1.12.0.jar
+dd7e49ffa4ac9b215bed846581991259e3aec9bb2fa08d6cec029c46cd66d957  org/apache/iceberg/iceberg-aws-bundle/1.12.0/iceberg-aws-bundle-1.12.0.jar
+d2d24e6b715b5656b9d238bf13b6682a07e2004dd36aad74a73aeb854319f4d9  org/apache/hadoop/hadoop-aws/3.4.2/hadoop-aws-3.4.2.jar
+7bef0ea4efd5e0860bab63e08317040951edb51b72a5be734284c28b8324ab87  software/amazon/awssdk/s3-transfer-manager/2.54.17/s3-transfer-manager-2.54.17.jar
+9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95ef8881  org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar
+0b00ae3d55c3d1213ca47b5651dc4c2a0080fc9b6192dde3d53c3da6c1811bcb  software/amazon/awssdk/apache-client/2.54.17/apache-client-2.54.17.jar

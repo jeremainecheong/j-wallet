@@ -1,0 +1,5 @@
+.venv/
+.jars/
+__pycache__/
+spark-warehouse/
+metastore_db/

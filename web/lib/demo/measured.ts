@@ -49,6 +49,15 @@ export const MEASURED: Measured[] = [
     when: "1 January 2027",
   },
   {
+    id: "lake",
+    figure: "0 of 173,681,300",
+    what: "rows of history that differ between the books and the copy kept for big questions",
+    how: "20 million invented payments and all that came with them, each row held against the database as it was at the same moment. Bringing them in took about 23 minutes, and paying took 38 ms meanwhile instead of 36. In a smaller test we killed the loader, its storage and the database while shops were selling, and nothing was missing or there twice.",
+    command: "make lake-drill",
+    on: "cloud",
+    when: "1 January 2027",
+  },
+  {
     id: "torture",
     figure: "0 of 5,525",
     what: "confirmed payments lost, doubled or out of order while we broke 65 things in 10 minutes",

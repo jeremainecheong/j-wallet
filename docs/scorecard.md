@@ -202,6 +202,38 @@ What had to be fixed at this size: shops were loaded at the database's lowest pr
 two seconds. Those whose reports are read now go at the usual priority, about five times faster. A report asked ClickHouse five questions in a row, and now asks four
 smaller ones at once. Months that are over are kept as one piece, which halved the time for two years.
 
+### The data lake
+
+1 January 2027, one cloud machine with 4 processors that also ran the database: 20 million invented payments with 37 million journals and 94,270,504 ledger
+lines, 173,681,300 rows in all ([how it works](architecture/0040-a-lake-for-all-of-history.md)). Spark had 1 GB for itself, its container used up to 2.7 GB.
+
+| | measured |
+|---|---|
+| The first load, from nothing | About 23 minutes: 10 min 39 s to read it from the database at the lowest priority, about 10 for Spark to sort and save it, 1 min 46 s to add up all the books. It was not one smooth run: once Spark ran out of memory, which is fixed, and once the disk was full. Both times it went on where it was |
+| Its size | 7.8 GB, where CockroachDB counts 39.6 GB for the same tables and their indexes |
+| A load after that, every five minutes | 2 s when nothing happened, 11 s with 28 payments, 37 s with 684 (9,581 rows in all nine tables) |
+| Every row compared with the database | 18 and a half minutes, at the lowest priority and beside other tests. 0 differences |
+| What every kind of account held on 30 June 2025, from 19.8 million lines | 25 s. The same to the cent as the database says |
+| Of the 4.5 million times somebody first paid a shop, how many came back within 30, 60 and 90 days | 2 minutes |
+
+**What people who pay notice of a first load.** 20 requests a second, a mix of payments and pages, with the reading of the ledger lines stopped and started again every 20 seconds:
+
+| median / 95% / 99% | while it reads | while it does not |
+|---|---|---|
+| Everything | 27 / 49 / 94 ms | 26 / 42 / 52 ms |
+| Paying | 38 / 79 / 94 ms | 36 / 46 / 54 ms |
+
+1,421 requests, and none failed.
+
+**The database can answer these too.** It took 22 s for the books of that day, and 4 min 41 s for the customers who came back. On this one machine the lake is no quicker. What it gains is that
+nobody who pays shares a machine with such a question, and that the past stays when the database one day forgets it.
+
+What had to be fixed at this size, each found by running it:
+
+- Changefeeds that sent the history themselves used up the memory that the database has for all queries.
+- Spark needed scratch disk twice the size of a table, and more memory than it had. It now saves 1 GB at a time and frees what it has saved.
+- Adding up the books went through the lines four times, and now goes twice.
+
 **What one machine proves, and what it does not.** It proves that the money is right, and that each page reads only
 what it needs, because that does not depend on the machine. It cannot show more than about 200 transfers a second,
 since the load, the services and the database share 4 processors, or the loss of a real machine. For that jwallet

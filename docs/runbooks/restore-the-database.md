@@ -54,6 +54,11 @@ ClickHouse still has what happened after the restore point. Fill it again:
 
 `kubectl -n jwallet exec deployment/core-reports-feed -- bundle exec bin/reports-feed start-over "The database was restored."`
 
+## The data lake
+
+Where one runs, it too has what happened after the restore point. `kubectl -n jwallet exec deployment/lake -- jwallet-lake start-over`, and
+its next load reads everything again.
+
 ## Getting the disk space back
 
 Once you are sure of the restored data:

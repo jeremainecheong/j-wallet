@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the jwallet/<role>:<TAG> images the manifests use, for every role
 # whose code exists. Usage: build-images.sh [image ...]   (default: all but
-# fraud-watch, which only components/fraud-watch needs)
+# fraud-watch and lake, which only the components of that name need)
 #   PLATFORM=linux/arm64  build for another architecture (default: the host's)
 #   TAG=dev               image tag (default dev, which the manifests use)
 #   STRIPE_PUBLISHABLE_KEY=pk_test_...  shows Stripe's card form in checkout
@@ -20,6 +20,7 @@ declare -A IMAGES=(
   [mailer]="Dockerfile.ruby|SERVICE=mailer|ruby/mailer/Gemfile"
   [python]="Dockerfile.python||python/pyproject.toml"
   [fraud-watch]="Dockerfile.fraud-watch||python/fraud_watch/pyproject.toml"
+  [lake]="Dockerfile.lake||python/lake/pyproject.toml"
   [web]="Dockerfile.web||web/package.json"
 )
 

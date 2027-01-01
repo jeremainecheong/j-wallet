@@ -32,7 +32,7 @@ how to fix it.
 
 ## How it works
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 70 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/watching-dark.svg"><img src="../docs/images/watching-light.svg" width="100%" alt="Prometheus reads metrics from every service. Logs and OpenTelemetry traces go through Alloy, which hides personal data, to Loki and Tempo. Ruby services say 19 times a second which line they are running, and CockroachDB which statement; Pyroscope adds it up. The monitor, in Python, reads the books every few seconds and reports to Prometheus as well. Its 74 alert rules go to Alertmanager and on to Slack or Discord, and every alert links to a runbook. Grafana shows all of it: find a payment, money, services, infrastructure, fraud, releases and processor time."></picture>
 
 - **Money numbers come from the database, not from counters.** `jwallet-monitor` (Python, read-only role
   `monitor`, only the `monitoring.*` views) reads the ledger itself, so a service that forgets to count

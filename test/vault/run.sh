@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.."
 image() { sed -n "s#^ *image: *\($1:[^ ]*\).*#\1#p" "$2" | head -1; }
 export WORK="${WORK:-/tmp/jwallet-login-drill}" KEY=drill NO_PROXY="*"
 database=jwallet-login-db vault=jwallet-login-vault net=jwallet-login
-export VAULT_LOGIN_SECONDS=12 VAULT_DATABASE_HOST="${database}" KEYS_DIR="${WORK}/vault/unseal" KUBERNETES_HOST=http://kubernetes:8090
+export VAULT_LOGIN_SECONDS="${VAULT_LOGIN_SECONDS:-12}" VAULT_DATABASE_HOST="${database}" KEYS_DIR="${WORK}/vault/unseal" KUBERNETES_HOST=http://kubernetes:8090
 export VAULT_EXEC="docker exec -i ${vault}" COCKROACH_EXEC="docker exec -i ${database}"
 export POD_TOKEN="python3 test/vault/kubernetes.py token"
 

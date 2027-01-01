@@ -1,0 +1,7 @@
+*
+!python/lake
+!ruby/gems/jwallet-shared/events
+**/.venv
+**/.jars
+**/__pycache__
+**/.*_cache

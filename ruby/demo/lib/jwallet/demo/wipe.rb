@@ -30,6 +30,7 @@ module Jwallet
                    "(SELECT id FROM ledger.ledger_accounts WHERE owner_type != 'platform')")
         @admin.run("DELETE FROM ledger.ledger_accounts WHERE owner_type != 'platform'")
         @admin.run("UPDATE ledger.balances SET amount = 0, version = 0")
+        @admin.run("UPDATE lake.beginning SET began = gen_random_uuid()") # and the data lake, where one runs
       end
     end
   end

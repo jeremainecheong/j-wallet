@@ -95,6 +95,7 @@ public.
 | **Status page and help desk** | What is up, and answers to questions | [`status_page`](../ruby/core/packs/status_page) |
 | **Feature switches** | A feature for one shop first, then for more, and off within half a second. One that keeps failing turns itself off | [`features`](../ruby/core/packs/features) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
+| **Data lake** | All of history in files that Spark can ask: the books at the end of any day, how many new customers came back, past events once more | [`lake`](../python/lake) |
 | **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
 | **Cells** | Several complete copies, each with its own shops and database. One can break without the others noticing, and shops leave a busy one by themselves | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
 | **Service mesh** | On Kubernetes, encrypts what services say to each other and refuses whoever is not on the list | [`mesh`](../deploy/k8s/components/mesh) |

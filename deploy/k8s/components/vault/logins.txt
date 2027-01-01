@@ -16,6 +16,7 @@ mail-sender              mailer
 edge-api                 ops_reader
 recon                    python_recon
 monitor                  monitor
+lake                     python_lake
 # The load generator compares what it paid with every table there is, so it needs more than a reader.
 loadgen                  ruby_core
 # scripts/vault.sh login

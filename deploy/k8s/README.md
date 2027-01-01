@@ -19,6 +19,7 @@ deploy/k8s/
   components/fraud-watch/  Flink, looking for fraud across payments (docs/architecture/0028-fraud-across-payments.md)
   components/copies/       three database servers and at least two copies of what customers would miss
   components/autoscale/    more workers while their queues are long (KEDA)
+  components/lake/         the data lake: Spark with Iceberg and its storage (docs/architecture/0040-a-lake-for-all-of-history.md)
   overlays/kind-sandbox/   NodePorts for kind, Stripe sandbox
   overlays/kind/           kind-sandbox with the offline Stripe fake instead (the default, used by CI)
   overlays/k3s/            Traefik Ingress on *.jwallet.localhost for single-node k3s

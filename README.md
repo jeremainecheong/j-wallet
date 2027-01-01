@@ -46,7 +46,7 @@ repeated requests, a killed database.
 
 ## How it is built
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. Python services read the database to check the books. Prometheus, Loki, Tempo, Pyroscope and Grafana watch all of it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop&#x27;s own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long work: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, from where webhook_dispatcher tells shops&#x27; servers and mailer tells people. Two more feed ledger-log, which seals every entry into a signed log, and reports-feed, which copies the ledger into ClickHouse for the shops&#x27; reports. The database also writes every change into the storage of the data lake, where Spark and Iceberg keep all of history. Python services read the database to check the books. Prometheus, Loki, Tempo, Pyroscope and Grafana watch all of it."></picture>
 
 1. People and shops' servers arrive over HTTPS at the website or the REST API.
 2. `edge_api` decides who is asking and how often they may, then asks `core`. It holds no money state.
@@ -55,7 +55,7 @@ repeated requests, a killed database.
 5. CockroachDB publishes each saved event to Kafka by itself.
 6. Shops' servers hear about it by signed webhook, and people by email or notification.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stack-dark.svg"><img src="docs/images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, watching it, running it, and connections to others."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stack-dark.svg"><img src="docs/images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, watching it, running it, and connections to others."></picture>
 
 Four rules hold everywhere:
 
@@ -65,7 +65,7 @@ Four rules hold everywhere:
 4. **Three guarantees, three mechanisms.** Doing a request once, never spending the same money twice, and books that
    balance each have their own mechanism and their own tests.
 
-More in [Architecture](docs/architecture/README.md), with the reason for each of the 39 decisions.
+More in [Architecture](docs/architecture/README.md), with the reason for each of the 40 decisions.
 
 ### One payment, step by step
 
@@ -137,6 +137,7 @@ keep watch on certificates. A customer or a shop can check a payment on their ow
 | Workflows that start again from the top | A crash in the middle of a payout is finished, not investigated | [0010](docs/architecture/0010-resumable-workflows-and-one-recovery-sweep.md) |
 | Releases one service at a time | 1 of 13,931 requests had to be sent again during two releases | [Reliability](docs/architecture/reliability.md#releases-nobody-notices) |
 | Reports added up in ClickHouse, with the last seconds from the ledger | A month of a shop with 1.5 million sales opens in 80 ms where it took 244, with the sale of a second ago in it. Stored days answer when ClickHouse cannot | [0031](docs/architecture/0032-reports-from-clickhouse.md) |
+| All of history in a data lake: [Iceberg](https://iceberg.apache.org) tables that [Spark](https://spark.apache.org) fills and asks | 174 million rows from 20 million payments brought in within 23 minutes, then each compared with the database: 0 differences. Paying stays at 38 ms meanwhile, 36 without | [0040](docs/architecture/0040-a-lake-for-all-of-history.md) |
 | A shop moves to another database cluster while it takes payments, after [Stripe's design](https://stripe.dev/blog/how-stripes-document-databases-supported-99.999-uptime-with-zero-downtime-data-migrations) | A very busy shop can have its own database, and nobody sees the move | [0025](docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md) |
 | Cells: complete copies that share nothing, after [AWS](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html), and shops that leave a busy one by themselves, after [Google's Slicer](https://www.usenix.org/conference/osdi16/technical-sessions/presentation/adya) | One of three was broken in three ways, and all 834 payments in the other two got their answer at the first try | [0037](docs/architecture/0037-cells.md) |
 | Features have switches, for one shop or for all | A feature that misbehaves is off everywhere within half a second, by hand or by itself, and what customers hold still works | [0027](docs/architecture/0027-features-have-switches.md) |
@@ -217,6 +218,7 @@ minutes, because it lives through six months of invented business.
 | Start with an empty platform | `make stack` |
 | Add dashboards, alerts, logs, traces and profiles | `make observe` |
 | Add fraud patterns across payments, in Flink | `make stack FRAUD_WATCH=1` |
+| Add the data lake, with all of history for Spark to ask | `make lake`, beside a running stack or demo |
 | Use the Stripe sandbox (keys in `.env`, see `.env.example`) | `make stack STRIPE=sandbox` |
 | Run on a local Kubernetes cluster | `make kind` |
 | Start only the databases, to work on one service | `make up migrate seed` |
@@ -251,7 +253,7 @@ minutes, because it lives through six months of invented business.
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/repeat-dark.svg"><img src="docs/images/icons/repeat-light.svg" width="20" alt=""></picture> | [`ruby/orchestrator`](ruby/orchestrator) | Workflows: payments, refunds, payouts, disputes, recovery |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/creditcard-dark.svg"><img src="docs/images/icons/creditcard-light.svg" width="20" alt=""></picture> | [`ruby/stripe_bridge`](ruby/stripe_bridge) | The only code that calls Stripe |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/webhook-dark.svg"><img src="docs/images/icons/webhook-light.svg" width="20" alt=""></picture> | [`ruby/webhook_dispatcher`](ruby/webhook_dispatcher), [`ruby/mailer`](ruby/mailer) | Webhooks, emails and notifications |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/search-dark.svg"><img src="docs/images/icons/search-light.svg" width="20" alt=""></picture> | [`python`](python/packages) | Reconciliation, monitoring, load tests, the Stripe stand-in, and [fraud patterns in Flink](python/fraud_watch) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/search-dark.svg"><img src="docs/images/icons/search-light.svg" width="20" alt=""></picture> | [`python`](python/packages) | Reconciliation, monitoring, load tests, the Stripe stand-in, [fraud patterns in Flink](python/fraud_watch), and the [data lake](python/lake) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/browser-dark.svg"><img src="docs/images/icons/browser-light.svg" width="20" alt=""></picture> | [`web`](web) | The website, and its [design notes](web/DESIGN.md) |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/layers-dark.svg"><img src="docs/images/icons/layers-light.svg" width="20" alt=""></picture> | [`db`](db), [`proto`](proto) | Migrations, and the contracts between services |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/icons/monitor-dark.svg"><img src="docs/images/icons/monitor-light.svg" width="20" alt=""></picture> | [`sdks`](sdks), [`integrations`](integrations/woocommerce), [`examples`](examples/shop) | Client libraries, the WooCommerce plugin, a sample shop |

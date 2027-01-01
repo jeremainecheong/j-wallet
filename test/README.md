@@ -17,6 +17,9 @@
   past of our own books in ten ways and shows who notices.
 - `reports/`: `make reports-drill` breaks the way into ClickHouse piece by piece while customers pay and shops read their
   reports. A judge holds every report against the sales that were confirmed before it and begun after it.
+- `lake/`: `make test-lake` tries the data lake against a real database and storage. `make lake-drill` kills its loader, its storage and
+  its changefeeds while shops sell and customers leave, and then compares every row. `make lake-logins-drill` gives it
+  database logins from a real Vault that end after 45 seconds.
 - `load/`: how to run `jwallet-loadgen` and read its report (distinct committed payments/s, p99, expected
   declines, technical errors and retries reported separately; every balance reconciled afterwards, or the
   run is void). See load/README.md.
