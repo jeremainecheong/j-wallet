@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { useEnter } from "@/components/demo/useEnter";
 import { Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,10 @@ export function TryDemo({ role, children, ...props }: { role: DemoRole; children
     setAsking(true);
     const ready = await demoReady();
     if (ready) await enter(role);
-    else router.push("/demo");
-    setAsking(false);
+    startTransition(() => {
+      if (!ready) router.push("/demo");
+      setAsking(false);
+    });
   }
 
   return (

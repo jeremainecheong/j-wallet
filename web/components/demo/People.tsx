@@ -6,6 +6,7 @@ import { ArrowRight, Loader2 } from "@/components/icons";
 import { Lockup } from "@/components/shell/Logo";
 import { DEMO_ROLES, type DemoRole } from "@/lib/demo/config";
 import { shopLook } from "@/lib/shopLook";
+import { cn } from "@/lib/utils";
 import { useEnter } from "./useEnter";
 
 // The cast, as invented as their photographs (DESIGN.md).
@@ -68,7 +69,10 @@ export function People() {
               type="button"
               disabled={entering !== null}
               onClick={() => void enter(role)}
-              className="shop-photo group focus-visible:ring-ring/60 flex w-full items-center gap-4 rounded-[1.75rem] text-left outline-none focus-visible:ring-[3px] disabled:opacity-60 md:block"
+              className={cn(
+                "shop-photo group focus-visible:ring-ring/60 flex w-full items-center gap-4 rounded-[1.75rem] text-left outline-none transition-opacity focus-visible:ring-[3px] md:block",
+                entering !== role && "disabled:opacity-60",
+              )}
             >
               <span className="relative block size-24 shrink-0 overflow-clip rounded-[1.25rem] md:h-95 md:w-full md:rounded-[1.75rem]">
                 <Image

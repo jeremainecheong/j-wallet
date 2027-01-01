@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { ArrowRight, Loader2, X } from "@/components/icons";
+import { useHere } from "@/components/shell/useHere";
 import { Button } from "@/components/ui/button";
 import { currentTour, keepTour, onTour, STEPS, type Tour } from "@/lib/demo/tour";
 import { cn } from "@/lib/utils";
@@ -16,7 +17,7 @@ export const useTour = () => useSyncExternalStore(onTour, currentTour, () => nul
 // The guide through one sale: whose eyes these are, what to look at, and the way to the next pair of eyes.
 export function TourCard({ tour }: { tour: Tour }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useHere();
   const { enter, entering } = useEnter();
   const step = STEPS[tour.step];
   const here = step.at(tour);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { toast } from "sonner";
 import { startOver } from "@/app/demo/actions";
 import { RotateCcw } from "@/components/icons";
@@ -18,10 +18,12 @@ export function StartOver({ className }: { className?: string }) {
     if (!asking) return setAsking(true);
     setBusy(true);
     const { ok } = await reach(() => startOver());
-    setBusy(false);
-    setAsking(false);
-    if (ok) router.push("/demo");
-    else toast.error("The demo could not start over just now.");
+    if (!ok) toast.error("The demo could not start over just now.");
+    startTransition(() => {
+      if (ok) router.push("/demo");
+      setBusy(false);
+      setAsking(false);
+    });
   }
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { AlertCircle, Loader2 } from "@/components/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,15 +24,18 @@ export function AnswerQuote({ code, title, total, until, deposit }: { code: stri
     setProblem(null);
     try {
       const { errors, done } = await ask();
-      if (errors[0]) {
-        setProblem(errors[0].message);
-        router.refresh();
-      } else done();
+      // Busy until what comes next is there, so nobody answers twice.
+      if (!errors[0])
+        return startTransition(() => {
+          done();
+          setBusy(null);
+        });
+      setProblem(errors[0].message);
+      router.refresh();
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Something went wrong. Try again.");
-    } finally {
-      setBusy(null);
     }
+    setBusy(null);
   };
   const accept = () =>
     answer("accept", async () => {

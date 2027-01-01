@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { toast } from "sonner";
 import { enterBuyer, enterMerchant, enterOperator, type Entered } from "@/app/demo/actions";
 import { VERIFY_SIGN_IN_MUTATION, type VerifySignInData, type VerifySignInVariables } from "@/graphql/auth";
@@ -38,14 +38,17 @@ export function useEnter() {
         if (tries === TRIES) throw new Error("the door is shut");
         await new Promise((resolve) => window.setTimeout(resolve, Math.random() * 400 * tries));
       }
-      router.push(to);
-      router.refresh();
+      // On the way until the page behind the door is there.
+      startTransition(() => {
+        router.push(to);
+        router.refresh();
+        setEntering(null);
+      });
       return true;
     } catch {
       toast.error("That door is stuck. Give it a moment and try again.");
-      return false;
-    } finally {
       setEntering(null);
+      return false;
     }
   }
 
