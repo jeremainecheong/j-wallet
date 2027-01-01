@@ -75,7 +75,9 @@ wait_for_world() {
 }
 
 running="$("${compose[@]}" ps --quiet demo 2>/dev/null || true)"
-before="$(image_id)"
+# What the running demo was made from, and not the newest image here: a release that failed may have built that one already.
+before=""
+[[ -z "$running" ]] || before="$(docker inspect --format '{{.Image}}' "$running")"
 
 if [[ "${BUILD:-1}" != 0 ]]; then
   deploy/shadow/gate.sh keep

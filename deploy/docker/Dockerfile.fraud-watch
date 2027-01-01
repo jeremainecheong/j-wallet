@@ -20,9 +20,10 @@ RUN install -d -o flink -g flink /checkpoints
 COPY --from=build /opt/python /opt/python
 COPY --from=build /app/.venv /app/.venv
 # Our settings, and of Flink's own only what it must tell Java (the env part).
-COPY --chown=flink:flink python/fraud_watch/flink-conf.yaml /tmp/ours.yaml
-RUN cd /opt/flink/conf && awk '/^[^ #]/ { on = /^env:/ } on' config.yaml >>/tmp/ours.yaml && grep -q add-opens /tmp/ours.yaml \
- && mv /tmp/ours.yaml config.yaml
+# Not in /tmp: Ubuntu lets nobody, not even root, add to somebody else's file there (fs.protected_regular).
+COPY --chown=flink:flink python/fraud_watch/flink-conf.yaml /opt/flink/conf/ours.yaml
+RUN cd /opt/flink/conf && awk '/^[^ #]/ { on = /^env:/ } on' config.yaml >>ours.yaml && grep -q add-opens ours.yaml \
+ && mv ours.yaml config.yaml
 COPY python/fraud_watch/bin/ /app/bin/
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 USER flink
