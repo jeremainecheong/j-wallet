@@ -3,7 +3,7 @@
 Gem::Specification.new do |spec|
   spec.name = "jwallet-ops"
   spec.version = "0.1.0"
-  spec.summary = "Read-only ops console queries and GraphQL schema for J-Wallet, mounted in edge_api"
+  spec.summary = "Read-only ops console queries and GraphQL schema for jwallet, mounted in edge_api"
   spec.authors = ["Jeremaine"]
   spec.files = Dir["lib/**/*.rb"]
   spec.required_ruby_version = ">= 4.0"

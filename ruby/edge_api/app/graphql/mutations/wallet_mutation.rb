@@ -43,7 +43,7 @@ module Mutations
 
       case error
       when GRPC::FailedPrecondition
-        failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this amount")
+        failure(:INSUFFICIENT_FUNDS, "Your jwallet balance does not cover this amount")
       when GRPC::PermissionDenied then failure(:NOT_ALLOWED, "Test funding is turned off on this server")
       when GRPC::InvalidArgument, GRPC::NotFound then failure(:INVALID, error.details)
       when GRPC::Aborted, GRPC::Unavailable, GRPC::DeadlineExceeded

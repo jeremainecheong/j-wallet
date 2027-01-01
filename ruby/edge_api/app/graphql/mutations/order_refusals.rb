@@ -32,7 +32,7 @@ module Mutations
       return failure(safety, error.details, order) if safety
 
       if error.details.include?("insufficient funds")
-        failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance does not cover this order", order)
+        failure(:INSUFFICIENT_FUNDS, "Your jwallet balance does not cover this order", order)
       elsif code == "reward_changed"
         failure(:REWARD_CHANGED, "Your reward has changed since you opened this page. Nothing was charged.", order)
       elsif code == "price_changed"

@@ -15,7 +15,7 @@ const listen = (server: Server) =>
   new Promise<string>((done) => server.listen(0, "127.0.0.1", () => done(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)));
 
 before(async () => {
-  // Stands in for J-Wallet: answers every POST with an order-shaped object.
+  // Stands in for jwallet: answers every POST with an order-shaped object.
   api = createServer(async (req, res) => {
     let raw = "";
     for await (const chunk of req) raw += chunk;

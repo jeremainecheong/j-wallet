@@ -89,7 +89,7 @@ RSpec.describe Types::QueryType, "#checkout" do
 
   it "does not offer a split when the balance is empty or covers the order" do
     stub_order
-    [[0, "Your J-Wallet balance is empty"], [2_500, "Your balance covers this order"]].each do |balance, reason|
+    [[0, "Your jwallet balance is empty"], [2_500, "Your balance covers this order"]].each do |balance, reason|
       stub_wallet(balance:)
       split = run_graphql(query, variables: { "orderId" => BuyerGraphqlHelpers::ORDER_ID })
               .dig("data", "checkout", "fundingOptions", 2)

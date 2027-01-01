@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts (or restarts) J-Wallet's Ruby processes for the stress and break-it
+# Starts (or restarts) jwallet's Ruby processes for the stress and break-it
 # tests, natively, one log each under $STRESS_LOG_DIR (default /tmp/stress).
 # Needs CockroachDB, Kafka, Redis and Temporal up (make up migrate seed
 # changefeeds), Ruby gems installed per app, and the Stripe fake on :12111.

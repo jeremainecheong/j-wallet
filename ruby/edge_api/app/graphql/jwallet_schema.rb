@@ -13,6 +13,6 @@ class JwalletSchema < GraphQL::Schema
 
   # Core being down or slow is retryable for the client, not a crash.
   rescue_from(GRPC::Unavailable, GRPC::DeadlineExceeded, GRPC::Aborted) do |_error, _obj, _args, _ctx, _field|
-    raise GraphQL::ExecutionError.new("J-Wallet is busy, please try again", extensions: { "code" => "RETRY" })
+    raise GraphQL::ExecutionError.new("jwallet is busy, please try again", extensions: { "code" => "RETRY" })
   end
 end

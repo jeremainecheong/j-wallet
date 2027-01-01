@@ -1,7 +1,7 @@
 [project]
 name = "jwallet-recon"
 version = "0.1.0"
-description = "Reconciliation and ledger integrity jobs for J-Wallet"
+description = "Reconciliation and ledger integrity jobs for jwallet"
 requires-python = ">=3.14"
 dependencies = ["jwallet-common"]
 

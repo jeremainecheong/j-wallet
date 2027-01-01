@@ -4,7 +4,7 @@
 # is "POST /graphql, 200", so without this a failing payment looks like a
 # successful page load.
 module GraphqlTelemetry
-  # Error codes that mean J-Wallet failed the buyer, as opposed to refusing
+  # Error codes that mean jwallet failed the buyer, as opposed to refusing
   # them (insufficient funds, not signed in).
   OURS = %w[RETRY INTERNAL].freeze
   Telemetry = Jwallet::Telemetry::Rack

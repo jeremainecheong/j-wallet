@@ -26,7 +26,7 @@ RSpec.describe Jwallet::StripeBridge::Activities::AttachPaymentMethod do
               metadata: { jwallet_buyer_id: buyer_id } }, { idempotency_key: "jwallet-buyer-customer-#{buyer_id}" })
   end
 
-  it "attaches a card and returns what J-Wallet stores" do
+  it "attaches a card and returns what jwallet stores" do
     allow(payment_methods).to receive(:attach).and_return(payment_method)
     input = { "payment_method_id" => "pm_card_visa", "customer_id" => "cus_1", "idempotency_key" => "save-card-1" }
 

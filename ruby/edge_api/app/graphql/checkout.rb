@@ -108,7 +108,7 @@ module Checkout
     enabled = payable?(order) && from_wallet.positive? && !covered
     reason = if !card_payable?(order) then "This order cannot be paid"
              elsif !payable?(order) then "This order needs a card"
-             elsif balance.zero? then "Your J-Wallet balance is empty"
+             elsif balance.zero? then "Your jwallet balance is empty"
              elsif covered then "Your balance covers this order"
              elsif !enabled then TOO_SMALL
              end

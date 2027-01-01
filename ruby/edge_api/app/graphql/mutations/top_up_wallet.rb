@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Mutations
-  # The buyer adds money to their J-Wallet by card. Core records the top-up
+  # The buyer adds money to their jwallet by card. Core records the top-up
   # and its card attempt; PaymentWorkflow charges the card, and the wallet is
   # credited only when Stripe reports the charge captured. Poll
   # Query.topup (or the returned paymentAttempt) for the outcome.

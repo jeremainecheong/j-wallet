@@ -56,7 +56,7 @@ module Jwallet
       def price(plan)
         @stripe.post("prices", {
                        currency: plan["currency"].downcase, unit_amount: plan["monthly_price"], lookup_key: plan["lookup_key"],
-                       recurring: { interval: "month" }, product_data: { name: "J-Wallet #{plan['name']}" }
+                       recurring: { interval: "month" }, product_data: { name: "jwallet #{plan['name']}" }
                      }).fetch("id")
       end
 

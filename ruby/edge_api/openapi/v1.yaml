@@ -5,10 +5,10 @@
 # Run `ruby sdks/generate.rb` after changing it.
 #
 # x-sdk names the client library call for an operation. Prose here is for
-# developers outside J-Wallet: say what they see, not how it is built.
+# developers outside jwallet: say what they see, not how it is built.
 openapi: 3.1.0
 info:
-  title: J-Wallet API
+  title: jwallet API
   version: "2026-12-06"
   description: >-
     Take payments, refund them, answer disputes and follow your money to your bank.
@@ -45,7 +45,7 @@ tags:
   - name: Balance
     description: Where your money is now, and what is set aside from it.
   - name: Payouts
-    description: Transfers of your available balance to your bank. J-Wallet creates them daily.
+    description: Transfers of your available balance to your bank. jwallet creates them daily.
   - name: Disputes
     description: Chargebacks raised by a buyer's bank. Answer with evidence before the deadline, or accept.
   - name: Account
@@ -1780,7 +1780,7 @@ x-events:
       order: 5f1d3a52-6c0b-4c57-9a43-0b7f3c1e2d10
       subscription: { id: 3b7f0a52-9d1c-4e6a-8f24-5c0d1e2f3a4b, object: subscription, plan: 9c1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f, plan_name: Class pass, next_plan: null, customer: 1e2d3c4b-5a69-4788-9a0b-c1d2e3f4a5b6, status: active, amount: 2500, currency: usd, current_period_start: 1798531200, current_period_end: 1801209600, cancel_at_period_end: false, pause_at_period_end: false, resumes_at: null, canceled_at: null, cancel_reason: null, created: 1798531200 }
   subscription.payment_failed:
-    description: A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer.
+    description: A renewal could not be charged. jwallet tries again at next_try_at and has told the customer.
     data: SubscriptionEventData
     example:
       merchant_id: c0bae089-faf3-48b8-bb10-d58f36610a5c
@@ -2893,7 +2893,7 @@ components:
       required: [payments, fees, refunds, rewards, prepaid, disputes, held, carried_over, kept, other, payment_count, transaction_count]
       properties:
         payments: { type: integer, description: What buyers paid, before fees. }
-        fees: { type: integer, description: "J-Wallet's fees on those payments, and the fee of an instant payout." }
+        fees: { type: integer, description: "jwallet's fees on those payments, and the fee of an instant payout." }
         refunds: { type: integer, description: Money sent back to buyers. }
         rewards: { type: integer, description: "Set aside for rewards your buyers earned, less what came back unused." }
         prepaid: { type: integer, description: "Set aside for gift cards and prepaid deals you sold, until buyers spend them. Less what came back." }
@@ -2922,7 +2922,7 @@ components:
             payout_fee is what an instant payout costs, kept is the part of your balance this payout leaves for a later one, where it
             comes back as carried_over, and payout_returned is an earlier payout your bank sent back.
         amount: { type: integer, description: Before the fee. Negative when it lowers the payout. }
-        fee: { type: integer, description: The J-Wallet fee, for a payment or an instant payout. }
+        fee: { type: integer, description: The jwallet fee, for a payment or an instant payout. }
         net: { type: integer, description: What it adds to the payout. amount less fee. }
         currency: { type: string, description: "Three-letter code in lower case, such as usd." }
         order: { type: [string, "null"], format: uuid, description: "The order's id, when there is one." }
@@ -3056,7 +3056,7 @@ components:
         reason: { type: string, description: Why. }
     Account:
       type: object
-      description: Your J-Wallet account.
+      description: Your jwallet account.
       required: [id, object, livemode, onboarding_status, charges_enabled, payouts_enabled, requirements, restrictions]
       properties:
         id: { type: string, format: uuid, description: Unique id. }
@@ -3069,7 +3069,7 @@ components:
         charges_enabled: { type: boolean, description: Whether you can take orders. }
         payouts_enabled: { type: boolean, description: Whether you can receive payouts. }
         requirements: { $ref: "#/components/schemas/AccountRequirements", description: What is still needed from you. }
-        restrictions: { type: array, items: { $ref: "#/components/schemas/AccountRestriction" }, description: What J-Wallet has paused on your account. }
+        restrictions: { type: array, items: { $ref: "#/components/schemas/AccountRestriction" }, description: What jwallet has paused on your account. }
       example:
         id: c0bae089-faf3-48b8-bb10-d58f36610a5c
         object: account
@@ -3319,7 +3319,7 @@ components:
         method: { type: string, enum: [WALLET, CARD, PREPAID], description: "What paid. PREPAID is a gift card or prepaid deal; it has no fee, because its sale had one." }
         amount_minor: { type: [integer, "null"], description: In the smallest currency unit. }
         reward_minor: { type: integer, description: "How much of the amount a reward from your shop covered, when one was used." }
-        fee_minor: { type: integer, description: The J-Wallet fee taken from the amount. }
+        fee_minor: { type: integer, description: The jwallet fee taken from the amount. }
         currency: { type: string, description: "Upper case here, such as USD." }
         status: { type: string, description: "On payment.failed and payment.voided, the card payment's status." }
         failure_code: { type: [string, "null"], description: Why the card was refused. }

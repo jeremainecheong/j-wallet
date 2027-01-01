@@ -200,7 +200,7 @@ For CARD and SPLIT read earnedReward once the attempt is through"
     end
 
     def plan_failed(plan, order)
-      failure(:INSUFFICIENT_FUNDS, "Your J-Wallet balance no longer covers its part of this order", order)
+      failure(:INSUFFICIENT_FUNDS, "Your jwallet balance no longer covers its part of this order", order)
         .merge(funding_plan: plan)
     end
 

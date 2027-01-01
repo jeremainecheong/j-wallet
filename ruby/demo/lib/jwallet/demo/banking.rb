@@ -10,7 +10,7 @@ module Jwallet
         body = { customer: world.buyer(buyer)["customer_id"] || open_customer(buyer), payment_method: token,
                  payment_method_types: ["us_bank_account"], usage: "off_session", confirm: true,
                  mandate_data: { customer_acceptance: { type: "online", online: { ip_address: "203.0.113.9",
-                                                                                  user_agent: "J-Wallet demo" } } } }
+                                                                                  user_agent: "jwallet demo" } } } }
         setup = stripe.post("setup_intents", body, key: "demo-link-#{SecureRandom.uuid}")
         method = stripe.get("payment_methods/#{setup.fetch('payment_method')}")
         account = method.fetch("us_bank_account").slice("bank_name", "last4", "account_type", "fingerprint")

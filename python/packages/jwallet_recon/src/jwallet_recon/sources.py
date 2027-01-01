@@ -94,7 +94,7 @@ SOURCES = [
         """,
         {"CAPTURED": SUCCEEDED, "PROCESSING": PENDING, "DECLINED": FAILED, "CANCELED": FAILED},
     ),
-    # A plan invoice paid by card: money J-Wallet earned, not a merchant's payment.
+    # A plan invoice paid by card: money jwallet earned, not a merchant's payment.
     # An invoice settled by credit charged nothing, so Stripe has nothing to match.
     Source(
         "capture",

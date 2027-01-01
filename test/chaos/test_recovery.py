@@ -2,7 +2,7 @@
 
 Core commits first and a Temporal workflow does the rest, so a crash at the
 wrong moment leaves a row in core that nobody is carrying. Each test makes such
-a row, or loses the one webhook that would have told J-Wallet something, and
+a row, or loses the one webhook that would have told jwallet something, and
 then lets recovery work: RecoverySweepWorkflow, which the recovery-sweep
 schedule runs every five minutes, or stripe-bridge's search for undelivered
 events. The tests run the sweep themselves and make rows look old in the
@@ -225,7 +225,7 @@ def test_payout_whose_workflow_died_ends_with_the_money_in_one_place(core, db, f
 
 @pytest.mark.skipif(not BACKFILL_WITHIN, reason="set CHAOS_BACKFILL_WITHIN (and run stripe-bridge's sweeper)")
 def test_dispute_whose_webhook_never_arrived(core, db, fake, temporal, actor, merchant):
-    """Only a webhook ever tells J-Wallet about a new dispute. Stripe fails to deliver every one of them."""
+    """Only a webhook ever tells jwallet about a new dispute. Stripe fails to deliver every one of them."""
     fake.control("POST", "webhooks/faults", {"drop_rate": 1.0})
     [attempt] = start_card_payments(core, temporal, actor, merchant, 1, method="pm_card_createDispute")
     assert wait_until_final(core, [attempt]) == {attempt["attempt_id"]: CAPTURED}

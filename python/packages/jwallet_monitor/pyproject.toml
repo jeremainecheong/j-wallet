@@ -1,7 +1,7 @@
 [project]
 name = "jwallet-monitor"
 version = "0.1.0"
-description = "Watches J-Wallet's money: exports the state of the books as Prometheus metrics"
+description = "Watches jwallet's money: exports the state of the books as Prometheus metrics"
 requires-python = ">=3.14"
 dependencies = ["jwallet-common"]
 
