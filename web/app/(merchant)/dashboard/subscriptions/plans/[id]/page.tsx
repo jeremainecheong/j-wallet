@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArtIcon } from "@/components/art-icons";
 import { ShareLink } from "@/components/links/ShareLink";
-import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { BackTo } from "@/components/shell/BackTo";
 import { Soon } from "@/components/shell/Soon";
+import { Tabs } from "@/components/shell/Tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EditPlanDialog, EndPlanDialog, SwitchPlanButton } from "@/components/subscriptions/forms";
 import { Subscribers } from "@/components/subscriptions/Subscribers";
@@ -89,16 +89,14 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
           <Tally aria-label="Members" className="md:grid-cols-1">
             <Headline label="Members now" value={people(headCount(plan.subscribers))} note={`${countsText(plan.subscribers)}.`} />
           </Tally>
-          <nav aria-label="Show" className="flex gap-1">
-            {[
-              { href: here, text: "Everyone", on: !left },
-              { href: `${here}?left=1`, text: "Left", on: Boolean(left) },
-            ].map(({ href, text, on }) => (
-              <Link key={text} href={href} aria-current={on ? "page" : undefined} scroll={false} className={FILTER}>
-                {text}
-              </Link>
-            ))}
-          </nav>
+          <Tabs
+            label="Show"
+            items={[
+              { href: here, label: "Everyone", on: !left },
+              { href: `${here}?left=1`, label: "Left", on: Boolean(left) },
+            ]}
+            stay
+          />
           {subscribers.data.length > 0 ? (
             <Subscribers subscribers={subscribers.data} />
           ) : (

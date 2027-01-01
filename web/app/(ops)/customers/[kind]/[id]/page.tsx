@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DataError, Empty, Loaded, Tabs } from "@/components/ops/parts";
+import { DataError, Empty, Loaded } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
+import { Tabs } from "@/components/shell/Tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { opsQuery } from "@/lib/ops/client";
 import { customerPath, describeEvent, eventLink, isCustomerKind, TIMELINE_GROUPS, type CustomerKind } from "@/lib/ops/customers";
@@ -41,7 +42,7 @@ async function Timeline({ params, searchParams }: Props) {
       <h2 id="timeline" className={styles.sectionTitle}>
         What happened
       </h2>
-      <Tabs label="Show" items={tabs.map((tab) => ({ label: tab.label, href: href(tab.group), on: tab.group === group, stay: true }))} />
+      <Tabs label="Show" items={tabs.map((tab) => ({ label: tab.label, href: href(tab.group), on: tab.group === group }))} stay />
       {timeline.events.length === 0 ? <Empty>{group ? "Nothing like that has happened." : "Nothing has happened yet."}</Empty> : <Events events={timeline.events} kind={kind} />}
       {(cursor || timeline.nextCursor) && (
         <p className="flex flex-wrap justify-between gap-2">

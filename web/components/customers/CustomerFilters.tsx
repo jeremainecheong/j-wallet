@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { Loader2, Search } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
   const [words, setWords] = useState(view.q);
   const [asked, setAsked] = useState(view.q);
   const [busy, start] = useTransition();
+  // Lights up as it is pressed, and the list follows.
+  const [lit, light] = useOptimistic(view.group);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const go = (next: View) => {
     clearTimeout(timer.current);
@@ -40,8 +42,11 @@ export function CustomerFilters({ view, groups, contacts }: { view: View; groups
             key={group ?? "all"}
             href={customersUrl({ ...view, q: words, group })}
             scroll={false}
-            onNavigate={() => clearTimeout(timer.current)}
-            aria-current={view.group === group ? "true" : undefined}
+            onNavigate={() => {
+              clearTimeout(timer.current);
+              start(() => light(group));
+            }}
+            aria-current={lit === group ? "true" : undefined}
             className={FILTER}
           >
             {group ? GROUP_TAB[group] : "Everyone"}

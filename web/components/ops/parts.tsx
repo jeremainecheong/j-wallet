@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AlertCircle, ChevronLeft } from "@/components/icons";
-import { FILTER } from "@/components/merchant/filter";
 import { Afresh } from "@/components/shell/Afresh";
 import { BackLink } from "@/components/shell/BackTo";
 import { Soon } from "@/components/shell/Soon";
@@ -70,20 +68,6 @@ export function Waiting({ note, bad = false, children }: { note?: React.ReactNod
       <p className={cn("font-display tabular text-[2.75rem] leading-none big-text:text-[12vw] md:text-[3.5rem]", bad && "text-destructive")}>{children}</p>
       {note && <p className="text-muted-foreground mt-3 text-sm">{note}</p>}
     </div>
-  );
-}
-
-/** The views of a list, above it. */
-export function Tabs({ label, items }: { label: string; items: { href: string; label: string; on: boolean; count?: number; stay?: boolean }[] }) {
-  return (
-    <nav aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1 big-text:flex-wrap">
-      {items.map((item) => (
-        <Link key={item.href} href={item.href} scroll={!item.stay} aria-current={item.on ? "page" : undefined} className={FILTER}>
-          {item.label}
-          {!!item.count && <span className="tabular text-muted-foreground">{item.count}</span>}
-        </Link>
-      ))}
-    </nav>
   );
 }
 

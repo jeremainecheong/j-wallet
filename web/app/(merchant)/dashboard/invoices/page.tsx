@@ -5,11 +5,11 @@ import { ArrowRight, Plus, Search } from "@/components/icons";
 import { InvoiceSettingsDialog } from "@/components/invoices/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
-import { FILTER } from "@/components/merchant/filter";
 import { Records } from "@/components/merchant/Records";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { Soon } from "@/components/shell/Soon";
+import { Tabs } from "@/components/shell/Tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
@@ -81,13 +81,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       {(summary.unpaid.count > 0 || summary.collected.count > 0) && <Owed summary={summary} />}
       <section aria-label={kind === "quote" ? "Quotes" : "Invoices"} className="rise-in space-y-4" style={{ "--i": 1 } as React.CSSProperties}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label="Show" className="flex w-fit gap-1">
-            {(["invoice", "quote"] as const).map((each) => (
-              <Link key={each} href={address({ kind: each })} aria-current={each === kind ? "page" : undefined} className={cn(FILTER, "h-10 text-base")}>
-                {each === "quote" ? "Quotes" : "Invoices"}
-              </Link>
-            ))}
-          </nav>
+          <Tabs label="Show" items={(["invoice", "quote"] as const).map((each) => ({ label: each === "quote" ? "Quotes" : "Invoices", href: address({ kind: each }), on: each === kind }))} tab="h-10 text-base" />
           <form action="/dashboard/invoices" role="search" className="relative lg:w-80">
             {kind === "quote" && <input type="hidden" name="kind" value="quote" />}
             {status !== "all" && <input type="hidden" name="status" value={status} />}
@@ -95,18 +89,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
             <Input key={view.q} type="search" name="q" defaultValue={view.q} placeholder="Customer or number" aria-label={`Search ${kind}s`} className="h-11 pr-4 pl-11" />
           </form>
         </div>
-        <nav aria-label="Status" className="-mx-4 flex gap-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:px-0">
-          {INVOICE_TABS[kind].map(([id, label]) => (
-            <Link
-              key={id}
-              href={address({ kind, status: id, q: view.q })}
-              aria-current={id === status ? "page" : undefined}
-              className={FILTER}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <Tabs label="Status" items={INVOICE_TABS[kind].map(([id, label]) => ({ label, href: address({ kind, status: id, q: view.q }), on: id === status }))} className="-mx-4 px-4 md:mx-0 md:px-0" />
         {page.data.length === 0 ? (
           <Empty kind={kind} narrowed={narrowed} />
         ) : (

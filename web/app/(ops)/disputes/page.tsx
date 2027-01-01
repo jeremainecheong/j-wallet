@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { Records } from "@/components/merchant/Records";
-import { DataError, Empty, Loaded, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead, Waiting } from "@/components/ops/parts";
+import { Tabs } from "@/components/shell/Tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { disputeReason, disputeStatus } from "@/lib/merchant/words";
 import { opsQuery } from "@/lib/ops/client";

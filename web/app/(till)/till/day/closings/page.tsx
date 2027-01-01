@@ -3,9 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
-import { FILTER } from "@/components/merchant/filter";
 import { BackLink } from "@/components/shell/BackTo";
 import { Soon } from "@/components/shell/Soon";
+import { Tabs } from "@/components/shell/Tabs";
 import { closingPlace } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -53,18 +53,10 @@ async function Closings(team: Team, searchParams: SearchParams) {
   return (
     <>
       {registers.length > 1 && (
-        <nav aria-label="Which till" className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1">
-          {[{ id: "", label: "All tills" }, ...registers.map((one) => ({ id: one.id, label: registerName(one) }))].map(({ id, label }) => (
-            <Link
-              key={id}
-              href={id ? `/till/day/closings?till=${id}` : "/till/day/closings"}
-              aria-current={id === register ? "page" : undefined}
-              className={FILTER}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <Tabs
+          label="Which till"
+          items={[{ label: "All tills", href: "/till/day/closings", on: !register }, ...registers.map((one) => ({ label: registerName(one), href: `/till/day/closings?till=${one.id}`, on: one.id === register }))]}
+        />
       )}
       {closings.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-14 text-center">
