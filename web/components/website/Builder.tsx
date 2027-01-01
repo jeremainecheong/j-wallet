@@ -30,7 +30,7 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
         <div className="grid gap-2">
           <Label htmlFor={`${id}-link`}>What it sells</Label>
           <Select value={link.id} onValueChange={setChosen}>
-            <SelectTrigger id={`${id}-link`} className="big-text:data-[size=default]:h-auto big-text:text-left big-text:whitespace-normal big-text:*:data-[slot=select-value]:line-clamp-none w-full">
+            <SelectTrigger id={`${id}-link`} className="big-text:data-[size=default]:h-auto big-text:text-left big-text:whitespace-normal big-text:*:data-[slot=select-value]:whitespace-normal w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

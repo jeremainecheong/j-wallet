@@ -136,7 +136,7 @@ export function BankTopUp({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
       {amountField}
       <div className="space-y-2" role="radiogroup" aria-label="Bank account">
         {usable.map((a) => (
