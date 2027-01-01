@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight, Plus, Search } from "@/components/icons";
 import { InvoiceSettingsDialog } from "@/components/invoices/forms";
@@ -10,6 +9,7 @@ import { FILTER } from "@/components/merchant/filter";
 import { Records } from "@/components/merchant/Records";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
@@ -34,9 +34,9 @@ export default function InvoicesPage({ searchParams }: { searchParams: SearchPar
         description="Bill a customer by name and be paid online. We send the reminders."
         actions={
           <Can permission="payments.manage">
-            <Suspense fallback={null}>
+            <Soon fallback={null}>
               <Defaults />
-            </Suspense>
+            </Soon>
             <Button asChild variant="outline">
               <Link href="/dashboard/invoices/new?kind=quote">New quote</Link>
             </Button>
@@ -49,9 +49,9 @@ export default function InvoicesPage({ searchParams }: { searchParams: SearchPar
         }
       />
       <SwitchedOff feature="invoices" />
-      <Suspense fallback={<Loading />}>
+      <Soon fallback={<Loading />}>
         <WithMerchant>{() => Content({ searchParams })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

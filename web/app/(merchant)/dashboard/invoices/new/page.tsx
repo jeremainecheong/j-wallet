@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
 import { WithMerchant } from "@/components/merchant/guard";
 import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MerchantApiError, merchantApi } from "@/lib/merchant/api";
 import { draftOf, newDraft } from "@/lib/merchant/invoiceDraft";
@@ -20,9 +20,9 @@ export default function NewInvoicePage({ searchParams }: { searchParams: SearchP
   return (
     <>
       <BackTo href="/dashboard/invoices">Invoices</BackTo>
-      <Suspense fallback={<Skeleton className="h-[40rem] rounded-3xl" />}>
+      <Soon fallback={<Skeleton className="h-[40rem] rounded-3xl" />}>
         <WithMerchant>{() => Editor({ searchParams })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

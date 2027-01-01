@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { MapPin } from "@/components/icons";
 import { LocationDialog } from "@/components/locations/forms";
 import { TillDialog } from "@/components/locations/tills";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location } from "@/lib/merchant/locations";
@@ -27,9 +27,9 @@ export default function LocationsPage() {
           </Can>
         }
       />
-      <Suspense fallback={<Skeleton className="h-72 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-72 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Locations()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { Clock } from "@/components/icons";
+import { Soon } from "@/components/shell/Soon";
 import { AddStaff, StaffList } from "@/components/staff/StaffList";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -25,20 +25,20 @@ export default function TillStaffPage() {
               <Clock /> Hours and tips
             </Link>
           </Button>
-          <Suspense fallback={null}>
+          <Soon fallback={null}>
             <AddStaff />
-          </Suspense>
+          </Soon>
         </div>
       }
     >
-      <Suspense fallback={<Skeleton className="h-72 rounded-3xl" />}>
+      <Soon fallback={<Skeleton className="h-72 rounded-3xl" />}>
         <WithTill>
           {(team) => {
             if (!can(team, "location.run")) redirect("/dashboard/staff");
             return StaffList();
           }}
         </WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

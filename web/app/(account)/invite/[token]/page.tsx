@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ShopMark } from "@/components/brand/ShopMark";
+import { Soon } from "@/components/shell/Soon";
 import { AccountPage, Asking } from "@/components/team/AccountPage";
 import { JoinButton } from "@/components/team/SetUpForms";
 import { SignInFlow } from "@/components/team/SignInFlow";
@@ -20,9 +20,9 @@ type Params = Promise<{ token: string }>;
 export default function InvitePage({ params }: { params: Params }) {
   return (
     <AccountPage picture="handing-over">
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
         <InviteCard params={params} />
-      </Suspense>
+      </Soon>
     </AccountPage>
   );
 }

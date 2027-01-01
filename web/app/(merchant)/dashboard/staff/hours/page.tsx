@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ArrowLeft } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { BackLink } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { HoursPanel } from "@/components/staff/HoursPanel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,9 +24,9 @@ export default function HoursPage() {
           </Button>
         }
       />
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>
+      <Soon fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>
         <WithMerchant>{() => HoursPanel()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

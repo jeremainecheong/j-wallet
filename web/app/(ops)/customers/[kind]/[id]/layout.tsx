@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Coin } from "@/components/brand/Coin";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { ShieldAlert } from "@/components/icons";
@@ -10,6 +9,7 @@ import { ShopSwitch } from "@/components/ops/FeatureControls";
 import { Back, DataError, FactsAndDecision, Loaded } from "@/components/ops/parts";
 import { AllowButton, StopButton } from "@/components/ops/StopControls";
 import { ui as styles } from "@/components/ops/ui";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { OpsRefusal, opsRest } from "@/lib/ops/client";
@@ -87,9 +87,9 @@ async function Standing({ params, children }: { params: Params; children: React.
       >
         {children}
         {kind === "merchant" && (
-          <Suspense>
+          <Soon>
             <ShopFeatures shop={{ id, name }} />
-          </Suspense>
+          </Soon>
         )}
       </FactsAndDecision>
     </>

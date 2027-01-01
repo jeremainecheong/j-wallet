@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Coin } from "@/components/brand/Coin";
 import { Clock } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { InviteDialog, LeaveDialog, MemberDialog, PendingInviteActions } from "@/components/team/members";
 import { Badge } from "@/components/ui/badge";
@@ -37,9 +37,9 @@ export default function TeamPage() {
           </Can>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <WithMerchant>{() => Members()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

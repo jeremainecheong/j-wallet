@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { CustomerFilters } from "@/components/customers/CustomerFilters";
 import { CustomerList } from "@/components/customers/CustomerList";
@@ -11,6 +10,7 @@ import { Mail } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,9 +36,9 @@ export default function CustomersPage({ searchParams }: { searchParams: SearchPa
           </Button>
         }
       />
-      <Suspense fallback={<CustomersSkeleton />}>
+      <Soon fallback={<CustomersSkeleton />}>
         <WithMerchant>{() => Customers(searchParams)}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Coin } from "@/components/brand/Coin";
 import { WithMerchant } from "@/components/merchant/guard";
 import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { RoleNotice } from "@/components/team/RoleNotice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,9 +25,9 @@ export default function HistoryPage({ searchParams }: { searchParams: SearchPara
     <>
       <BackTo href="/dashboard/team">Team</BackTo>
       <PageHeader title="History" description="What everyone on the team did, newest first. Nobody can edit or delete it." />
-      <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-2xl" />}>
         <WithMerchant>{() => Events({ searchParams })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

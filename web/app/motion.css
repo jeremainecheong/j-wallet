@@ -236,15 +236,22 @@
   }
 }
 
-/* While something is on its way, one light passes over its place. */
+/* While something is on its way, one light passes over its place. What is there within a moment never shows the place empty. */
 @utility waiting {
   background-image: linear-gradient(100deg, #ffffff00 30%, color-mix(in srgb, var(--background) 65%, transparent) 50%, #ffffff00 70%);
   background-size: 240% 100%;
   background-repeat: no-repeat;
-  animation: waiting 1.5s ease-in-out infinite;
+  animation:
+    waiting 1.5s ease-in-out infinite,
+    waiting-in 0.25s ease-out 0.15s backwards;
   @media (prefers-reduced-motion: reduce) {
     background-image: none;
-    animation: none;
+    animation: waiting-in 1ms 0.15s backwards;
+  }
+}
+@keyframes waiting-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes waiting {

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { BigCoin } from "@/components/brand/Coin";
 import { GroupBadge } from "@/components/customers/CustomerList";
 import { Notes } from "@/components/customers/Notes";
@@ -9,6 +8,7 @@ import { WithMerchant } from "@/components/merchant/guard";
 import { Records } from "@/components/merchant/Records";
 import { Figure, Figures, Stage } from "@/components/merchant/Stage";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
@@ -29,9 +29,9 @@ export default function CustomerPage({ params }: { params: Params }) {
   return (
     <>
       <BackTo href="/dashboard/customers">Customers</BackTo>
-      <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[36rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Customer(params)}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

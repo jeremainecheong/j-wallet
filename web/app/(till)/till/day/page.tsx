@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Soon } from "@/components/shell/Soon";
 import { DayView } from "@/components/till/DayView";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -23,7 +23,7 @@ export default function DayPage() {
         </Button>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[34rem] rounded-[2rem]" />}>
+      <Soon fallback={<Skeleton className="h-[34rem] rounded-[2rem]" />}>
         <WithTill>
           {async (team) => {
             if (!seesTakings(team)) redirect("/till");
@@ -31,7 +31,7 @@ export default function DayPage() {
             return <DayView key={team.merchantId} shop={team.merchantId} registers={registers} all={team.organisation.locations ? "All your tills" : "The whole shop"} />;
           }}
         </WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

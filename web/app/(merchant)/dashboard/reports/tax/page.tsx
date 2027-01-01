@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { Downloads } from "@/components/reports/Downloads";
@@ -8,6 +7,7 @@ import { Filters } from "@/components/reports/Filters";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { TaxTable } from "@/components/reports/TaxTable";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { restMoney } from "@/lib/merchant/format";
 import { askedReport, type Asked } from "@/lib/reports/api";
@@ -22,9 +22,9 @@ const PATH = "/dashboard/reports/tax";
 
 export default function TaxPage({ searchParams }: { searchParams: Promise<Asked> }) {
   return (
-    <Suspense fallback={<Skeleton className="h-112 rounded-[1.75rem]" />}>
+    <Soon fallback={<Skeleton className="h-112 rounded-[1.75rem]" />}>
       <WithMerchant>{async () => TaxSummary(await searchParams)}</WithMerchant>
-    </Suspense>
+    </Soon>
   );
 }
 

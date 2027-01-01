@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ReplyForm } from "@/components/help/ReplyForm";
 import { Said } from "@/components/help/Said";
 import { Afresh } from "@/components/shell/Afresh";
+import { Soon } from "@/components/shell/Soon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PAGE } from "@/components/site/page";
@@ -29,9 +29,9 @@ export default function ConversationPage({ params }: Props) {
     <PublicPage>
       <div className={cn(PAGE, "pt-10 md:pt-16")}>
         <div className="mx-auto max-w-[42.5rem]">
-          <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+          <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
             <Opened params={params} />
-          </Suspense>
+          </Soon>
         </div>
       </div>
     </PublicPage>

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { WithMerchant } from "@/components/merchant/guard";
 import { RewardResults } from "@/components/rewards/RewardResults";
 import { CurrentReward, SetUpReward } from "@/components/rewards/RewardSetup";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usualSale, type RewardsReport } from "@/lib/merchant/rewards";
 import { currentTeam, teamApi } from "@/lib/team/api";
@@ -15,9 +15,9 @@ export default function RewardsPage() {
   return (
     <>
       <PageHeader title="Rewards" description="Turn first-time customers into regulars. It works however they pay." />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[2rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

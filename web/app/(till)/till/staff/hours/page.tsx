@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { ArrowLeft } from "@/components/icons";
 import { BackLink } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { HoursPanel } from "@/components/staff/HoursPanel";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -22,14 +22,14 @@ export default function TillHoursPage() {
         </BackLink>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>
+      <Soon fallback={<Skeleton className="h-[30rem] rounded-3xl" />}>
         <WithTill>
           {(team) => {
             if (!can(team, "location.run")) redirect("/dashboard/staff/hours");
             return HoursPanel();
           }}
         </WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

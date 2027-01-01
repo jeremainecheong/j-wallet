@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { OperatorIdentity, OperatorMenu } from "@/components/ops/OperatorMenu";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
+import { Soon } from "@/components/shell/Soon";
 
 export const metadata: Metadata = {
   title: { template: "%s · jwallet staff", default: "jwallet staff" },
@@ -35,9 +35,9 @@ export default function OpsLayout({ children }: { children: React.ReactNode }) {
       items={items}
       search="customers"
       identity={
-        <Suspense>
+        <Soon>
           <OperatorIdentity />
-        </Suspense>
+        </Soon>
       }
       footer={<OperatorMenu />}
     >

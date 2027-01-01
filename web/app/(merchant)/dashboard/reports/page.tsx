@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { BusyCard } from "@/components/reports/BusyCard";
@@ -13,6 +12,7 @@ import { SalesPanel } from "@/components/reports/SalesPanel";
 import { Shares } from "@/components/reports/Shares";
 import { ItemsCard, TimesCard } from "@/components/reports/Tables";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { Skeleton } from "@/components/ui/skeleton";
 import { askedReport, myReportEmails, shopLocations, type Asked } from "@/lib/reports/api";
@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Reports" };
 
 export default function ReportsPage({ searchParams }: { searchParams: Promise<Asked> }) {
   return (
-    <Suspense
+    <Soon
       fallback={
         <>
           <PageHeader title="Reports" description="What you sold, what it cost and what you keep." />
@@ -37,7 +37,7 @@ export default function ReportsPage({ searchParams }: { searchParams: Promise<As
       }
     >
       <WithMerchant>{async () => Reports(await searchParams)}</WithMerchant>
-    </Suspense>
+    </Soon>
   );
 }
 

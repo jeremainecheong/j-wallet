@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PosterSheet, PosterStage } from "@/components/links/PosterSheet";
+import { Soon } from "@/components/shell/Soon";
 import { paymentLink } from "@/lib/buyer/paymentLink";
 import { formatMoney } from "@/lib/money";
 import { siteOrigin } from "@/lib/origin";
@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "Poster", robots: { index: false } };
 export default function PosterPage({ params }: { params: Promise<{ code: string }> }) {
   return (
     <PosterStage>
-      <Suspense fallback={null}>
+      <Soon fallback={null}>
         <Poster params={params} />
-      </Suspense>
+      </Soon>
     </PosterStage>
   );
 }

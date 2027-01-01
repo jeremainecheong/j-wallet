@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { NewPlanDialog } from "@/components/subscriptions/forms";
 import { Subscribers } from "@/components/subscriptions/Subscribers";
@@ -31,7 +31,7 @@ export default function SubscriptionsPage() {
         }
       />
       <SwitchedOff feature="subscriptions" />
-      <Suspense
+      <Soon
         fallback={
           <div className="space-y-8" aria-busy="true" aria-label="Loading subscriptions">
             <Skeleton className="h-96 rounded-[1.75rem]" />
@@ -40,7 +40,7 @@ export default function SubscriptionsPage() {
         }
       >
         <WithMerchant>{() => Content()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

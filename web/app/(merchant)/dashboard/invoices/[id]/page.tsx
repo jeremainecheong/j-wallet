@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Copy, Download } from "@/components/icons";
 import { CancelDialog, RecordPaymentDialog, RemindButton, RemovePaymentButton, RescheduleDialog } from "@/components/invoices/forms";
 import { InvoiceEditor } from "@/components/invoices/InvoiceEditor";
@@ -12,6 +11,7 @@ import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
@@ -34,9 +34,9 @@ export default function InvoicePage({ params }: { params: Params }) {
   return (
     <>
       <BackTo href="/dashboard/invoices">Invoices</BackTo>
-      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[40rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

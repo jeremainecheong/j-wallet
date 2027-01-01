@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ShareLink } from "@/components/links/ShareLink";
 import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { EditPlanDialog, EndPlanDialog, SwitchPlanButton } from "@/components/subscriptions/forms";
 import { Subscribers } from "@/components/subscriptions/Subscribers";
@@ -28,9 +28,9 @@ export default function PlanPage({ params, searchParams }: { params: Params; sea
   return (
     <>
       <BackTo href="/dashboard/subscriptions">Subscriptions</BackTo>
-      <Suspense fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => PlanDetail({ params, searchParams })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

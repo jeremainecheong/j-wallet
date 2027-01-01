@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
+import { Soon } from "@/components/shell/Soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SUBSCRIPTION_OFFER_QUERY } from "@/graphql/subscriptions";
 import { subscriptionOffer } from "@/lib/buyer/subscriptionOffer";
@@ -25,9 +25,9 @@ export default function JoinPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
       <div className={cn(CHECKOUT, "md:pt-8")}>
-        <Suspense fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" aria-label="Loading" />}>
+        <Soon fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" aria-label="Loading" />}>
           <OfferOnSale params={params} />
-        </Suspense>
+        </Soon>
       </div>
     </BuyerShell>
   );

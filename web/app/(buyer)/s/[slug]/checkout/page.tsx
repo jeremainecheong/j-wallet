@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
+import { Soon } from "@/components/shell/Soon";
 import { PlaceOrder } from "@/components/store/PlaceOrder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { storeFront } from "@/lib/buyer/store";
@@ -16,9 +16,9 @@ export default function StoreCheckoutPage({ params }: { params: Params }) {
   return (
     <BuyerShell kept>
       <div className={CHECKOUT}>
-        <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+        <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
           <Place params={params} />
-        </Suspense>
+        </Soon>
       </div>
     </BuyerShell>
   );

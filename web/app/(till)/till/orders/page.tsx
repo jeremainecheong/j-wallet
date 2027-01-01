@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { Afresh } from "@/components/shell/Afresh";
+import { Soon } from "@/components/shell/Soon";
 import { OrderQueue } from "@/components/store/OrderQueue";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Online orders" };
 
 export default function OrdersPage() {
   return (
-    <Suspense
+    <Soon
       fallback={
         <TillPage title="Online orders" className="max-w-7xl">
           <Skeleton className="h-96 rounded-[1.75rem]" />
@@ -24,7 +24,7 @@ export default function OrdersPage() {
       }
     >
       <WithTill>{(team) => <Orders team={team} />}</WithTill>
-    </Suspense>
+    </Soon>
   );
 }
 

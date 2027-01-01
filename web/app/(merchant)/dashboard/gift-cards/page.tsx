@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { GiftFace } from "@/components/gifts/GiftFace";
 import { SellSwitch } from "@/components/gifts/SellSwitch";
 import { ChevronRight } from "@/components/icons";
@@ -9,6 +8,7 @@ import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Time } from "@/components/Time";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,9 +25,9 @@ export default function GiftCardsPage() {
     <>
       <PageHeader title="Gift cards" description="Every one brings somebody new to your shop, already paid for." />
       <SwitchedOff feature="gift_cards" />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

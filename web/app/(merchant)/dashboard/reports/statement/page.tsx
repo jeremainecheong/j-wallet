@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Downloads } from "@/components/reports/Downloads";
 import { MonthPicker } from "@/components/reports/MonthPicker";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { StatementSheet } from "@/components/reports/StatementSheet";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { PrintButton } from "@/components/till/PrintButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { askedStatement, type Asked } from "@/lib/reports/api";
@@ -19,9 +19,9 @@ const PATH = "/dashboard/reports/statement";
 
 export default function StatementPage({ searchParams }: { searchParams: Promise<Asked> }) {
   return (
-    <Suspense fallback={<Skeleton className="h-160 rounded-[2rem]" />}>
+    <Soon fallback={<Skeleton className="h-160 rounded-[2rem]" />}>
       <WithMerchant>{async () => MonthStatement(await searchParams)}</WithMerchant>
-    </Suspense>
+    </Soon>
   );
 }
 

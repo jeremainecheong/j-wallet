@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Records } from "@/components/merchant/Records";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { ProtectionForm } from "@/components/protection/ProtectionForm";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Time } from "@/components/Time";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,9 +20,9 @@ export default function ProtectionPage() {
   return (
     <>
       <PageHeader title="Protection" description="We check every payment to you for stolen cards and taken-over accounts before it goes through." />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

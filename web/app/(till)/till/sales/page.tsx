@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { Records } from "@/components/merchant/Records";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -27,14 +27,14 @@ export default function SalesPage({ searchParams }: { searchParams: SearchParams
       title="Sales"
       description="Everything paid at the counter, newest first."
       action={
-        <Suspense fallback={null}>
+        <Soon fallback={null}>
           <EndTheDay />
-        </Suspense>
+        </Soon>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[32rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[32rem] rounded-[1.75rem]" />}>
         <WithTill>{(team) => Sales(team.merchantId, searchParams)}</WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

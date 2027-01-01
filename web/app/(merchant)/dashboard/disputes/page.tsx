@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { Records } from "@/components/merchant/Records";
+import { Soon } from "@/components/shell/Soon";
 import { Time } from "@/components/Time";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
@@ -24,9 +24,9 @@ export default function DisputesPage() {
         title="Disputes"
         description="When a buyer asks their bank for the money back. Answer with proof before the deadline, or accept it."
       />
-      <Suspense fallback={<Skeleton className="h-72 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-72 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Disputes()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Invoices } from "@/components/billing/Invoices";
 import { Limits } from "@/components/billing/Limits";
 import { PlanHero } from "@/components/billing/PlanHero";
@@ -10,6 +9,7 @@ import { UsageCard } from "@/components/billing/UsageCard";
 import { ShieldAlert } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { day, money, salesStep, stepFor, usageByDay } from "@/lib/billing/plans";
@@ -27,12 +27,12 @@ export default function BillingPage({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <PageHeader title="Billing" description="Your plan, what you have used of it, and what it costs." />
-      <Suspense fallback={null}>
+      <Soon fallback={null}>
         <Returned searchParams={searchParams} />
-      </Suspense>
-      <Suspense fallback={<BillingSkeleton />}>
+      </Soon>
+      <Soon fallback={<BillingSkeleton />}>
         <WithMerchant>{() => Content()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

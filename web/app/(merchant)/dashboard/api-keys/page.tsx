@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { KeyActions, NewKeyDialog } from "@/components/team/keys";
 import { RoleNotice } from "@/components/team/RoleNotice";
 import { Badge } from "@/components/ui/badge";
@@ -23,9 +23,9 @@ export default function ApiKeysPage() {
         title="API keys"
         description="Your website or app uses a key to create orders and refunds for you. Test keys never touch real money."
       />
-      <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>
+      <Soon fallback={<Skeleton className="h-80 rounded-2xl" />}>
         <WithMerchant>{() => Keys()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

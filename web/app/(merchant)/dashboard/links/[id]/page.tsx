@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { Browser } from "@/components/icons";
 import { EditLinkDialog, SwitchLinkButton } from "@/components/links/forms";
@@ -9,6 +8,7 @@ import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { OrderList } from "@/components/merchant/OrderList";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
@@ -27,9 +27,9 @@ export default function PaymentLinkPage({ params }: { params: Params }) {
   return (
     <>
       <BackTo href="/dashboard/links">Payment links</BackTo>
-      <Suspense fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[36rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => LinkDetail({ params })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

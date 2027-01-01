@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowLeft, ArrowRight } from "@/components/icons";
 import { FILTER } from "@/components/merchant/filter";
 import { BackLink } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { closingPlace } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -34,9 +34,9 @@ export default function ClosingsPage({ searchParams }: { searchParams: SearchPar
         </BackLink>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
         <WithTill>{(team) => Closings(team, searchParams)}</WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }
