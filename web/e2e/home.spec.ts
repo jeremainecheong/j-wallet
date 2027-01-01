@@ -3,7 +3,7 @@ import { expectUsable } from "./support";
 
 test("the film waits to be asked for, then plays with sound", async ({ page }) => {
   const asked: string[] = [];
-  page.on("request", (request) => request.url().endsWith(".mp4") && asked.push(request.url()));
+  page.on("request", (request) => new URL(request.url()).pathname.endsWith(".mp4") && asked.push(request.url()));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Big chain loyalty, for every shop." })).toBeVisible();
   await expectUsable(page);
