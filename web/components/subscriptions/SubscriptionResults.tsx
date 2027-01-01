@@ -47,7 +47,7 @@ export function SubscriptionResults({ results }: { results: Results }) {
         <Figure label="Taken" value={shortMoney(month.taken)} note="In 30 days, before fees" />
         <Figure label="Joined" value={String(month.joined)} note="In 30 days" />
         <Figure label="Left" value={String(month.left)} note="In 30 days" />
-        <Figure label="Saved by trying again" value={shortMoney(month.recovered)} note="Failed at first, paid later" />
+        <Figure label="Paid in the end" value={shortMoney(month.recovered)} note="Failed at first" />
         {month.used > 0 && <Figure label="Used at the counter" value={String(month.used)} note="In 30 days" />}
       </Figures>
     </Stage>

@@ -12,7 +12,7 @@ export function Story({ incident }: { incident: Incident }) {
   return (
     <ol className="space-y-5">
       {incident.updates.map((update) => (
-        <li key={update.id} className="grid gap-x-6 gap-y-1 sm:grid-cols-[9rem_1fr]">
+        <li key={update.id} className="grid gap-x-6 gap-y-1 sm:grid-cols-[11.5rem_1fr]">
           <div className="text-sm">
             <p className="font-medium">{STAGES[update.stage] ?? update.stage}</p>
             <Time at={seconds(update.at)} className="text-muted-foreground text-xs" />

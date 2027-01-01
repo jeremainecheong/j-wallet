@@ -293,5 +293,5 @@ Read it before changing a screen.
     the next one is there, whole. That is a tenth of a second or two, so everything a page has to ask for lies in `Soon` and not in a bare
     `Suspense`: grey boxes only stand in after half a second, and they come in softly, so nothing ever flashes. From a quarter of a second on a thin
     line runs along the top (`Going`). A button that leads on stays busy until the next page is there: `router.push` and what makes it free again go
-    in one `startTransition`. A page that looks for news by itself does it with `useFreshen`. `router.refresh()` forgets what was fetched ahead, and
-    every look would ask for each page of the menu again.
+    in one `startTransition`. A view that fetches what it shows, like the days at the till, does the same with `useLate`. A page that looks for news
+    by itself does it with `useFreshen`: `router.refresh()` forgets what was fetched ahead, and every look would ask for each page of the menu again.
