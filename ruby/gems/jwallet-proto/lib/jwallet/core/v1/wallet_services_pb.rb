@@ -8,7 +8,7 @@ module Jwallet
   module Core
     module V1
       module WalletService
-        # Buyer wallets: stored value that lives only in J-Wallet's ledger (ADR 0006).
+        # Buyer wallets: stored value that lives only in jwallet's ledger (ADR 0006).
         class Service
 
           include ::GRPC::GenericService

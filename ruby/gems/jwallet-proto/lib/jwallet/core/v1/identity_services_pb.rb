@@ -11,7 +11,7 @@ module Jwallet
         # Buyer KYC. Buyers (through edge_api) submit a profile and start identity
         # verification; the BuyerVerification workflow reports what Stripe Identity
         # says; ops place and lift restrictions. The tier, and the wallet limits that
-        # follow from it, are J-Wallet's decision; core enforces them on transfers
+        # follow from it, are jwallet's decision; core enforces them on transfers
         # and top-ups (error codes verification_required, buyer_restricted,
         # send_limit_exceeded, topup_limit_exceeded, balance_limit_exceeded,
         # recipient_balance_limit_exceeded).

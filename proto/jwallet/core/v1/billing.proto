@@ -5,7 +5,7 @@ package jwallet.core.v1;
 import "google/protobuf/timestamp.proto";
 import "jwallet/core/v1/common.proto";
 
-// What J-Wallet charges its merchants: plans, rates, usage, subscriptions and
+// What jwallet charges its merchants: plans, rates, usage, subscriptions and
 // invoices. Merchants read it through edge_api. The billing workflows make
 // the Stripe calls and report what Stripe says; core decides the plan.
 service BillingService {
