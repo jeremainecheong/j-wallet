@@ -113,44 +113,46 @@ class Diagram(Drawing):
         return Node(x, y, size, at + len(sub) * sub_size * 1.27 + 8)
 
     def group(self, x, y, w, h, title, ink, name=None, glyph=None, dash=None, fill=None, width=1.6):
-        """A boundary: a network, a machine, a cluster."""
-        if fill:
-            self.box(x, y, w, h, r=3, fill=fill, rim=None)
-        self.box(x, y, w, h, r=3, fill="none", rim=ink, width=width, dash=dash)
-        at = x + 12
+        """A boundary: a network, a machine, a cluster. A light wash of its colour, so that what is inside reads as one thing."""
+        r = min(14, h / 4)
+        self.box(x, y, w, h, r=n(r), fill="paper", rim=None)
+        self.add(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" rx="{n(r)}" fill="{self.ink(fill or ink)}" fill-opacity="{1 if fill else 0.055}"/>')
+        edge = f' stroke-dasharray="{dash}"' if dash else ""
+        self.add(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" rx="{n(r)}" fill="none" stroke="{self.ink(ink)}" stroke-opacity="{0.75 if dash else 0.4}" stroke-width="{width}"{edge}/>')
+        at = x + 14
         if name:
             if name.startswith("aws-"):
-                self.logo(name, x, y, 30)
+                self.logo(name, x + 8, y + 7, 24)
             elif name.startswith("oci-"):
-                self.box(x, y, 30, 30, r=2, fill="#c74634", rim=None)
-                self.logo(name, x + 3, y + 3, 24)
+                self.box(x + 8, y + 7, 24, 24, r=4, fill="#c74634", rim=None)
+                self.logo(name, x + 10, y + 9, 20)
             else:
-                self.box(x, y, 32, 32, r=3, fill="tile", rim=ink, width=1.2)
-                self.logo(name, x + 5, y + 5, 22)
+                self.box(x + 8, y + 7, 24, 24, r=5, fill="tile", rim="tile_rim", width=1)
+                self.logo(name, x + 12, y + 11, 16)
             at = x + 41
         elif glyph:
-            self.icon(glyph, x + 9, y + 7, 20, ink)
-            at = x + 37
-        self.text(at, y + 21, title, 15.5, 600, ink)
+            self.icon(glyph, x + 11, y + 9, 20, ink)
+            at = x + 39
+        self.text(at, y + 24.5, title, 16, 600, ink)
 
     def panel(self, x, y, w, h, title=None, rows=(), size=15):
-        self.box(x, y, w, h, r=8, fill="panel", rim="edge", width=1.2)
+        self.box(x, y, w, h, r=12, fill="panel", rim=None)
         if title:
             self.text(x + 16, y + 28, title, 17, 600)
         for i, row in enumerate(rows):
             self.text(x + 16, y + (53 if title else 27) + i * size * 1.42, row, size, 400, "soft")
 
-    def wire(self, *points, ink="line", dash=None, label=None, at=None, number=None, both=False, width=1.9, size=15):
+    def wire(self, *points, ink="line", dash=None, label=None, at=None, number=None, both=False, width=2.1, size=15):
         """A connection. The label sits on the longest stretch, or at `at`."""
         self.wires.append((points, label))
-        self.arrow(*points, ink=ink, width=width, dash=dash, r=8, both=both)
+        self.arrow(*points, ink=ink, width=width, dash=dash, r=11, both=both)
         (ax, ay), (bx, by) = max(itertools.pairwise(points), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
         x, y = at or ((ax + bx) / 2, (ay + by) / 2)
         if label:
             rows = [label] if isinstance(label, str) else label
             w = max(self.measure(row, size, 500) for row in rows)
             h = len(rows) * size * 1.25
-            self.box(x - w / 2 - 5, y - h / 2 - 1, w + 10, h + 2, r=3, fill="paper", rim=None)
+            self.box(x - w / 2 - 8, y - h / 2 - 2, w + 16, h + 4, r=10, fill="paper", rim=None)
             for i, row in enumerate(rows):
                 self.text(x, y - h / 2 + size * 0.95 + i * size * 1.25, row, size, 500, ink, "middle")
         if number:

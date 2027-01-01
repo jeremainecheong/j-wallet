@@ -31,9 +31,18 @@ FLAP = re.search(r'FLAP = "([^"]+)"', LOGO)[1]
 WORD_W, WORD_H, WORD = re.search(r'width: (\d+), height: (\d+), d: "([^"]+)"', LOGO).groups()
 
 
+# The one place for the typefaces. Titles and big figures are set with weight=HEAD; change HEAD_FONT to give them a face of their own.
+# The logo is not here: it comes from web/components/shell/logo-paths.ts above.
+TEXT_FONT = WEB / "public/fonts/hanken-grotesk.woff2"
+HEAD_FONT, HEAD_WEIGHT = TEXT_FONT, 700
+HEAD = "head"
+
+
 @lru_cache
 def face(weight):
-    font = instantiateVariableFont(TTFont(WEB / "public/fonts/hanken-grotesk.woff2"), {"wght": weight})
+    font = TTFont(HEAD_FONT if weight == HEAD else TEXT_FONT)
+    if "fvar" in font:
+        font = instantiateVariableFont(font, {"wght": HEAD_WEIGHT if weight == HEAD else weight})
     font.flavor = None
     data = io.BytesIO()
     font.save(data)

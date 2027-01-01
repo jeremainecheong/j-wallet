@@ -74,14 +74,16 @@ The live demo is a few releases behind the code. Until its next release, run the
 
 ## Architecture
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/system-dark.svg"><img src="docs/images/system-light.svg" width="100%" alt="The architecture of jwallet. Customers, shops and staff reach the Next.js website through an HTTPS proxy; a shop's own server calls the REST API. Both end at edge_api on Rails, which keeps rate limits and sessions in Redis and calls core over gRPC. Core, in Ruby, is the only service that moves money and writes to CockroachDB. Temporal runs the long-running workflows: the orchestrator reports to core, and stripe_bridge is the only service that calls Stripe. Changefeeds publish committed changes to Kafka, with schemas checked by a registry. From there webhook_dispatcher notifies shops' servers, mailer notifies customers, a feed fills ClickHouse for the shops' reports, and Flink detects fraud across payments. Another process adds every entry to a signed log, and Spark and Iceberg keep the full history in a data lake. Monitoring uses OpenTelemetry, Prometheus, Loki, Tempo, Pyroscope and Grafana. On Kubernetes, Istio encrypts traffic between services, Vault issues database credentials that last an hour, KEDA scales workers with their queues, and Argo Rollouts runs canary releases."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/system-dark.svg"><img src="docs/images/readme/system-light.svg" width="100%" alt="How jwallet works, in six steps. 1: customers and shops use the Next.js website. 2: the website, like a shop's own server, calls the API on Rails. 3: the API calls core, in Ruby, the only service that moves money. 4: core commits to the ledger in CockroachDB. 5: the API starts Temporal workflows, which call Stripe and report to core. 6: committed events go to Kafka, and from there to webhooks and emails, to ClickHouse for reports and to Flink for fraud detection."></picture>
 
-1. The website and shops' servers connect over HTTPS.
-2. `edge_api` handles authentication and rate limits, then calls `core`.
-3. `core` commits the change and its event in one `SERIALIZABLE` transaction.
-4. Long-running work, such as calls to Stripe, runs in Temporal workflows that resume after a crash.
-5. CockroachDB publishes committed events to Kafka.
-6. Consumers deliver webhooks, emails and notifications.
+1. Customers and shops use the website.
+2. The website calls the API (`edge_api`), as a shop's own server can. It checks logins, permissions and rate limits.
+3. The API calls `core`.
+4. `core` commits the payment and its event in one `SERIALIZABLE` transaction.
+5. Slow work, such as calls to Stripe, runs in workflows that resume after a crash.
+6. Committed events go to Kafka, and from there to webhooks, emails, reports and fraud detection.
+
+The [full diagram](docs/architecture/README.md) adds reconciliation, the signed log, the data lake, monitoring and the Kubernetes add-ons.
 
 **Design rules**
 
@@ -92,15 +94,15 @@ The live demo is a few releases behind the code. Until its next release, run the
 
 ### Technology stack
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/stack-dark.svg"><img src="docs/images/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, observability, infrastructure, Kubernetes add-ons and integrations."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/stack-dark.svg"><img src="docs/images/readme/stack-light.svg" width="100%" alt="What jwallet is built with, grouped into the website, services, data and events, analysis, observability, infrastructure, Kubernetes add-ons and integrations."></picture>
 
 ### Ledger
 
-A $50.00 sale, from the customer's card to the shop's bank. Each row is one journal entry, and the database rejects any entry that does not sum to zero.
+Every movement of money is an entry whose lines sum to zero, and the database rejects any other. This is a $50.00 sale.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/books-dark.svg"><img src="docs/images/books-light.svg" width="100%" alt="A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each row sums to zero. At the end every intermediate account is back at zero, the shop's bank has $48.05, and the platform has earned $1.95 and paid Stripe $1.75, leaving 20 cents."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/books-dark.svg"><img src="docs/images/readme/books-light.svg" width="100%" alt="A fifty dollar sale as six journals: card_capture, stripe_settlement, funds_release, payout_initiated, payout_transferred and payout_paid. Each row sums to zero. At the end every intermediate account is back at zero, the shop's bank has $48.05, and the platform has earned $1.95 and paid Stripe $1.75, leaving 20 cents."></picture>
 
-**Read more:** [Architecture and 40 design decisions](docs/architecture/README.md) · [Life of a payment](docs/architecture/life-of-a-payment.md) · [Ledger](docs/architecture/the-books.md)
+**Read more:** [Architecture and 40 design decisions](docs/architecture/README.md) · [Life of a payment](docs/architecture/life-of-a-payment.md) · [All six entries of this sale](docs/architecture/the-books.md)
 
 ## Engineering
 
@@ -108,7 +110,7 @@ A $50.00 sale, from the customer's card to the shop's bank. Each row is one jour
 
 The design is model-checked with TLA+, and the running system is tested under random failures, in the style of Jepsen.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/proving-dark.svg"><img src="docs/images/proving-light.svg" width="100%" alt="How correctness is checked. Proven: five kinds of TLA+ model explore every order of events in a small system, the largest 2,419,427 states, and all 21 injected bugs are found. Tested: 24 clients move money between a few wallets while database servers, replicas of core, the network and clocks fail at random, and a checker replays everything in the database's own order. 65 faults, 5,525 confirmed operations, none wrong. Monitored: every cent in transit belongs to an open payout, refund, hold or dispute, or an alert is raised."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/proving-dark.svg"><img src="docs/images/readme/proving-light.svg" width="100%" alt="Two kinds of correctness checks. Model checking covers the design: every possible order of events, up to 2,419,427 states in one model, with no rule broken. Fault injection covers the running system: 24 clients move money through core and CockroachDB while servers are killed, frozen and isolated, 65 faults in all. A checker replays the 5,525 confirmed operations and finds 0 errors. All bugs planted to test the checks were found."></picture>
 
 - **Idempotent requests.** Every step has a unique key, so a retry never charges twice.
 - **Tamper-evident ledger.** Entries are also written to a signed, append-only log. It exposed all 10 kinds of tampering we tried.
@@ -120,7 +122,7 @@ The design is model-checked with TLA+, and the running system is tested under ra
 
 Concurrent payments are committed as a group in one transaction. This raised throughput from 108 to 754 payments a second on one 4-core machine, without delaying a payment that arrives alone.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/together-dark.svg"><img src="docs/images/together-light.svg" width="100%" alt="Group commit. Before, each payment made 18 round trips to the database and its own commit: 108 a second at most. Now a free lane takes all waiting payments and commits them in one SERIALIZABLE transaction with 7 round trips: 754 a second. A single payment does not wait for a batch. If a wallet is in use by the other lane, its payment waits for the next batch. Each payment keeps its own journal, event and idempotency key."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/together-dark.svg"><img src="docs/images/readme/together-light.svg" width="100%" alt="Group commit. Before, each payment had its own transaction, at most 108 payments a second. Now all waiting payments share one transaction, at most 754 payments a second on the same 4-core machine, about seven times as many."></picture>
 
 - **Load shedding.** At twice the capacity, browsing requests are rejected within 0.9 seconds so that payments still go through.
 - **Fast reports.** One month of data for a shop with 1.5 million sales loads in 80 ms from ClickHouse, including sales from a second ago.
@@ -133,7 +135,7 @@ Concurrent payments are committed as a group in one transaction. This raised thr
 
 We killed 19 components one after another on a single-machine Kubernetes cluster, under live traffic. Every request was answered, and no confirmed payment was lost.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/everything-dark.svg"><img src="docs/images/everything-light.svg" width="100%" alt="Fault injection with every component on one 4-core Kubernetes machine. While customers paid, every component was killed without warning, one every 25 seconds: core, edge_api, Redis, Kafka, ClickHouse, the schema registry, the data lake and its storage, Flink, Temporal and its database, Vault, the monitoring, a proxy, the mesh, KEDA, Argo, the workers and CockroachDB. In two runs all 7,810 requests each were answered, 97.6 and 96.1 percent of them on the first try, and none of 2,329 confirmed transactions was lost. Afterwards the ledger, the sealed log and the data lake agreed. Cells, regions, shadow testing, the ledger engine and the replicated setup were not included."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/everything-dark.svg"><img src="docs/images/readme/everything-light.svg" width="100%" alt="The 19 components that were killed one after another, one every 25 seconds, while customers paid: core, API, CockroachDB, Redis, Kafka, Temporal, Postgres, ClickHouse, Flink, Spark, SeaweedFS, Apicurio, Vault, Istio, node proxy, KEDA, Argo, monitoring, workers. In each of two runs all 7,810 requests were answered, 97.6 and 96.1 percent of them on the first try, and 0 of 2,329 confirmed transactions were lost."></picture>
 
 - **Region failover.** Losing the primary of three simulated regions stopped payments for 6.3 seconds. None of 1,178 payments was lost.
 - **Cell isolation.** With one of three cells down, all 834 payments in the other two succeeded on the first try.
@@ -145,7 +147,7 @@ We killed 19 components one after another on a single-machine Kubernetes cluster
 
 Before a release, the new version replays real requests against a copy of the database. Any difference in its answers, even one cent, blocks the release.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/shadow-dark.svg"><img src="docs/images/shadow-light.svg" width="100%" alt="Shadow testing. Customers call the running core, which also records requests and responses in memory. The database is copied twice at the same timestamp. The running version and the new one then replay the same requests, each on its own copy, in an isolated network. Every response is compared, then every table. The result is ready, not ready, or no result, and only ready allows a release to continue. All 22 bugs injected into new versions were found."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/shadow-dark.svg"><img src="docs/images/readme/shadow-light.svg" width="100%" alt="Shadow testing. Requests recorded from production are replayed against the running version and the new version, each with its own copy of the database. All responses and tables are compared. If they are equal the release continues, and any difference blocks it. All 22 planted bugs were found, and recording adds 7.5 microseconds per request."></picture>
 
 - **Shadow testing.** It caught all 22 bugs we planted in new versions.
 - **Canary releases.** A new version starts with 5% of the traffic and rolls back automatically if it performs worse.
@@ -157,7 +159,7 @@ Before a release, the new version replays real requests against a copy of the da
 
 All permissions are defined in one place: 13 [Cedar](https://www.cedarpolicy.com) policies covering 195 actions. Tests verify that every endpoint enforces them.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/policy-dark.svg"><img src="docs/images/policy-light.svg" width="100%" alt="Authorization and feature flags. Thirteen Cedar policies decide 195 actions, inside the calling service, in under a microsecond; anything not allowed by a policy is denied. Every replica of core keeps the feature flags in memory and reads changes twice a second, so a change applies within half a second; a feature that keeps failing is turned off automatically. A flag stops new operations and lets existing ones finish."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/policy-dark.svg"><img src="docs/images/readme/policy-light.svg" width="100%" alt="Authorization. Every request asks three things: who, which action, and on what. Cedar policies inside the service allow or deny it, and anything not explicitly allowed is denied. The example policy forbids people at the till from acting for an inactive shop. 13 policies cover 195 actions, and a decision takes less than 1 microsecond."></picture>
 
 - **Encrypted service mesh.** On Kubernetes, services authenticate with mutual TLS. All 1,263 unauthorised connections we tried were refused.
 - **Short-lived credentials.** Vault issues database logins that expire after an hour.
@@ -167,7 +169,7 @@ All permissions are defined in one place: 13 [Cedar](https://www.cedarpolicy.com
 
 ## Performance
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-dark.svg"><img src="docs/images/speed-light.svg" width="100%" alt="99th percentile latency against its target, in milliseconds. A shop's balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet's home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/speed-dark.svg"><img src="docs/images/readme/speed-light.svg" width="100%" alt="99th percentile latency against its target, in milliseconds. A shop's balance: 27 of 90, A shop creates an order: 48 of 160, Opening a checkout: 50 of 120, Ringing up a sale at the till: 108 of 200, The wallet's home screen: 108 of 250, Sending money: 151 of 300, Paying from the wallet: 178 of 350, Paying out instantly: 226 of 600, Paying at the till: 288 of 500"></picture>
 
 Measured on one 4-core machine and reproducible with `make`. The [scorecard](docs/scorecard.md) lists every result, including missed targets.
 

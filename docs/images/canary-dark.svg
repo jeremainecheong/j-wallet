@@ -27,10 +27,12 @@
 <g fill="#f4f6f3" transform="translate(53.04 201.7) scale(0.0180 -0.0180)"><use href="#g0" x="0"/><use href="#g1" x="585"/><use href="#g2" x="1126"/><use href="#g3" x="1705"/><use href="#g1" x="2264"/><use href="#g4" x="2805"/><use href="#g5" x="3276"/><use href="#g4" x="3636"/></g>
 <g fill="#a6afa6" transform="translate(48.3 221.38) scale(0.0155 -0.0155)"><use href="#g6" x="0"/><use href="#g7" x="346"/><use href="#g8" x="893"/><use href="#g9" x="1693"/><use href="#g8" x="2441"/><use href="#g10" x="2981"/><use href="#g11" x="3568"/><use href="#g12" x="4038"/><use href="#g6" x="4264"/><use href="#g8" x="4600"/><use href="#g13" x="5140"/></g>
 <g fill="#a6afa6" transform="translate(53.4 241.07) scale(0.0155 -0.0155)"><use href="#g11" x="0"/><use href="#g7" x="470"/><use href="#g14" x="1017"/><use href="#g15" x="1594"/><use href="#g11" x="2181"/><use href="#g13" x="2651"/><use href="#g6" x="3151"/><use href="#g12" x="3497"/><use href="#g16" x="3723"/><use href="#g16" x="3988"/><use href="#g11" x="4253"/></g>
-<rect x="200" y="36" width="1050" height="330" rx="3" fill="none" stroke="#7ba4f7" stroke-width="1.6"/>
-<rect x="200" y="36" width="32" height="32" rx="3" fill="#ffffff" stroke="#7ba4f7" stroke-width="1.2"/>
-<use href="#logo-kubernetes" x="205" y="41" width="22" height="22"/>
-<g fill="#7ba4f7" transform="translate(241 57) scale(0.0155 -0.0155)"><use href="#g17" x="0"/><use href="#g3" x="642"/><use href="#g18" x="1201"/><use href="#g1" x="1780"/><use href="#g19" x="2321"/><use href="#g20" x="2741"/><use href="#g1" x="3300"/><use href="#g5" x="3838"/><use href="#g1" x="4188"/><use href="#g4" x="4729"/><use href="#g21" x="5200"/><use href="#g22" x="5700"/><use href="#g20" x="5939"/><use href="#g4" x="6498"/><use href="#g22" x="6969"/><use href="#g23" x="7208"/><use href="#g1" x="7787"/><use href="#g5" x="8588"/><use href="#g24" x="8948"/><use href="#g1" x="9507"/><use href="#g25" x="10308"/><use href="#g4" x="10566"/><use href="#g5" x="11037"/><use href="#g22" x="11397"/><use href="#g26" x="11636"/><use href="#g27" x="12470"/><use href="#g1" x="13308"/><use href="#g4" x="13849"/><use href="#g24" x="14320"/></g>
+<rect x="200" y="36" width="1050" height="330" rx="14" fill="#0f1210"/>
+<rect x="200" y="36" width="1050" height="330" rx="14" fill="#7ba4f7" fill-opacity="0.055"/>
+<rect x="200" y="36" width="1050" height="330" rx="14" fill="none" stroke="#7ba4f7" stroke-opacity="0.4" stroke-width="1.6"/>
+<rect x="208" y="43" width="24" height="24" rx="5" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+<use href="#logo-kubernetes" x="212" y="47" width="16" height="16"/>
+<g fill="#7ba4f7" transform="translate(241 60.5) scale(0.0160 -0.0160)"><use href="#g17" x="0"/><use href="#g3" x="642"/><use href="#g18" x="1201"/><use href="#g1" x="1780"/><use href="#g19" x="2321"/><use href="#g20" x="2741"/><use href="#g1" x="3300"/><use href="#g5" x="3838"/><use href="#g1" x="4188"/><use href="#g4" x="4729"/><use href="#g21" x="5200"/><use href="#g22" x="5700"/><use href="#g20" x="5939"/><use href="#g4" x="6498"/><use href="#g22" x="6969"/><use href="#g23" x="7208"/><use href="#g1" x="7787"/><use href="#g5" x="8588"/><use href="#g24" x="8948"/><use href="#g1" x="9507"/><use href="#g25" x="10308"/><use href="#g4" x="10566"/><use href="#g5" x="11037"/><use href="#g22" x="11397"/><use href="#g26" x="11636"/><use href="#g27" x="12470"/><use href="#g1" x="13308"/><use href="#g4" x="13849"/><use href="#g24" x="14320"/></g>
 <rect x="299" y="119" width="62" height="62" rx="10.540000000000001" fill="#ffffff" stroke="#ffffff" stroke-width="1.5"/>
 <use href="#logo-istio" x="310.78" y="130.78" width="38.44" height="38.44"/>
 <g fill="#f4f6f3" transform="translate(267.31 201.7) scale(0.0180 -0.0180)"><use href="#g28" x="0"/><use href="#g29" x="752"/><use href="#g30" x="1282"/><use href="#g31" x="1812"/><use href="#g26" x="2391"/><use href="#g22" x="2965"/><use href="#g20" x="3204"/><use href="#g5" x="3763"/><use href="#g31" x="4383"/><use href="#g19" x="4962"/><use href="#g26" x="5355"/><use href="#g32" x="5902"/><use href="#g30" x="6436"/></g>
@@ -54,49 +56,49 @@
 <g fill="#f4f6f3" transform="translate(1004 287.08) scale(0.0180 -0.0180)"><use href="#g44" x="0"/><use href="#g19" x="661"/><use href="#g45" x="1059"/><use href="#g26" x="1568"/><use href="#g0" x="2402"/><use href="#g26" x="2987"/><use href="#g36" x="3561"/><use href="#g36" x="3834"/><use href="#g26" x="4107"/><use href="#g3" x="4681"/><use href="#g5" x="5240"/><use href="#g4" x="5600"/></g>
 <g fill="#a6afa6" transform="translate(1004 306.92) scale(0.0155 -0.0155)"><use href="#g35" x="0"/><use href="#g7" x="518"/><use href="#g8" x="1065"/><use href="#g35" x="1605"/><use href="#g38" x="2123"/><use href="#g11" x="2655"/><use href="#g8" x="3385"/><use href="#g43" x="3915"/><use href="#g8" x="4422"/><use href="#g39" x="4962"/><use href="#g46" x="5369"/><use href="#g47" x="6150"/><use href="#g48" x="6710"/><use href="#g11" x="7530"/><use href="#g13" x="8000"/></g>
 <g fill="#a6afa6" transform="translate(1004 326.76) scale(0.0155 -0.0155)"><use href="#g11" x="0"/><use href="#g7" x="470"/><use href="#g12" x="1017"/><use href="#g42" x="1243"/><use href="#g6" x="1578"/><use href="#g11" x="1924"/><use href="#g6" x="2654"/><use href="#g39" x="3000"/><use href="#g33" x="3394"/><use href="#g42" x="3934"/><use href="#g42" x="4179"/><use href="#g12" x="4504"/><use href="#g35" x="4730"/></g>
-<path d="M125 150L295 150" fill="none" stroke="#6b9cea" stroke-width="1.9"/>
+<path d="M125 150L295 150" fill="none" stroke="#6b9cea" stroke-width="2.1"/>
 <path d="M295 150L284 154.62L287 150L284 145.38Z" fill="#6b9cea"/>
-<path d="M361 140L462 140Q470 140 470 132L470 118Q470 110 478 110L585 110" fill="none" stroke="#6b9cea" stroke-width="1.9"/>
+<path d="M361 140L459 140Q470 140 470 129L470 121Q470 110 481 110L585 110" fill="none" stroke="#6b9cea" stroke-width="2.1"/>
 <path d="M585 110L574 114.62L577 110L574 105.38Z" fill="#6b9cea"/>
-<rect x="511.03" y="99.62" width="37.95" height="20.75" rx="3" fill="#0f1210"/>
+<rect x="508.03" y="98.62" width="43.95" height="22.75" rx="10" fill="#0f1210"/>
 <g fill="#6b9cea" transform="translate(516.03 114.88) scale(0.0150 -0.0150)"><use href="#g49" x="0"/><use href="#g50" x="560"/><use href="#g51" x="1120"/></g>
-<path d="M361 160L462 160Q470 160 470 168L470 212Q470 220 478 220L585 220" fill="none" stroke="#62c48d" stroke-width="1.9"/>
+<path d="M361 160L459 160Q470 160 470 171L470 209Q470 220 481 220L585 220" fill="none" stroke="#62c48d" stroke-width="2.1"/>
 <path d="M585 220L574 224.62L577 220L574 215.38Z" fill="#62c48d"/>
-<rect x="515.23" y="209.62" width="29.55" height="20.75" rx="3" fill="#0f1210"/>
+<rect x="512.23" y="208.62" width="35.55" height="22.75" rx="10" fill="#0f1210"/>
 <g fill="#62c48d" transform="translate(520.23 224.88) scale(0.0150 -0.0150)"><use href="#g50" x="0"/><use href="#g51" x="560"/></g>
-<path d="M806 110L852 110Q860 110 860 118L860 142Q860 150 868 150L929 150" fill="none" stroke="#d27fbd" stroke-width="1.9"/>
+<path d="M806 110L849 110Q860 110 860 121L860 139Q860 150 871 150L929 150" fill="none" stroke="#d27fbd" stroke-width="2.1"/>
 <path d="M929 150L918 154.62L921 150L918 145.38Z" fill="#d27fbd"/>
-<path d="M806 220L852 220Q860 220 860 212L860 178Q860 170 868 170L929 170" fill="none" stroke="#d27fbd" stroke-width="1.9"/>
+<path d="M806 220L849 220Q860 220 860 209L860 181Q860 170 871 170L929 170" fill="none" stroke="#d27fbd" stroke-width="2.1"/>
 <path d="M929 170L918 174.62L921 170L918 165.38Z" fill="#d27fbd"/>
-<path d="M960 265L960 195" fill="none" stroke="#8f998f" stroke-width="1.9"/>
+<path d="M960 265L960 195" fill="none" stroke="#8f998f" stroke-width="2.1"/>
 <path d="M960 195L964.62 206L960 203L955.38 206Z" fill="#8f998f"/>
-<path d="M925 300L338 300Q330 300 330 292L330 250" fill="none" stroke="#8f998f" stroke-width="1.9" stroke-dasharray="6 4"/>
+<path d="M925 300L341 300Q330 300 330 289L330 250" fill="none" stroke="#8f998f" stroke-width="2.1" stroke-dasharray="6 4"/>
 <path d="M330 250L334.62 261L330 258L325.38 261Z" fill="#8f998f"/>
-<rect x="529.47" y="289.62" width="61.06" height="20.75" rx="3" fill="#0f1210"/>
+<rect x="526.47" y="288.62" width="67.06" height="22.75" rx="10" fill="#0f1210"/>
 <g fill="#8f998f" transform="translate(534.47 304.88) scale(0.0150 -0.0150)"><use href="#g52" x="0"/><use href="#g53" x="748"/><use href="#g54" x="1288"/><use href="#g55" x="1520"/><use href="#g56" x="2037"/><use href="#g57" x="2580"/><use href="#g58" x="2933"/></g>
 <g fill="#f4f6f3" transform="translate(40 416) scale(0.0170 -0.0170)"><use href="#g0" x="0"/><use href="#g26" x="585"/><use href="#g36" x="1159"/><use href="#g36" x="1432"/><use href="#g26" x="1705"/><use href="#g3" x="2279"/><use href="#g5" x="2838"/><use href="#g4" x="3458"/><use href="#g5" x="3929"/><use href="#g1" x="4279"/><use href="#g31" x="4820"/><use href="#g4" x="5399"/></g>
 <rect x="40" y="434" width="150" height="26" rx="4" fill="#171b18" stroke="#2a302b" stroke-width="1.2"/>
 <rect x="40" y="434" width="7.5" height="26" rx="4" fill="#62c48d"/>
 <g fill="#f4f6f3" transform="translate(40 484) scale(0.0160 -0.0160)"><use href="#g59" x="0"/><use href="#g60" x="560"/></g>
 <g fill="#a6afa6" transform="translate(40 505) scale(0.0145 -0.0145)"><use href="#g61" x="0"/><use href="#g62" x="560"/><use href="#g48" x="800"/><use href="#g41" x="1620"/><use href="#g12" x="2448"/><use href="#g34" x="2674"/><use href="#g63" x="3221"/><use href="#g6" x="3768"/><use href="#g8" x="4104"/><use href="#g11" x="4644"/><use href="#g14" x="5374"/><use href="#g39" x="5951"/><use href="#g41" x="6618"/><use href="#g14" x="7446"/><use href="#g39" x="8023"/><use href="#g8" x="8402"/></g>
-<path d="M192 447L218 447" fill="none" stroke="#8f998f" stroke-width="1.9"/>
+<path d="M192 447L218 447" fill="none" stroke="#8f998f" stroke-width="2.1"/>
 <path d="M218 447L207 451.62L210 447L207 442.38Z" fill="#8f998f"/>
 <rect x="220" y="434" width="150" height="26" rx="4" fill="#171b18" stroke="#2a302b" stroke-width="1.2"/>
 <rect x="220" y="434" width="37.5" height="26" rx="4" fill="#62c48d"/>
 <g fill="#f4f6f3" transform="translate(220 484) scale(0.0160 -0.0160)"><use href="#g64" x="0"/><use href="#g59" x="560"/><use href="#g60" x="1120"/></g>
 <g fill="#a6afa6" transform="translate(220 505) scale(0.0145 -0.0145)"><use href="#g61" x="0"/><use href="#g62" x="560"/><use href="#g48" x="800"/><use href="#g41" x="1620"/><use href="#g12" x="2448"/><use href="#g34" x="2674"/><use href="#g63" x="3221"/><use href="#g6" x="3768"/><use href="#g8" x="4104"/><use href="#g11" x="4644"/><use href="#g14" x="5374"/><use href="#g39" x="5951"/><use href="#g41" x="6618"/><use href="#g14" x="7446"/><use href="#g39" x="8023"/><use href="#g8" x="8402"/></g>
-<path d="M372 447L398 447" fill="none" stroke="#8f998f" stroke-width="1.9"/>
+<path d="M372 447L398 447" fill="none" stroke="#8f998f" stroke-width="2.1"/>
 <path d="M398 447L387 451.62L390 447L387 442.38Z" fill="#8f998f"/>
 <rect x="400" y="434" width="150" height="26" rx="4" fill="#171b18" stroke="#2a302b" stroke-width="1.2"/>
 <rect x="400" y="434" width="75" height="26" rx="4" fill="#62c48d"/>
 <g fill="#f4f6f3" transform="translate(400 484) scale(0.0160 -0.0160)"><use href="#g59" x="0"/><use href="#g65" x="560"/><use href="#g60" x="1120"/></g>
 <g fill="#a6afa6" transform="translate(400 505) scale(0.0145 -0.0145)"><use href="#g61" x="0"/><use href="#g62" x="560"/><use href="#g48" x="800"/><use href="#g41" x="1620"/><use href="#g12" x="2448"/><use href="#g34" x="2674"/><use href="#g63" x="3221"/><use href="#g6" x="3768"/><use href="#g8" x="4104"/><use href="#g11" x="4644"/><use href="#g14" x="5374"/><use href="#g39" x="5951"/><use href="#g41" x="6618"/><use href="#g14" x="7446"/><use href="#g39" x="8023"/><use href="#g8" x="8402"/></g>
-<path d="M552 447L578 447" fill="none" stroke="#8f998f" stroke-width="1.9"/>
+<path d="M552 447L578 447" fill="none" stroke="#8f998f" stroke-width="2.1"/>
 <path d="M578 447L567 451.62L570 447L567 442.38Z" fill="#8f998f"/>
 <rect x="580" y="434" width="150" height="26" rx="4" fill="#171b18" stroke="#2a302b" stroke-width="1.2"/>
 <rect x="580" y="434" width="150" height="26" rx="4" fill="#62c48d"/>
 <g fill="#f4f6f3" transform="translate(580 484) scale(0.0160 -0.0160)"><use href="#g66" x="0"/><use href="#g65" x="560"/><use href="#g65" x="1120"/><use href="#g60" x="1680"/></g>
-<rect x="790" y="412" width="460" height="104" rx="8" fill="#171b18" stroke="#2a302b" stroke-width="1.2"/>
+<rect x="790" y="412" width="460" height="104" rx="12" fill="#171b18"/>
 <g fill="#f4f6f3" transform="translate(806 440) scale(0.0170 -0.0170)"><use href="#g67" x="0"/><use href="#g1" x="851"/><use href="#g5" x="1389"/><use href="#g19" x="1749"/><use href="#g22" x="2169"/><use href="#g68" x="2408"/><use href="#g4" x="2929"/><use href="#g68" x="3660"/><use href="#g26" x="4181"/><use href="#g27" x="4755"/><use href="#g31" x="5593"/><use href="#g29" x="6172"/><use href="#g19" x="6716"/><use href="#g1" x="7109"/><use href="#g23" x="7650"/><use href="#g21" x="8229"/><use href="#g31" x="8729"/><use href="#g1" x="9308"/><use href="#g19" x="9849"/><use href="#g26" x="10529"/><use href="#g31" x="11103"/><use href="#g1" x="11682"/><use href="#g19" x="12223"/><use href="#g29" x="12632"/><use href="#g5" x="13176"/><use href="#g22" x="13536"/><use href="#g26" x="13775"/><use href="#g20" x="14349"/><use href="#g29" x="15168"/><use href="#g20" x="15712"/><use href="#g23" x="16271"/><use href="#g26" x="17110"/><use href="#g37" x="17668"/><use href="#g1" x="18182"/><use href="#g19" x="18723"/><use href="#g29" x="19132"/><use href="#g36" x="19676"/><use href="#g36" x="19949"/></g>
 <g fill="#a6afa6" transform="translate(806 465) scale(0.0150 -0.0150)"><use href="#g69" x="0"/><use href="#g39" x="585"/><use href="#g39" x="992"/><use href="#g14" x="1371"/><use href="#g39" x="1948"/><use href="#g13" x="2306"/><use href="#g39" x="2806"/><use href="#g8" x="3185"/><use href="#g70" x="3725"/><use href="#g8" x="3951"/><use href="#g35" x="4491"/><use href="#g6" x="5009"/><use href="#g12" x="5355"/><use href="#g14" x="5581"/><use href="#g34" x="6158"/><use href="#g33" x="6965"/><use href="#g34" x="7505"/><use href="#g71" x="8052"/><use href="#g11" x="8899"/><use href="#g16" x="9369"/><use href="#g14" x="9634"/><use href="#g9" x="10206"/><use href="#g72" x="10954"/><use href="#g39" x="11281"/><use href="#g8" x="11660"/><use href="#g73" x="12200"/><use href="#g63" x="12787"/><use href="#g8" x="13334"/><use href="#g11" x="13874"/><use href="#g6" x="14344"/><use href="#g39" x="14950"/><use href="#g33" x="15344"/><use href="#g6" x="15884"/><use href="#g8" x="16220"/><use href="#g11" x="16760"/><use href="#g74" x="17230"/></g>
 <g fill="#a6afa6" transform="translate(806 486.3) scale(0.0150 -0.0150)"><use href="#g35" x="0"/><use href="#g39" x="518"/><use href="#g33" x="912"/><use href="#g11" x="1452"/><use href="#g7" x="1922"/><use href="#g8" x="2469"/><use href="#g11" x="3009"/><use href="#g74" x="3479"/><use href="#g33" x="3979"/><use href="#g34" x="4519"/><use href="#g71" x="5066"/><use href="#g16" x="5913"/><use href="#g8" x="6178"/><use href="#g71" x="6718"/><use href="#g75" x="7305"/><use href="#g8" x="7810"/><use href="#g39" x="8350"/><use href="#g10" x="9017"/><use href="#g33" x="9604"/><use href="#g16" x="10144"/><use href="#g33" x="10409"/><use href="#g34" x="10949"/><use href="#g35" x="11496"/><use href="#g8" x="12014"/><use href="#g35" x="12814"/><use href="#g7" x="13332"/><use href="#g8" x="13879"/><use href="#g35" x="14419"/><use href="#g38" x="14937"/><use href="#g11" x="15469"/></g>
