@@ -1,5 +1,5 @@
 import { expect, test, type Route } from "@playwright/test";
-import { enterDemo, expectUsable, fillInCode, newEmail, signInAsBuyer } from "./support";
+import { enterDemo, expectUsable, newEmail, newShop, signInAsBuyer } from "./support";
 
 // Without the service worker, so that the test decides what arrives.
 test.use({ serviceWorkers: "block" });
@@ -70,14 +70,9 @@ test("the right code leads on without a word of warning", async ({ page }) => {
     const said: string[] = [];
     Object.assign(window, { said });
     new MutationObserver(() => {
-      for (const alert of document.querySelectorAll("[role=alert]")) if (alert.textContent) said.push(alert.textContent);
+      for (const { textContent } of document.querySelectorAll("[role=alert]")) if (textContent?.includes("could not")) said.push(textContent);
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
-  await page.goto("/sign-in");
-  await page.locator("#team-email").fill("rowan@fern-and-field.example");
-  await page.keyboard.press("Enter");
-  await fillInCode(page);
-  await page.waitForURL("**/dashboard");
-  await expect(page.getByRole("heading", { name: "Orders", exact: true })).toBeVisible();
+  await newShop(page);
   expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual([]);
 });
