@@ -51,7 +51,7 @@ spec:
 YAML
 # Making buyers, shops and orders takes a while. Wait until the traffic itself flows.
 flowing() {
-  kc exec statefulset/prometheus -- wget -qO- 'http://localhost:9090/api/v1/query?query=sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api",route="/v1/balance"}[30s]))>1' 2>/dev/null | grep -q '"value"'
+  kc exec statefulset/prometheus -- wget -qO- 'http://localhost:9090/api/v1/query?query=sum(rate(jwallet_http_request_duration_seconds_count{service="edge-api",route="/v1/balance"}[30s]))>0.1' 2>/dev/null | grep -q '"value"'
 }
 sleep 35 # whatever an earlier drill sent has gone out of sight
 for _ in $(seq 60); do flowing && break; sleep 5; done

@@ -13,6 +13,10 @@
 # The platform keeps its fee: the merchant bears the whole refunded amount.
 module Refunds
   TABLE = Sequel[:payments][:refunds]
+  # Names the index: while there are few refunds, the database would rather read
+  # the one on the status from end to end, and then refunds of different
+  # payments at the same moment wait for each other until some are given up.
+  BY_PAYMENT = Sequel.lit("payments.refunds@refunds_by_payment").freeze
   EVENTS_TOPIC = "jwallet.payments.v1"
   REASON_MAX = 500
 
@@ -103,7 +107,7 @@ module Refunds
   # What is still refundable on a payment, in minor units. PENDING card
   # refunds count as refunded until they fail.
   def remaining(db, payment)
-    payment[:amount] - db[TABLE].where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED]).sum(:amount).to_i
+    payment[:amount] - db.from(BY_PAYMENT).where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED]).sum(:amount).to_i
   end
 
   # How much of a refund of value goes back to the buyer's reward rather than
@@ -112,8 +116,8 @@ module Refunds
   def reward_share(db, payment, value)
     return 0 if payment[:reward_amount].zero?
 
-    returned = db[TABLE].where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED])
-                        .get { coalesce(sum(amount - reward_amount), 0) }.to_i
+    returned = db.from(BY_PAYMENT).where(payment_id: payment[:id], status: %w[PENDING SUCCEEDED])
+                 .get { coalesce(sum(amount - reward_amount), 0) }.to_i
     money_left = payment[:amount] - payment[:reward_amount] - returned
     [value - money_left, 0].max
   end
