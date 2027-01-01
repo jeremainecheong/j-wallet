@@ -56,7 +56,7 @@ async function Accounting(asked: Asked) {
           <h2 className="text-muted-foreground text-sm">
             {name} for {program}
           </h2>
-          <p className="font-display mt-2 text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">{headline(journal.data.length, by, name, needed.length === 0)}</p>
+          <p className="font-display mt-2 text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">{headline(journal.data.length, by, name, needed.length === 0)}</p>
           <p className="text-muted-foreground mt-3 max-w-xl text-pretty">
             {month.over ? "Every entry balances and adds up to your statement." : `${name} is not over yet. Wait for the last day before you bring it in, or it will be there twice.`}
           </p>
@@ -172,7 +172,7 @@ function Steps({ program }: { program: Program }) {
       <ol className="grid gap-6 md:grid-cols-3">
         {STEPS[program].map((step, i) => (
           <li key={step} className="border-t pt-4 text-pretty">
-            <span aria-hidden className="tabular text-primary mb-2 block text-3xl font-semibold tracking-tight">{i + 1}</span>
+            <span aria-hidden className="text-primary mb-2 block text-3xl font-figure">{i + 1}</span>
             {step}
           </li>
         ))}

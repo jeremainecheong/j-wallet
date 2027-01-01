@@ -17,7 +17,7 @@ export function OperatorSignIn() {
   return (
     <>
       <div className="mb-8">
-        <h1 className="font-display text-[2.35rem] leading-[1.02] md:text-[2.75rem]">Staff sign-in</h1>
+        <h1 className="font-display text-[2.35rem] leading-[0.92] md:text-[2.75rem]">Staff sign-in</h1>
         <p className="text-muted-foreground mt-3.5 text-pretty">Everything you open in the console is recorded under your name.</p>
       </div>
       <Form action={action} className="grid gap-5">

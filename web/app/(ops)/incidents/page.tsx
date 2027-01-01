@@ -46,7 +46,7 @@ async function Desk() {
       <section aria-label="What the page says" className="flex flex-wrap items-end justify-between gap-6 border-t pt-7">
         <div>
           <p className="text-muted-foreground text-sm">The page says</p>
-          <p className="font-display mt-2 text-[2.2rem] leading-[1.04] text-balance big-text:text-[11vw] md:text-[3.5rem]">{headline(status, now)}</p>
+          <p className="font-display mt-2 text-[2.2rem] leading-[0.94] text-balance big-text:text-[11vw] md:text-[3.5rem]">{headline(status, now)}</p>
           {status?.checked_at && (
             <p className="text-muted-foreground mt-3 text-sm">
               Last checked <Time at={seconds(status.checked_at)} />

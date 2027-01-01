@@ -84,10 +84,10 @@ function RequestCard({ request }: { request: MoneyRequest }) {
       <h1 className="mt-5 text-lg text-balance">
         <span className="font-semibold wrap-anywhere">{request.requesterEmail}</span> {request.status === "OPEN" ? "asks" : "asked"} you for
       </h1>
-      <p className={cn("tabular mt-2 leading-none font-[650] tracking-[-0.045em] big-text:text-[13vw]", formatMoney(request.amount).length > 7 ? "text-[3.5rem] md:text-[4.5rem]" : "text-[4.25rem] md:text-[5.25rem]")} data-testid="request-amount">
+      <p className={cn("mt-2 leading-none font-figure big-text:text-[13vw]", formatMoney(request.amount).length > 7 ? "text-[3.5rem] md:text-[4.5rem]" : "text-[4.25rem] md:text-[5.25rem]")} data-testid="request-amount">
         {formatMoney(request.amount)}
       </p>
-      {(request.note || request.merchantName) && <p className="font-display mt-5 text-[1.5rem] leading-tight text-balance break-words">{request.note || request.merchantName}</p>}
+      {(request.note || request.merchantName) && <p className="font-display mt-5 text-[1.5rem] leading-[1.02] text-balance break-words">{request.note || request.merchantName}</p>}
       <p className="text-vault-muted mt-2">
         {[request.note && request.merchantName && `Paid at ${request.merchantName}`, share && `Your share of ${formatMoney(request.total)}`].filter(Boolean).join(" · ")}
       </p>
@@ -189,7 +189,7 @@ function Pay({
     return (
       <div className="grid gap-5">
         <div>
-          <h2 className="font-display text-[2rem] leading-tight">Who is it from?</h2>
+          <h2 className="font-display text-[2rem] leading-[1.02]">Who is it from?</h2>
           <p className="text-muted-foreground mt-2">Add your name once, then you can pay anyone.</p>
         </div>
         <ProfileForm profile={null} submitLabel="Continue" onSaved={replace} />
@@ -311,7 +311,7 @@ function Message({ title, body, children, testId, paid = false }: { title: strin
       ) : (
         <ArtIcon name="envelope" className="mb-4" />
       )}
-      <h2 className="font-display text-[2rem] leading-tight text-balance">{title}</h2>
+      <h2 className="font-display text-[2rem] leading-[1.02] text-balance">{title}</h2>
       <p className="text-muted-foreground mt-2.5 mb-7 max-w-sm text-lg text-pretty">{body}</p>
       {children}
     </div>

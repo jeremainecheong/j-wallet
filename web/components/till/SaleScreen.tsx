@@ -116,7 +116,7 @@ function Showing({
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="max-lg:text-center">
           <p className="text-muted-foreground mb-2 text-lg">{name}</p>
-          <h1 className="tabular big-text:text-[14vw] text-7xl leading-none font-semibold tracking-[-0.045em] lg:text-[6.25rem]">{restMoney(sale.subtotal, sale.currency)}</h1>
+          <h1 className="big-text:text-[14vw] text-7xl leading-none font-figure lg:text-[6.25rem]">{restMoney(sale.subtotal, sale.currency)}</h1>
           <div role="status" className="mt-5">
             <p className="flex items-center gap-2.5 text-lg font-medium max-lg:justify-center">
               {online ? (
@@ -246,7 +246,7 @@ function PaidScreen({ sale, checked, onNext }: { sale: Sale; checked: boolean; o
       </span>
       <div>
         <h1 className="font-display text-4xl">Paid</h1>
-        <p className="tabular big-text:text-[14vw] mt-3 text-7xl leading-none font-semibold tracking-[-0.045em] md:text-[8.25rem]">{restMoney(amount, sale.currency)}</p>
+        <p className="big-text:text-[14vw] mt-3 text-7xl leading-none font-figure md:text-[8.25rem]">{restMoney(amount, sale.currency)}</p>
         <p className="text-muted-foreground mt-4 text-pretty">
           {checked
             ? "Confirmed by the number on the customer's phone. The sale shows in your list once the till is connected again."

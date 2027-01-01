@@ -17,7 +17,7 @@ export function Stories() {
   return (
     <>
       <section aria-labelledby="marvels" className="mx-auto max-w-6xl px-5 pt-20 md:pt-32">
-        <h2 id="marvels" className="font-display max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[4rem]">
+        <h2 id="marvels" className="font-display max-w-3xl text-[2.6rem] leading-[0.94] text-balance md:text-[4rem]">
           The marvels are what you never notice
         </h2>
         <ul className="mt-10 grid gap-x-16 md:mt-14 md:grid-cols-2">
@@ -33,7 +33,7 @@ export function Stories() {
       </section>
       {CHAPTERS.map(({ title, stories }) => (
         <section key={title} aria-label={title} className="mx-auto max-w-6xl px-5 pt-20 md:pt-32">
-          <h2 className="font-display text-[2.6rem] leading-[1.04] text-balance md:text-[4rem]">{title}</h2>
+          <h2 className="font-display text-[2.6rem] leading-[0.94] text-balance md:text-[4rem]">{title}</h2>
           <div className="mt-10 md:mt-16">
             {stories.map((story) => (
               <Told key={story.id} story={story} />
@@ -43,7 +43,7 @@ export function Stories() {
       ))}
       {REST.length > 0 && (
         <section aria-labelledby="more-results" className="mx-auto max-w-6xl px-5 pt-20 md:pt-32">
-          <h2 id="more-results" className="font-display text-[2rem] leading-[1.08] md:text-[2.75rem]">Also measured</h2>
+          <h2 id="more-results" className="font-display text-[2rem] leading-[0.97] md:text-[2.75rem]">Also measured</h2>
           <div className="mt-8 grid gap-x-16 gap-y-10 md:grid-cols-2">
             {REST.map((one) => (
               <Result key={one.id} result={one} />
@@ -59,7 +59,7 @@ function Told({ story: { id, title, trouble, did, picture: Picture, results, try
   return (
     <article id={id} aria-labelledby={`${id}-title`} className="grid scroll-mt-6 grid-cols-1 gap-x-20 gap-y-10 border-t py-12 md:py-20 lg:grid-cols-2">
       <div className="max-w-xl">
-        <h3 id={`${id}-title`} className="font-display text-[1.9rem] leading-[1.1] text-balance md:text-[2.4rem]">
+        <h3 id={`${id}-title`} className="font-display text-[1.9rem] leading-[0.98] text-balance md:text-[2.4rem]">
           {title}
         </h3>
         <p className="mt-5 text-lg leading-relaxed text-pretty">{trouble}</p>

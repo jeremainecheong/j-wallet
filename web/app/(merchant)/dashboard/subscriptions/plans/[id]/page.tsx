@@ -68,7 +68,7 @@ async function PlanDetail({ params, searchParams }: { params: Params; searchPara
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-3xl leading-[1.1] break-words md:text-[2.25rem]">{plan.name}</h1>
+          <h1 className="font-display text-3xl leading-[0.98] break-words md:text-[2.25rem]">{plan.name}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem]">
             <span className="text-foreground font-medium">{termsText(plan)}</span>
             {plan.includes && <span className="text-foreground font-medium">{planIncludes(plan)}</span>}

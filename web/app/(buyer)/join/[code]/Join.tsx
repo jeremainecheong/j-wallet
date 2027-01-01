@@ -178,7 +178,7 @@ function Waiting() {
   return (
     <div className="py-4" role="status">
       <Loader2 className="mb-5 size-9 animate-spin" aria-hidden />
-      <h2 className="font-display text-[2rem] leading-[1.06]">Paying with your card</h2>
+      <h2 className="font-display text-[2rem] leading-[0.95]">Paying with your card</h2>
       <p className="text-muted-foreground mt-3 max-w-sm text-lg text-pretty">This takes a few seconds. Your bank may ask you to confirm.</p>
     </div>
   );
@@ -198,7 +198,7 @@ function Joined({ subscription }: { subscription: Subscription }) {
         <span aria-hidden className={PAID_TICK}>
           <Check />
         </span>
-        <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[1.04] text-balance outline-none md:text-[3.75rem]">
+        <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none md:text-[3.75rem]">
           You are in.
         </h1>
         <p className="rise-in text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>

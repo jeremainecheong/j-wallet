@@ -5,7 +5,7 @@ export function FirstVisit() {
   return (
     <section aria-labelledby="first-visit" className="surface space-y-5 p-5" data-testid="first-visit">
       <div>
-        <h2 id="first-visit" className="font-display text-xl leading-tight text-balance">
+        <h2 id="first-visit" className="font-display text-xl leading-[1.02] text-balance">
           Your first stamp is one visit away
         </h2>
         <p className="text-muted-foreground mt-2 text-sm text-pretty">

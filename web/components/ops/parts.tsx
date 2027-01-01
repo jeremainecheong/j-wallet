@@ -40,7 +40,7 @@ export function OpsHead({ title, waiting, children }: { title: React.ReactNode; 
   return (
     <header className="grid items-start gap-x-14 gap-y-7 md:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <h1 className="font-display text-3xl leading-[1.06] break-words md:text-[2.25rem]">{title}</h1>
+        <h1 className="font-display text-3xl leading-[0.95] break-words md:text-[2.25rem]">{title}</h1>
         {children && <div className="text-muted-foreground mt-3 max-w-2xl text-[0.95rem] text-pretty">{children}</div>}
       </div>
       {waiting && <Suspense fallback={<Skeleton className="h-16 w-56 rounded-[1.25rem]" />}>{waiting}</Suspense>}

@@ -81,7 +81,7 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
             </p>
           </div>
           <div aria-live="polite" className="mt-auto">
-            <h1 className="font-display text-[2.5rem] leading-[1.04] text-balance @3xl:text-[3.5rem]" data-testid="order-state">
+            <h1 className="font-display text-[2.5rem] leading-[0.94] text-balance @3xl:text-[3.5rem]" data-testid="order-state">
               {title}
             </h1>
             <p className="mt-3 text-[1.05rem] text-pretty">{text}</p>

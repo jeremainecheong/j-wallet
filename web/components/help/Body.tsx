@@ -18,7 +18,7 @@ function Part({ block }: { block: Block }) {
   if (typeof block === "string") return <p className="text-pretty">{words(block)}</p>;
   if ("heading" in block) {
     return (
-      <h2 id={slugify(block.heading)} className="font-display scroll-mt-20 pt-7 text-[1.6rem] leading-tight">
+      <h2 id={slugify(block.heading)} className="font-display scroll-mt-20 pt-7 text-[1.6rem] leading-[1.02]">
         {block.heading}
       </h2>
     );

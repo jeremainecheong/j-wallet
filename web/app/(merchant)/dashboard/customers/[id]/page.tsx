@@ -63,7 +63,7 @@ async function Customer(params: Params) {
         <div className="flex items-center gap-5 p-6 md:gap-8 md:p-8">
           <BigCoin name={customer.name ?? customer.email ?? customer.code} className="@container w-24 shrink-0 md:w-36" />
           <div className="min-w-0">
-            <h1 className="font-display text-3xl leading-[1.1] break-words md:text-[2.5rem]">{name}</h1>
+            <h1 className="font-display text-3xl leading-[0.98] break-words md:text-[2.5rem]">{name}</h1>
             <p className="text-vault-muted mt-2 text-sm break-words">{(customer.name ? customer.email : customer.email && "Has not told jwallet their name.") ?? whyNoName(customer.shared, contacts)}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <span className="[&>*]:border-white/20 [&>*]:bg-white/8 [&>*]:text-vault-foreground">

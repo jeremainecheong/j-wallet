@@ -223,6 +223,10 @@ Read it before changing a screen.
 49. **Race two ledgers** (`/demo/race`). Two fields of dots, one for the database and one for our own ledger, filling at the speed of a real run. Nothing is sped up or slowed
     down: waiting for the second one is the point, and there is a way to skip it. It is always a recording, so the page says so and names the day before anybody presses the button.
     The figure at the end is worked out from the recording, and stands next to what it does not mean: jwallet itself would not become that much faster.
-50. **Lose a whole region** (`/demo/region`). A map of dots with three places on it, where they really are. White is the one that leads, a dashed ring the one that is lost, and a ring
+50. **Lose a whole region** (`/demo/region`). A map of dots with three places on it, where they really are. Yellow is the one that leads, a dashed ring the one that is lost, and a ring
     goes out for everybody who is told yes. Under it a line for each of them, so that the hole is seen before its length is read. Every choice plays a run of its own at its real speed. The page
     says, before and after, that the regions were simulated on one machine.
+51. **Large text.** Somebody who has set text to double size on a phone gets the `big-text:` variant (a screen narrower than 18rem). Headings and
+    amounts are then sized by the screen (`vw`), because they are large already and their longest word has to fit. Buttons may take two lines, columns
+    go under each other, a panel that floats over a demo comes after it instead, and a long name in a header gives way to a short one. No page scrolls
+    sideways, and nothing that matters is cut off.

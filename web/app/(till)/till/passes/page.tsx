@@ -28,7 +28,7 @@ async function Passes(team: Team) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       <ArtIcon name="card" className="mb-5 size-40" />
-      <h2 className="font-display text-[2.1rem] leading-[1.06]">Sell a pass</h2>
+      <h2 className="font-display text-[2.1rem] leading-[0.95]">Sell a pass</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Make a subscription that includes something, such as eight classes a month. Members use it here with one tap on their phone.</p>
       {can(team, "payments.manage") && (
         <Button asChild className="mt-5">

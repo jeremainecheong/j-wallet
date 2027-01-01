@@ -60,7 +60,7 @@ async function Website({ searchParams }: Props) {
       <div className="space-y-14">
         <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
           <ArtIcon name="bag" className="mb-5 size-40" />
-          <h2 className="font-display text-[2.1rem] leading-[1.06]">First, something to sell</h2>
+          <h2 className="font-display text-[2.1rem] leading-[0.95]">First, something to sell</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
             A button sells one thing at one price, or whatever people like to give. Make a payment link for it, and the button appears here.
           </p>
@@ -74,7 +74,7 @@ async function Website({ searchParams }: Props) {
       <Builder links={links} origin={origin} start={links.find((link) => link.id === asked)?.id ?? links[0].id} />
       {!account.livemode && <TestMode />}
       <section className="space-y-5">
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">Where to paste it</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">Where to paste it</h2>
         <WhereToPaste />
       </section>
       <WooCommerce api={API} />
@@ -112,7 +112,7 @@ function TestMode() {
   return (
     <section className="bg-accent grid grid-cols-1 gap-x-14 gap-y-8 rounded-[1.75rem] p-6 md:grid-cols-2 md:p-10">
       <div>
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">You are in test mode</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">You are in test mode</h2>
         <p className="text-muted-foreground mt-3 max-w-md text-pretty">
           Real cards are refused and no money moves, so put the button on your site and buy from yourself as often as you like. Refund a sale, lose
           one to a decline, answer a dispute: it all plays out as it would for real.

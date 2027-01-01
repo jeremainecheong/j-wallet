@@ -76,7 +76,7 @@ export function GiveCard({ code, shop }: { code: string; shop: GiftShop }) {
     <div className="grid items-start gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <GiftFace shop={shop.merchantName} amount={"amount" in amount ? formatMoney(amount.amount) : formatMoney({ ...shop.least, amountMinor: "0" })} {...words} className="lg:sticky lg:top-24" />
       <div>
-        <h1 className="font-display text-[2.35rem] leading-[1.04] text-balance break-words md:text-[2.75rem]">Give a gift card for {shop.merchantName}</h1>
+        <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance break-words md:text-[2.75rem]">Give a gift card for {shop.merchantName}</h1>
         <p className="text-muted-foreground mt-3 mb-8 text-lg text-pretty">They can spend it all at once or bit by bit. It never runs out.</p>
       <form
         className="space-y-7"

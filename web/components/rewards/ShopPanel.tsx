@@ -35,7 +35,7 @@ export function ShopPanel({ name, line, words, children, className, ...props }: 
         </div>
       </div>
       {children}
-      <p className="font-display order-last mt-auto text-[2.1rem] leading-[1.06] text-balance @3xl:text-[3.25rem]">{words}</p>
+      <p className="font-display order-last mt-auto text-[2.1rem] leading-[0.95] text-balance @3xl:text-[3.25rem]">{words}</p>
     </section>
   );
 }

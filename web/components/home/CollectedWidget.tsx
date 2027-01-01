@@ -21,7 +21,7 @@ export function CollectedWidget() {
             </div>
             <RollingMoney
               amount={{ amountMinor: String(day?.value ?? TOTAL), currency: "USD" }}
-              className="mt-2 text-[2.8rem] leading-none font-semibold tracking-tight big-text:text-[13vw] md:text-[3.6rem]"
+              className="mt-2 text-[2.8rem] leading-none font-figure big-text:text-[13vw] md:text-[3.6rem]"
             />
           </>
         )}

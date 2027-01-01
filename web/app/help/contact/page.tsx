@@ -17,7 +17,7 @@ export default function ContactPage({ searchParams }: Props) {
     <PublicPage>
       <div className={cn(PAGE, "grid gap-x-16 pt-10 md:pt-16 lg:grid-cols-[minmax(0,35rem)_1fr] lg:gap-x-24")}>
         <div>
-          <h1 className="font-display text-[2.75rem] leading-[1.02] text-balance md:text-[4rem]">Ask us anything</h1>
+          <h1 className="font-display text-[2.75rem] leading-[0.92] text-balance md:text-[4rem]">Ask us anything</h1>
           <p className="text-muted-foreground mt-4 mb-9 max-w-md text-lg text-pretty md:mb-11">A person reads it and answers by email. You do not need an account.</p>
           <Suspense fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" />}>
             <WithTopic searchParams={searchParams} />

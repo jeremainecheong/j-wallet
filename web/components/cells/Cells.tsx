@@ -100,7 +100,7 @@ function Film({ run }: { run: Run }) {
       </div>
       <div className="grid gap-x-10 gap-y-6 border-t border-white/12 p-5 md:grid-cols-[1fr_auto] md:p-8">
         <div className="min-h-34 md:min-h-28">
-          <h2 className="font-display text-2xl leading-tight md:text-[1.75rem]">{title}</h2>
+          <h2 className="font-display text-2xl leading-[1.02] md:text-[1.75rem]">{title}</h2>
           <p className="text-vault-muted mt-2 max-w-xl text-pretty">{text}</p>
         </div>
         <dl className="grid grid-cols-3 gap-6 md:gap-10">

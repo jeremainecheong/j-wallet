@@ -139,7 +139,7 @@ function NoneYet() {
   return (
     <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
       <ArtIcon name="wallet" className="mb-5 size-40" />
-      <h2 className="font-display text-[2.1rem] leading-[1.06]">Your customers show up here</h2>
+      <h2 className="font-display text-[2.1rem] leading-[0.95]">Your customers show up here</h2>
       <p className="text-muted-foreground mt-2 max-w-md text-pretty">
         Anyone who pays you while signed in to jwallet is counted: how often they come, what they spend and when you last saw them. People who pay by card without an account are not.
       </p>

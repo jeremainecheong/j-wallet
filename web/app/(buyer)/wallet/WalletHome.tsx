@@ -150,7 +150,7 @@ export function WalletHome() {
             <Image src="/art/photos/stamps.webp" alt="" fill preload sizes="(min-width: 64rem) 30rem, 100vw" className="object-cover object-[92%_50%]" />
           </div>
           <div className="rise-in pt-8 pb-8 lg:py-0">
-            <h1 className="font-display text-[2.75rem] leading-[1.02] md:text-[3.75rem]">
+            <h1 className="font-display text-[2.75rem] leading-[0.92] md:text-[3.75rem]">
               Pay as usual.
               <br />
               Get one free.
@@ -183,7 +183,7 @@ export function WalletHome() {
     return (
       <div role="alert" className="mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
         <ArtIcon name="wallet" className="mb-5 size-40" />
-        <h1 className="font-display text-[2.35rem] leading-[1.04] text-balance">Could not load your wallet</h1>
+        <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance">Could not load your wallet</h1>
         <p className="text-muted-foreground mt-3 max-w-xs text-pretty">{state.message}</p>
         <Button size="lg" className="mt-6" onClick={reload}>
           <RefreshCw /> Try again

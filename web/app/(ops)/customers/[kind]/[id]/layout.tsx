@@ -65,7 +65,7 @@ async function Standing({ params, children }: { params: Params; children: React.
       <header className="flex items-center gap-4 md:gap-5">
         {kind === "merchant" ? <ShopMark name={name} className="size-14 text-lg md:size-16 big-text:hidden" /> : <Coin name={name} className="size-14 text-lg md:size-16 big-text:hidden" />}
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-3xl leading-[1.06] break-words md:text-[2.25rem]">{name}</h1>
+          <h1 className="font-display text-3xl leading-[0.95] break-words md:text-[2.25rem]">{name}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
             <span>{kindLabel(customer)}</span>
             {customer.name && customer.email && <span className="break-all">{customer.email}</span>}

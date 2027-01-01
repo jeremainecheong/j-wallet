@@ -56,7 +56,7 @@ export function SaleHeader({
     <div className="space-y-6">
       <div>
         <p className="text-vault-muted">Amount due</p>
-        <p className={cn("mt-1 text-[3.75rem] leading-none font-[650] tracking-[-0.045em] big-text:text-[13vw]", formatMoney(amount).length > 8 ? "@max-sm:text-5xl @3xl:text-[4.25rem]" : "@3xl:text-[5.25rem]")}>
+        <p className={cn("mt-1 text-[3.75rem] leading-none font-figure big-text:text-[13vw]", formatMoney(amount).length > 8 ? "@max-sm:text-5xl @3xl:text-[4.25rem]" : "@3xl:text-[5.25rem]")}>
           <RollingMoney amount={amount} testId="sale-total" />
         </p>
       </div>
@@ -241,7 +241,7 @@ export function SalePaid({
           <span aria-hidden className={PAID_TICK}>
             <Check />
           </span>
-          <h1 ref={heading} tabIndex={-1} className="font-display mt-5 text-[2.75rem] leading-[1.04] outline-none">
+          <h1 ref={heading} tabIndex={-1} className="font-display mt-5 text-[2.75rem] leading-[0.94] outline-none">
             Paid {done && (free ? "with your reward" : formatMoney(paid))}
           </h1>
           <p className="mt-2">
@@ -255,7 +255,7 @@ export function SalePaid({
           {sale.confirmation ? (
             <div className="mt-6 w-full border-t border-current/20 pt-5">
               <p>If they ask, show them this number</p>
-              <p data-testid="confirmation" className="tabular mt-1 text-7xl font-[650] tracking-[0.08em] [text-indent:0.08em] big-text:text-[14vw]">
+              <p data-testid="confirmation" className="font-figure mt-1 text-7xl tracking-[0.08em] [text-indent:0.08em] big-text:text-[14vw]">
                 {sale.confirmation}
               </p>
             </div>

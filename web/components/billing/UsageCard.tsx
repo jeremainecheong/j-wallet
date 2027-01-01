@@ -87,7 +87,7 @@ function Figure({ value, caption, included }: { value: number; caption?: string;
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-6">
       <p>
-        <span className="tabular text-[2.75rem] leading-none font-semibold tracking-[-0.045em]" data-testid="usage-payments">
+        <span className="text-[2.75rem] leading-none font-figure" data-testid="usage-payments">
           {count(value)}
         </span>{" "}
         <span className="text-muted-foreground ml-1 text-sm">{caption ?? (value === 1 ? "payment" : "payments")}</span>

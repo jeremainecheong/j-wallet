@@ -83,7 +83,7 @@ async function Detail({ params }: { params: Params }) {
       {!over && <KeepFresh />}
       <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-3xl leading-[1.1] break-words md:text-[2.25rem]">{invoice.customer_name}</h1>
+          <h1 className="font-display text-3xl leading-[0.98] break-words md:text-[2.25rem]">{invoice.customer_name}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem]">
             <span className="tabular text-foreground font-medium">{invoice.number}</span>
             <StatusBadge status={tone} label={label} />

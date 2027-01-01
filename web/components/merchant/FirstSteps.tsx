@@ -35,7 +35,7 @@ export async function FirstSteps() {
       </div>
       <div>
         <div className="flex items-start justify-between gap-6">
-          <h2 id="first-steps" className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">
+          <h2 id="first-steps" className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">
             Get your first regular
           </h2>
           <ShopMark name={team.organisation.name} className="size-16 text-3xl md:size-20 md:text-4xl" />

@@ -3,10 +3,12 @@ import Image from "next/image";
 import { CollectedWidget } from "@/components/home/CollectedWidget";
 import { Film } from "@/components/home/Film";
 import { FreeOne } from "@/components/home/FreeOne";
+import { Headline } from "@/components/home/Headline";
 import { PayingHero } from "@/components/home/PayingHero";
 import { ShopRow } from "@/components/home/ShopRow";
 import { ShopWallet } from "@/components/home/ShopWallet";
 import { StampPhone } from "@/components/home/StampPhone";
+import { Steps } from "@/components/home/Steps";
 import { Actions } from "@/components/site/Actions";
 import { AlwaysLight } from "@/components/shell/ThemeProvider";
 import { PublicFooter } from "@/components/site/PublicFooter";
@@ -46,7 +48,7 @@ const CUSTOMERS = [
   ["All their shops together", "They see how far each card is and what waits at which shop, and split a bill to the cent."],
 ] as const;
 
-const TITLE = "font-display text-[2.5rem] leading-[1.02] tracking-[-0.035em] text-balance md:text-[4rem]";
+const TITLE = "font-display text-[2.5rem] leading-[0.92] tracking-[-0.035em] text-balance md:text-[4rem]";
 const WIDE = "mx-auto w-full max-w-6xl px-5";
 
 export default function Home() {
@@ -56,47 +58,19 @@ export default function Home() {
       <PublicHeader over="picture" />
       <main className="flex-1">
         <PayingHero>
-          <h1>
-            {/* Three lines, one sentence. */}
-            <span>Big chain </span>
-            <span>loyalty, for </span>
-            <span>every shop.</span>
-          </h1>
+          <Headline lines={["Big chain", "loyalty, for", "every shop."]} />
           <p>Customers pay, earn and order ahead, all in one.</p>
           <Actions className="paying-ways" />
           <Film className="paying-film" />
         </PayingHero>
 
         {/* The same moment, at a counter. */}
-        <section aria-labelledby="how" className="py-20 md:py-32">
-          <div className={`${WIDE} grid items-center gap-x-20 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)]`}>
-            <Image
-              src="/art/photos/regular-paying.webp"
-              width={1400}
-              height={1747}
-              sizes="(min-width: 72rem) 34rem, (min-width: 64rem) 45vw, 100vw"
-              alt="A phone at a shop's counter says Paid, 8 dollars, your next visit is on us. Beside it stands a small sign with the shop's code to scan."
-              className="aspect-[4/5] w-full rounded-[1.75rem] object-cover max-lg:order-2"
-            />
-            <div className="contents lg:block">
-              <h2 id="how" className={TITLE}>
-                Turn <span className="whitespace-nowrap">first-time</span> customers into regulars.
-              </h2>
-              <ol className="max-lg:order-3 lg:mt-12">
-                {STEPS.map(([title, body], i) => (
-                  <li key={title} className="reveal grid grid-cols-[3.5rem_1fr] border-t py-6">
-                    <span aria-hidden className="font-display tabular text-primary text-[2.1rem] leading-8">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-                      <p className="text-muted-foreground mt-1.5 max-w-md text-lg text-pretty">{body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
+        <section aria-labelledby="how" className="py-20 md:py-24">
+          <Steps steps={STEPS}>
+            <h2 id="how" className={TITLE}>
+              Turn <span className="whitespace-nowrap">first-time</span> customers into regulars.
+            </h2>
+          </Steps>
         </section>
 
         <section aria-labelledby="any" className="pb-20 md:pb-32">

@@ -118,7 +118,7 @@ export function PlaceOrder({ store, now }: { store: StoreFront; now: string }) {
             <Link href={`/s/${store.slug}`} className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center gap-1.5 font-medium @3xl:hidden">
               <ArrowLeft className="size-4" aria-hidden /> {store.merchantName}
             </Link>
-            <h1 id={`${id}-title`} className="font-display text-[2rem] leading-tight">
+            <h1 id={`${id}-title`} className="font-display text-[2rem] leading-[1.02]">
               When do you want it?
             </h1>
           </div>

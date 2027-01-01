@@ -37,7 +37,7 @@ async function Disputes() {
     return (
       <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
         <ArtIcon name="shield" className="mb-5 size-40" />
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">No disputes</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">No disputes</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Long may it last. If a buyer ever asks their bank for the money back, you answer it here.</p>
       </div>
     );

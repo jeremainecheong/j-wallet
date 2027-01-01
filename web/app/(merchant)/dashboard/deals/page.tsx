@@ -45,7 +45,7 @@ async function Deals() {
           <Image src="/art/photos/shop-candles.webp" alt="" fill sizes="(min-width: 48rem) 32rem, 100vw" className="object-cover" />
         </div>
         <div>
-          <h2 className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">Give regulars a reason to stay</h2>
+          <h2 className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">Give regulars a reason to stay</h2>
           <p className="text-muted-foreground mt-4 max-w-sm text-pretty">
             Offer $55 for $50. Customers buy it with one tap when they pay, and it is used first on every visit after.
           </p>
@@ -110,7 +110,7 @@ function Tile({ deal, colour, manage }: { deal: Deal; colour: string; manage: bo
         </span>
         {manage && deal.active && <StopDealDialog deal={deal} />}
       </div>
-      <p className="font-display mt-5 text-[2rem] leading-[1.04] text-balance">{dealName(deal)}</p>
+      <p className="font-display mt-5 text-[2rem] leading-[0.94] text-balance">{dealName(deal)}</p>
       {deal.item && <p className="mt-2 text-pretty">{dealText(deal)}</p>}
       <div className="tabular mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-8">
         <p>

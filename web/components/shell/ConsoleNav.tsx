@@ -26,7 +26,7 @@ export function showInStrip(link: HTMLAnchorElement | null) {
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-px md:overflow-y-auto md:px-3 md:pt-4 md:pb-4 md:[scrollbar-width:thin]" aria-label="Sections">
+    <nav className="glides flex gap-1 overflow-x-auto px-3 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-px md:overflow-y-auto md:px-3 md:pt-4 md:pb-4 md:[scrollbar-width:thin]" aria-label="Sections">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active =

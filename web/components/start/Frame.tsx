@@ -38,7 +38,7 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
       </span>
       <div role="status" className="lg:min-h-[17rem]">
         <div key={done ? "done" : "ask"} className="view-in">
-          <h1 className="font-display text-[1.75rem] leading-[1.04] text-balance lg:text-[3.1rem]">{title}</h1>
+          <h1 className="font-display text-[1.75rem] leading-[0.94] text-balance lg:text-[3.1rem]">{title}</h1>
           {going ? (
             <div className="text-muted-foreground mt-2 min-h-24 leading-6 text-pretty lg:mt-5 lg:min-h-21 lg:text-lg lg:leading-7">{going.now}</div>
           ) : (

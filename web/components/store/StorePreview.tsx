@@ -19,7 +19,7 @@ export function StorePreview({ name, store, items, currency }: { name: string; s
         <div className="bg-accent grid h-[31cqw] grid-cols-[1.15fr_1fr] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[2.2cqw]">
           <div className="flex min-w-0 flex-col justify-end p-[2.6cqw]">
             <ShopMark name={name} className="size-[5cqw] text-[3cqw]" />
-            <p className="font-display mt-[1.2cqw] line-clamp-2 text-[4.4cqw] leading-[1.02]">{name}</p>
+            <p className="font-display mt-[1.2cqw] line-clamp-2 text-[4.4cqw] leading-[0.92]">{name}</p>
             {store?.about && <p className="mt-[1cqw] line-clamp-2 text-[1.35cqw] leading-snug">{store.about}</p>}
             {store?.address && <p className="mt-[1cqw] truncate text-[1.35cqw] font-semibold">{store.address}</p>}
           </div>

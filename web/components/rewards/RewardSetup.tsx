@@ -22,7 +22,7 @@ import { StampCard } from "./StampCard";
 
 type Shared = { shop: string; rates: Rates; usual: number; canManage: boolean };
 
-const TITLE = "font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]";
+const TITLE = "font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]";
 const BESIDE = "grid grid-cols-1 gap-x-18 gap-y-10 lg:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)]";
 
 const EVERY = [5, 6, 8, 10, 12];
@@ -271,7 +271,7 @@ function Preview({ terms, shop }: { terms: Terms; shop: string }) {
           <StampCard key={every} name={shop} every={every} stamps={Math.floor((every - 1) * 0.7)} next size="large" className="mt-auto pt-7" />
         ) : (
           <p className="mt-auto pt-10">
-            <span className="tabular block text-[4rem] leading-none font-[650] tracking-[-0.045em]">
+            <span className="block text-[4rem] leading-none font-figure">
               {shortMoney({ amount_minor: Math.floor((2_000 * (terms.percent_bps ?? 0)) / 10_000), currency: terms.currency })}
             </span>
             <span className="mt-2 block">back on a {shortMoney({ amount_minor: 2_000, currency: terms.currency })} purchase</span>

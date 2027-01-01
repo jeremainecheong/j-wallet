@@ -90,7 +90,7 @@ export function DemoInbox() {
     <div className="space-y-8 pt-4 md:space-y-10 md:pt-8">
       <header className={cn("flex flex-wrap items-end justify-between gap-x-10 gap-y-6", url.id && "max-md:hidden")}>
         <div>
-          <h1 className="font-display text-[2.75rem] leading-[1.04] md:text-[3.5rem]">Inbox</h1>
+          <h1 className="font-display text-[2.75rem] leading-[0.94] md:text-[3.5rem]">Inbox</h1>
           <p className="text-muted-foreground mt-3 max-w-md text-pretty">
             Every email jwallet sends in this demo lands here. Nothing goes to a real address, and anyone using the demo can read
             them.
@@ -311,7 +311,7 @@ function Notice({ title, body, children }: { title: string; body: string; childr
   return (
     <div className="rise-in mx-auto flex max-w-md flex-col items-center px-6 py-10 text-center">
       <ArtIcon name="envelope" className="mb-5 size-36" />
-      <h2 className="font-display text-[1.75rem] leading-tight">{title}</h2>
+      <h2 className="font-display text-[1.75rem] leading-[1.02]">{title}</h2>
       <p className="text-muted-foreground mt-2 text-pretty">{body}</p>
       {children && <div className="mt-7">{children}</div>}
     </div>

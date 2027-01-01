@@ -15,7 +15,7 @@ export function HelpSearch({ entries, title, children }: { entries: Entry[]; tit
   return (
     <>
       <PictureTop src="/art/photos/help-desk.webp" near="max-md:origin-[100%_62%] max-md:scale-[1.35] max-md:object-[82%_50%]" className="md:min-h-[28.5rem] md:pt-28 md:pb-16">
-        <h1 className="font-display rise-in text-[2.75rem] leading-[1.02] text-balance md:max-w-[8ch] md:text-[4.5rem]">{title}</h1>
+        <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] text-balance md:max-w-[8ch] md:text-[4.5rem]">{title}</h1>
         <form role="search" className="relative mt-7 md:mt-9 md:w-[min(42%,30rem)]" onSubmit={(event) => event.preventDefault()}>
           <Search className="pointer-events-none absolute top-1/2 left-6 size-5 -translate-y-1/2 text-[#59605a]" aria-hidden />
           <input

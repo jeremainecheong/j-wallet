@@ -31,7 +31,7 @@ export function MessagePreview({ shop, name, title, body, button, reward, classN
         <div className="grid gap-4 px-6 py-6 text-[0.95rem] leading-relaxed">
           <div>
             <p className="text-sm text-[#59605a]">From {shop}</p>
-            <p className={cn("font-display mt-1 text-[1.7rem] leading-tight break-words", !title.trim() && "text-[#59605a]")}>{title.trim() || "Your title"}</p>
+            <p className={cn("font-display mt-1 text-[1.7rem] leading-[1.02] break-words", !title.trim() && "text-[#59605a]")}>{title.trim() || "Your title"}</p>
           </div>
           {name && <p>Hi {name},</p>}
           {paragraphs.length ? (

@@ -44,7 +44,7 @@ export default function CellsPage() {
     <div className="min-h-dvh overflow-x-clip">
       <DemoHeader wide />
       <main className="mx-auto max-w-7xl px-5 pt-4 pb-20 md:pt-10 md:pb-28">
-        <h1 className="font-display rise-in max-w-5xl text-[2.9rem] leading-[1.0] text-balance md:text-[5rem]">
+        <h1 className="font-display rise-in max-w-5xl text-[2.9rem] leading-[0.9] text-balance md:text-[5rem]">
           Break a third of it. The rest sells on.
         </h1>
         <p className="text-muted-foreground rise-in mt-5 max-w-2xl text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
@@ -55,7 +55,7 @@ export default function CellsPage() {
         </div>
 
         <section aria-labelledby="outcome" className="mt-20 md:mt-28">
-          <h2 id="outcome" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">
+          <h2 id="outcome" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
             What the customers noticed
           </h2>
           <div className="mt-8">
@@ -65,7 +65,7 @@ export default function CellsPage() {
 
         <section aria-labelledby="how" className="mt-20 grid gap-x-16 gap-y-8 md:mt-28 lg:grid-cols-2">
           <div>
-            <h2 id="how" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">
+            <h2 id="how" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
               Nothing in the middle to break
             </h2>
             <p className="text-muted-foreground mt-4 max-w-lg text-lg text-pretty">

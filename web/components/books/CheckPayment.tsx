@@ -100,7 +100,7 @@ function Result({ state }: { state: State }) {
   return (
     <div aria-live="polite" aria-busy={state.at === "checking"}>
       <Icon className={state.at === "checking" ? "mb-4 size-8 animate-spin motion-reduce:animate-none" : "mb-4 size-8"} />
-      <DialogTitle className="font-display text-2xl leading-tight">{said.title}</DialogTitle>
+      <DialogTitle className="font-display text-2xl leading-[1.02]">{said.title}</DialogTitle>
       <DialogDescription className="mt-2 text-pretty">{said.text}</DialogDescription>
     </div>
   );
@@ -131,7 +131,7 @@ function Good({ checked }: { checked: Checked }) {
   ];
   return (
     <div aria-live="polite">
-      <DialogTitle className="font-display text-2xl leading-tight">It all fits</DialogTitle>
+      <DialogTitle className="font-display text-2xl leading-[1.02]">It all fits</DialogTitle>
       <DialogDescription className="mt-2 text-pretty">Your device worked this out by itself. It did not take our word for it.</DialogDescription>
       <ol className="mt-6 space-y-5">
         {steps.map(([title, text], i) => (

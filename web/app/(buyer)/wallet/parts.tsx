@@ -28,7 +28,7 @@ export function ViewHeader({ title, note, action, quiet = false }: { title: stri
   return (
     <header>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className={quiet ? "text-[1.15rem] font-semibold tracking-tight" : "font-display text-[2.75rem] leading-[1.04] md:text-[3.25rem]"}>{title}</h1>
+        <h1 className={quiet ? "text-[1.15rem] font-semibold tracking-tight" : "font-display text-[2.75rem] leading-[0.94] md:text-[3.25rem]"}>{title}</h1>
         {action}
       </div>
       {note && <p className="text-muted-foreground mt-3 max-w-sm text-pretty">{note}</p>}
@@ -154,7 +154,7 @@ export function AmountField({ id, value, onChange, currency }: { id: string; val
         onChange={(event) => onChange(event.target.value)}
         placeholder="0.00"
         autoComplete="off"
-        className="tabular placeholder:text-foreground/25 w-full bg-transparent text-center text-[3.25rem] big-text:text-[13vw] leading-tight font-semibold tracking-tight outline-none"
+        className="placeholder:text-foreground/25 w-full bg-transparent text-center text-[3.25rem] big-text:text-[13vw] leading-tight font-figure outline-none"
       />
     </div>
   );

@@ -38,7 +38,7 @@ export function Engine() {
       <section className="mx-auto grid max-w-[84rem] items-center gap-x-12 gap-y-6 px-3 pt-2 pb-16 sm:px-5 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:pb-24">
         <div className="max-lg:contents">
           <div className="max-lg:order-1 max-sm:px-2">
-            <h1 className="font-display rise-in text-[2.75rem] leading-[1.0] text-balance md:text-[3.75rem]">
+            <h1 className="font-display rise-in text-[2.75rem] leading-[0.9] text-balance md:text-[3.75rem]">
               Push it. The total holds.
             </h1>
             <p className="text-muted-foreground rise-in mt-5 max-w-md text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
@@ -104,7 +104,7 @@ export function Engine() {
 
       <section aria-labelledby="books" className="mx-auto grid max-w-[84rem] gap-x-16 gap-y-8 px-5 pb-20 md:pb-28 lg:grid-cols-[1fr_1.5fr]">
         <div>
-          <h2 id="books" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">Then we count it</h2>
+          <h2 id="books" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">Then we count it</h2>
           <p className="text-muted-foreground mt-4 max-w-md text-lg text-pretty">
             When the last payment lands, five questions go to the database. They take nothing for granted: not our balances, not our log, only the answers people were given.
           </p>
@@ -117,7 +117,7 @@ export function Engine() {
 
       <section aria-labelledby="story" className="mx-auto grid max-w-[84rem] gap-x-16 gap-y-8 px-5 pb-24 md:pb-32 lg:grid-cols-[1fr_1.5fr]">
         <div>
-          <h2 id="story" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">One line tells it all</h2>
+          <h2 id="story" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">One line tells it all</h2>
           <p className="text-muted-foreground mt-4 max-w-md text-lg text-pretty">
             A burst leaves a single line in the log with everything worth knowing about it, so nobody has to dig through thousands. The idea is from{" "}
             <a href="https://stripe.com/blog/canonical-log-lines" target="_blank" rel="noreferrer" className="text-foreground underline underline-offset-4">

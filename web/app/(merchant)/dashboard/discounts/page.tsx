@@ -45,7 +45,7 @@ async function Discounts() {
     return (
       <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
         <ArtIcon name="receipt" className="mb-5 size-40" />
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">Fill a slow Tuesday</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">Fill a slow Tuesday</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Make a code, say what it takes off, and put it on a flyer or a post. You see what it sold and what it cost you.
         </p>
@@ -89,7 +89,7 @@ function Row({ discount, manage }: { discount: Discount; manage: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-x-8 gap-y-3 py-5" data-testid={`discount-${discount.code}`}>
       {/* The code as it stands on the flyer. */}
-      <p className={cn("ticket font-display w-full px-7 py-5 text-center text-[1.35rem] leading-tight tracking-[0.02em] break-all sm:w-60", state === "ended" ? "bg-muted text-muted-foreground" : "bg-[#f7e8ae] text-[#161a17]")}>{discount.code}</p>
+      <p className={cn("ticket font-display w-full px-7 py-5 text-center text-[1.35rem] leading-[1.02] tracking-[0.02em] break-all sm:w-60", state === "ended" ? "bg-muted text-muted-foreground" : "bg-[#f7e8ae] text-[#161a17]")}>{discount.code}</p>
       <div className="min-w-0 flex-1 basis-52">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[1.05rem] font-semibold tracking-tight">
           {offText(discount)}

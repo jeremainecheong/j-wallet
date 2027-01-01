@@ -94,7 +94,7 @@ function Challenge({ request }: { request: Request }) {
             <DialogDescription>A payment on your card needs your approval.</DialogDescription>
           </div>
           <div className="bg-muted/60 rounded-2xl px-4 py-5 text-center">
-            <p className="tabular text-4xl leading-none font-semibold tracking-[-0.035em]">{formatMoney(request.amount)}</p>
+            <p className="text-4xl leading-none font-figure">{formatMoney(request.amount)}</p>
             <p className="text-muted-foreground mt-2 truncate text-sm">to {request.payee}</p>
           </div>
           {failed && (

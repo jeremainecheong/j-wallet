@@ -61,7 +61,7 @@ export function UsePass({ sub, uses, onUsed }: { sub: Subscription; uses: Subscr
   return (
     <section aria-label="Use it" className="space-y-4">
       <div>
-        <h2 className="font-display text-[1.75rem] leading-tight text-balance" data-testid="uses-left">
+        <h2 className="font-display text-[1.75rem] leading-[1.02] text-balance" data-testid="uses-left">
           {sub.usesLeft === 0 && name.startsWith("today") ? `You had ${name}` : leftText(sub.usesLeft, includes, periodOf(sub.plan))}
         </h2>
         <p className="mt-1 text-pretty">{sub.usesLeft > 0 ? "Use it when you are at the counter." : moreText(sub, now)}</p>
@@ -124,7 +124,7 @@ function Live({ shop, plan, what, use, onDone }: { shop: string; plan: string; w
         </span>
       </div>
       <div className="space-y-2">
-        <DialogTitle ref={title} tabIndex={-1} className="font-display text-5xl leading-[1.05] text-balance outline-none">
+        <DialogTitle ref={title} tabIndex={-1} className="font-display text-5xl leading-[0.95] text-balance outline-none">
           {what}
         </DialogTitle>
         <DialogDescription className="text-base">
@@ -136,7 +136,7 @@ function Live({ shop, plan, what, use, onDone }: { shop: string; plan: string; w
       </p>
       <div className="w-full border-t border-current/20 pt-6">
         <p>The till shows this number too</p>
-        <p className="tabular big-text:text-[14vw] mt-1 text-6xl font-semibold tracking-[0.12em] [text-indent:0.12em]" data-testid="use-number">
+        <p className="font-figure big-text:text-[14vw] mt-1 text-6xl tracking-[0.12em] [text-indent:0.12em]" data-testid="use-number">
           {use.number}
         </p>
         <p className="mt-3">{minutes < 1 ? "Used just now" : `Used ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`}</p>

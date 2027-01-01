@@ -13,7 +13,7 @@ export function WooCommerce({ api }: { api: string }) {
   return (
     <section className="grid grid-cols-1 gap-x-14 gap-y-8 border-t pt-10 md:grid-cols-2" aria-labelledby="woocommerce">
       <div>
-        <h2 id="woocommerce" className="font-display text-[2.1rem] leading-[1.06] text-balance">
+        <h2 id="woocommerce" className="font-display text-[2.1rem] leading-[0.95] text-balance">
           Running a WooCommerce shop?
         </h2>
         <p className="text-muted-foreground mt-3 max-w-md text-pretty">

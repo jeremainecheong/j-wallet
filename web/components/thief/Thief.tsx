@@ -27,7 +27,7 @@ export function Thief({ recording }: { recording: Chase }) {
         <>
           <div role="status" className="lg:min-h-[19rem]">
             <div key={over ? "over" : "ask"} className="view-in">
-              <h1 className="font-display text-[1.75rem] leading-[1.06] text-balance lg:text-[3.1rem]">{over ? `Noticed in ${seconds(chase.found!.after)}.` : "Follow the stolen money"}</h1>
+              <h1 className="font-display text-[1.75rem] leading-[0.95] text-balance lg:text-[3.1rem]">{over ? `Noticed in ${seconds(chase.found!.after)}.` : "Follow the stolen money"}</h1>
               <p className="text-muted-foreground mt-2 min-h-24 leading-6 text-pretty lg:mt-5 lg:min-h-28 lg:text-lg lg:leading-7">
                 {running ? now(chase) : over ? "Flink watches everybody’s transfers at once, and saw the same money pass through three people. The next transfer is stopped until a person has looked." : `A thief takes ${stolen} from Nora and passes it from account to account. We check every transfer, and not one of them looks wrong.`}
               </p>

@@ -42,7 +42,7 @@ export function Race({ recording }: { recording: Recording }) {
         <>
           <div role="status" className="lg:min-h-[16.5rem]">
             <div key={over ? "over" : "ask"} className="view-in">
-              <h1 className="font-display text-[1.75rem] leading-[1.06] text-balance lg:text-[3.1rem]">{over ? `${Math.round(slow / quick)} times as quick` : "Race two ledgers"}</h1>
+              <h1 className="font-display text-[1.75rem] leading-[0.95] text-balance lg:text-[3.1rem]">{over ? `${Math.round(slow / quick)} times as quick` : "Race two ledgers"}</h1>
               <p className="text-muted-foreground mt-2 leading-6 text-pretty lg:mt-5 lg:min-h-36 lg:text-lg lg:leading-7">
                 {over
                   ? "At writing down who paid whom, and nothing else. A whole payment also has an order, a fraud check and more, so jwallet itself would not become that much faster."

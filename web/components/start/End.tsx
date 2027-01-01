@@ -12,7 +12,7 @@ const SEEN = [
 export function End() {
   return (
     <main className="mx-auto w-full max-w-7xl px-5 pt-6 pb-20 md:pt-14 md:pb-28">
-      <h1 className="font-display rise-in max-w-5xl text-[2.9rem] leading-[1.0] text-balance md:text-[5.25rem]">
+      <h1 className="font-display rise-in max-w-5xl text-[2.9rem] leading-[0.9] text-balance md:text-[5.25rem]">
         That is what keeps the money right.
       </h1>
       <ul className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 md:mt-14 lg:grid-cols-4">

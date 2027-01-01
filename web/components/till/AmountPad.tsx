@@ -39,7 +39,7 @@ export function AmountPad({
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4">
-      <output aria-label="Amount" className="tabular big-text:text-[13vw] block py-2 text-center text-[3.5rem] leading-none font-semibold tracking-[-0.045em]">
+      <output aria-label="Amount" className="big-text:text-[13vw] block py-2 text-center text-[3.5rem] leading-none font-figure">
         {text}
       </output>
       <div className="grid grid-cols-3 gap-2">

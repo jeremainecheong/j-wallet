@@ -25,7 +25,7 @@ export default function HelpPage() {
           {COMMON.map((one) => (
             <li key={one.slug}>
               <Link href={`/help/${one.slug}`} className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-5 outline-none md:grid-cols-[1.1fr_1fr_auto] md:py-7">
-                <span className="font-display text-[1.35rem] leading-tight text-balance underline-offset-[0.2em] group-hover:underline group-focus-visible:underline md:text-[1.75rem]">{one.title}</span>
+                <span className="font-display text-[1.35rem] leading-[1.02] text-balance underline-offset-[0.2em] group-hover:underline group-focus-visible:underline md:text-[1.75rem]">{one.title}</span>
                 <span className="text-muted-foreground text-pretty max-md:col-start-1">{one.summary}</span>
                 <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 motion-reduce:transition-none md:size-6" aria-hidden />
               </Link>
@@ -35,7 +35,7 @@ export default function HelpPage() {
         <div className="mt-16 grid gap-x-16 gap-y-16 md:mt-24 md:grid-cols-2 lg:grid-cols-3">
           {(Object.keys(AUDIENCES) as Audience[]).map((audience) => (
             <section key={audience} id={audience} aria-labelledby={`${audience}-title`} className={cn("scroll-mt-24", audience === "customers" && "lg:col-span-2")}>
-              <h2 id={`${audience}-title`} className="font-display text-[2rem] leading-tight md:text-[2.5rem]">
+              <h2 id={`${audience}-title`} className="font-display text-[2rem] leading-[1.02] md:text-[2.5rem]">
                 {AUDIENCES[audience]}
               </h2>
               <div className={cn("mt-7 md:mt-9", audience === "customers" && "gap-x-16 lg:columns-2")}>

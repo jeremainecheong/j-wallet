@@ -25,7 +25,7 @@ export function SpendWeek({ entries, hasOlder, currency, onMonths }: { entries: 
       <div className="flex items-start justify-between gap-4 big-text:flex-col">
         <div>
           <p className="text-muted-foreground text-sm">{day ? `Spent ${day.long === "Today" || day.long === "Yesterday" ? day.long.toLowerCase() : `on ${day.long}`}` : "Spent in the last 7 days"}</p>
-          <RollingMoney amount={money(day ? day.spentMinor : week.totalMinor)} className="mt-1.5 text-[2rem] leading-none font-semibold tracking-tight" />
+          <RollingMoney amount={money(day ? day.spentMinor : week.totalMinor)} className="mt-1.5 text-[2rem] leading-none font-figure" />
         </div>
         {week.topShop && (
           <div className="flex min-w-0 items-center gap-2 text-right">

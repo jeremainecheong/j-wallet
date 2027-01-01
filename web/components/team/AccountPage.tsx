@@ -28,7 +28,7 @@ export function AccountPage({ picture, children }: { picture: keyof typeof LOOK;
 export function Asking({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mb-8">
-      <h1 className="font-display text-[2.35rem] leading-[1.02] text-balance break-words md:text-[2.75rem]">{title}</h1>
+      <h1 className="font-display text-[2.35rem] leading-[0.92] text-balance break-words md:text-[2.75rem]">{title}</h1>
       {children && <p className="text-muted-foreground mt-3.5 text-pretty">{children}</p>}
     </div>
   );

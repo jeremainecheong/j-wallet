@@ -69,7 +69,7 @@ export function OpenCard({ card: seen }: { card: GiftCard }) {
       <div className="contents lg:block">
         <div className="max-lg:order-1">
           {usable && !mine && <ArtIcon name="gift" className="pop-in mb-5 size-28 md:size-36" />}
-          <h1 ref={title} tabIndex={-1} className="font-display text-[2.35rem] leading-[1.04] text-balance break-words outline-none md:text-[3.25rem]">
+          <h1 ref={title} tabIndex={-1} className="font-display text-[2.35rem] leading-[0.94] text-balance break-words outline-none md:text-[3.25rem]">
             {mine ? "It is in your wallet" : usable && card.fromName && worth ? `${card.fromName} sent you ${worth}` : `A gift card for ${card.merchantName}`}
           </h1>
           <p className="text-muted-foreground mt-3 text-lg text-pretty">

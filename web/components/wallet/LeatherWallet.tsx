@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { Scan } from "@/components/icons";
+import { LitNear } from "@/components/motion/LitNear";
 import { Lockup } from "@/components/shell/Logo";
 import type { ShopReward } from "@/graphql/rewards";
 import { formatMoney } from "@/lib/money";
@@ -18,7 +19,8 @@ const keyOf = ({ merchantId, credit }: ShopReward) => `${merchantId}${credit.cur
 const steps = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 // The wallet as one object: sage green leather, a card for every shop standing in it, the holder's own jwallet card in front,
-// and whatever is most useful on the leather itself (children). Tap a card to lift it and read it.
+// and whatever is most useful on the leather itself (children). Tap a card to lift it and read it. A light passes over the
+// leather once, and then follows the pointer, or the scroll on a phone.
 // Every length follows the wallet's own width, so it is the same object on a phone and on a wide page.
 export function LeatherWallet({
   rewards,
@@ -85,7 +87,10 @@ export function LeatherWallet({
           </div>
           <Chip className="absolute top-[36%] left-[4.2cqw] w-[10.4cqw]" />
         </div>
-        <div className="leather-front">{children}</div>
+        <div className="leather-front">
+          <LitNear className="-z-1" picture="/art/wallet/leather-front.webp" surface="/art/wallet/leather-front-surface.webp" depth="/art/wallet/leather-front-depth.webp" fit={{ fit: "fill" }} reach={0.42} />
+          {children}
+        </div>
       </div>
     </div>
   );

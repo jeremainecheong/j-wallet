@@ -37,7 +37,7 @@ export function GiftFace({
           <p className="text-[max(0.875rem,3.2cqw)]">Gift card</p>
         </div>
         {amount && (
-          <p className="tabular max-w-[66cqw] text-[13cqw] leading-none font-[650] tracking-[-0.045em]" data-testid="gift-amount">
+          <p className="max-w-[66cqw] text-[13cqw] leading-none font-figure" data-testid="gift-amount">
             {amount}
           </p>
         )}
@@ -45,7 +45,7 @@ export function GiftFace({
       {words && (
         <div className="mt-6 space-y-2 px-1 md:mt-8">
           {toName && <p className="text-muted-foreground break-words">For {toName}</p>}
-          {message && <p className="font-display text-[1.5rem] leading-snug text-pretty break-words whitespace-pre-line md:text-[1.9rem]">{message}</p>}
+          {message && <p className="font-display text-[1.5rem] leading-[1.1] text-pretty break-words whitespace-pre-line md:text-[1.9rem]">{message}</p>}
           {fromName && <p className="text-muted-foreground break-words">From {fromName}</p>}
         </div>
       )}

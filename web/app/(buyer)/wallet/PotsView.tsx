@@ -77,7 +77,7 @@ function AllPots({ savings, wallet, onMoved, onOpen }: { savings: Savings; walle
                 </Button>
               }
             />
-            <RollingMoney amount={total} testId="pots-total" className="mt-3 text-[3.5rem] leading-none font-semibold tracking-[-0.045em] md:text-[4.5rem] big-text:text-[14vw]" />
+            <RollingMoney amount={total} testId="pots-total" className="mt-3 text-[3.5rem] leading-none font-figure md:text-[4.5rem] big-text:text-[14vw]" />
             <p className="text-muted-foreground mt-3">
               {pots.length === 1 ? "In 1 pot" : `In ${pots.length} pots`}, on top of {formatMoney(wallet.available)} ready to use
             </p>
@@ -251,8 +251,8 @@ function OnePot({
           <div className="relative flex min-h-96 flex-col justify-between rounded-[1.75rem] p-6 text-[#161a17] @sm:p-8 lg:min-h-120">
             <PotFill pot={pot} place={place} />
             <div className="relative flex items-start justify-between gap-4">
-              <h1 className="font-display min-w-0 text-[2rem] leading-[1.06] break-words">{pot.name}</h1>
-              {pot.goal && <p className="tabular font-display text-[2rem] leading-[1.06]">{Math.floor(filled(pot) ?? 0)}%</p>}
+              <h1 className="font-display min-w-0 text-[2rem] leading-[0.95] break-words">{pot.name}</h1>
+              {pot.goal && <p className="tabular font-display text-[2rem] leading-[0.95]">{Math.floor(filled(pot) ?? 0)}%</p>}
             </div>
             <div className="relative">
               <p className="leading-none font-semibold tracking-[-0.045em]" style={{ fontSize: `min(4.5rem, ${(138 / formatMoney(pot.balance).length).toFixed(1)}cqw)` }}>

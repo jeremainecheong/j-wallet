@@ -314,7 +314,7 @@ function UnderWay({ sub, attempt, onEnded }: { sub: Subscription; attempt: Payme
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="font-display mb-3 text-[1.5rem] leading-tight">{title}</h2>
+      <h2 className="font-display mb-3 text-[1.5rem] leading-[1.02]">{title}</h2>
       {children}
     </section>
   );

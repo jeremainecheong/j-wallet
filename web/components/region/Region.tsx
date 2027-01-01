@@ -65,7 +65,7 @@ export function Region({ recording }: { recording: Recording }) {
         <>
           <div role="status" className="lg:min-h-[20.5rem]">
             <div key={over ? "over" : "ask"} className="view-in">
-              <h1 className="font-display text-[1.75rem] leading-[1.06] text-balance lg:text-[3.1rem]">{title}</h1>
+              <h1 className="font-display text-[1.75rem] leading-[0.95] text-balance lg:text-[3.1rem]">{title}</h1>
               <p className="text-muted-foreground mt-2 leading-6 text-pretty lg:mt-5 lg:text-lg lg:leading-7">{text}</p>
             </div>
           </div>

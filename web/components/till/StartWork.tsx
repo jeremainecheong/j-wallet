@@ -15,7 +15,7 @@ export function StartWork({ shop, person, children }: { shop: string; person: Pe
   return (
     <div className="view-in mx-auto flex w-full max-w-sm flex-col items-center px-4 py-12 text-center md:py-20">
       <Coin name={person.name} className="size-16 text-2xl" />
-      <h1 className="font-display mt-5 text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">Start work now?</h1>
+      <h1 className="font-display mt-5 text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">Start work now?</h1>
       <p className="text-muted-foreground mt-2 text-pretty">Your hours count from this moment, until you end work from your name at the top.</p>
       <p role="alert" className="text-destructive mt-3 min-h-5 text-sm">
         {problem}

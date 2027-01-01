@@ -40,7 +40,7 @@ function Sheet({ item, room, money, onClose, onAdd }: Props & { item: Product })
       {item.photo && <Photo id={item.photo} alt="" eager className="bg-shelf aspect-[5/4] w-full md:aspect-auto md:h-full" />}
       <div className="flex min-w-0 flex-col gap-6 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:min-h-122 md:p-10">
         <DialogHeader className="text-left">
-          <DialogTitle className="font-display pr-8 text-[2rem] leading-[1.06] text-balance md:text-[2.5rem]">{item.name}</DialogTitle>
+          <DialogTitle className="font-display pr-8 text-[2rem] leading-[0.95] text-balance md:text-[2.5rem]">{item.name}</DialogTitle>
           <DialogDescription className={item.description ? "text-base text-pretty" : "sr-only"}>{item.description || "Choose how you want it."}</DialogDescription>
         </DialogHeader>
         {gone ? (

@@ -74,7 +74,7 @@ function Start({ shop, manage }: { shop: string; manage: boolean }) {
     <div className="rise-in grid items-center gap-x-18 gap-y-10 pt-4 md:grid-cols-2">
       <GiftFace shop={shop} amount="$50.00" toName="Ana" message="Happy birthday! Treat yourself." fromName="Theo" />
       <div>
-        <h2 className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">Let your regulars bring somebody</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">Let your regulars bring somebody</h2>
         <ul className="mt-6 divide-y border-y text-pretty *:py-3.5">
           <li>You get a page that sells them, and a poster for the counter. Buyers need no account.</li>
           <li>They work at your checkout, on your payment links and at the till, with nothing to set up.</li>

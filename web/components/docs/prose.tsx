@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function DocTitle({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <header className="mb-12 max-w-[45rem] space-y-5">
-      <h1 className="font-display text-[2.75rem] leading-[1.03] text-balance md:text-[3.5rem]">{title}</h1>
+      <h1 className="font-display text-[2.75rem] leading-[0.93] text-balance md:text-[3.5rem]">{title}</h1>
       <p className="text-muted-foreground text-lg text-pretty md:text-xl">{children}</p>
     </header>
   );
@@ -16,7 +16,7 @@ export function DocTitle({ title, children }: { title: string; children: React.R
 export function H2({ children, id }: { children: string; id?: string }) {
   const anchor = id ?? slugify(children);
   return (
-    <h2 id={anchor} className="group font-display mt-18 mb-4 scroll-mt-24 text-[1.75rem] leading-tight first:mt-0">
+    <h2 id={anchor} className="group font-display mt-18 mb-4 scroll-mt-24 text-[1.75rem] leading-[1.02] first:mt-0">
       <a href={`#${anchor}`} className="decoration-foreground/30 underline-offset-4 hover:underline">
         {children}
       </a>

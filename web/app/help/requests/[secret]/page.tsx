@@ -47,7 +47,7 @@ async function Opened({ params }: Props) {
     const gone = error.status === 404;
     return (
       <>
-        <h1 className="font-display text-[2.35rem] leading-[1.04] text-balance md:text-[3.25rem]">{gone ? "This link does not open anything" : "We could not open your question"}</h1>
+        <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance md:text-[3.25rem]">{gone ? "This link does not open anything" : "We could not open your question"}</h1>
         <p className="text-muted-foreground mt-4 mb-8 max-w-prose text-lg text-pretty">
           {gone ? "It may be cut off, or the conversation is old and has been deleted. Try the button in the email itself." : error.message}
         </p>
@@ -59,7 +59,7 @@ async function Opened({ params }: Props) {
   }
   return (
     <>
-      <h1 className="font-display text-[2.35rem] leading-[1.04] text-balance md:text-[3.25rem]">{topicLabel(found.topic)}</h1>
+      <h1 className="font-display text-[2.35rem] leading-[0.94] text-balance md:text-[3.25rem]">{topicLabel(found.topic)}</h1>
       <p className="text-muted-foreground mt-4 text-lg text-pretty">{STATES[found.state]}</p>
       <p className="text-muted-foreground tabular mt-1 text-sm">Your reference: {found.reference}</p>
       <ol className="mt-10 space-y-4" aria-label="Messages">

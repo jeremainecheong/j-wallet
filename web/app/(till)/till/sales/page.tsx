@@ -57,7 +57,7 @@ async function Sales(merchantId: string, searchParams: SearchParams) {
     return (
       <div className="flex flex-col items-center px-6 py-14 text-center">
         <ArtIcon name="receipt" className="mb-5 size-40" />
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">{after ? "That was all of them" : "No sales yet"}</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">{after ? "That was all of them" : "No sales yet"}</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">Sales show here the moment a customer pays.</p>
       </div>
     );

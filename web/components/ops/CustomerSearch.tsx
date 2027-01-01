@@ -101,7 +101,7 @@ function Matches({ matches, more }: { matches: CustomerMatch[]; more: boolean })
 function Nobody({ text }: { text: string }) {
   return (
     <div className="border-y py-9">
-      <h2 className="font-display text-[1.75rem] leading-[1.06] break-words md:text-[2.1rem]">Nobody matches “{text}”</h2>
+      <h2 className="font-display text-[1.75rem] leading-[0.95] break-words md:text-[2.1rem]">Nobody matches “{text}”</h2>
       <p className="text-muted-foreground mt-2.5 max-w-md text-pretty">
         Names have to be written out in full. Check the spelling, or ask for the email address or the number on their receipt.
       </p>

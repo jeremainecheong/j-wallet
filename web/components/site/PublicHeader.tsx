@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 export function PublicHeader({ over }: { over?: "picture" | "band" }) {
   const link = "hover:text-foreground flex h-11 items-center rounded-full px-3 transition-colors duration-150 max-[22rem]:px-2" + (over ? " text-foreground/80" : " text-muted-foreground");
   return (
-    <header className={cn("sticky top-0 z-40", over ? "header-over -mb-16" : "header-line bg-background/92 backdrop-blur-xl backdrop-saturate-150")}>
+    <header style={{ viewTransitionName: "site-header" }} className={cn("sticky top-0 z-40", over ? "header-over -mb-16" : "header-line bg-background/92 backdrop-blur-xl backdrop-saturate-150")}>
       <div className={cn("mx-auto flex h-16 w-full items-center gap-3 px-5 max-[22rem]:gap-1 max-[22rem]:px-4", over === "picture" ? "max-w-none md:px-[6vw] 2xl:px-24" : "max-w-6xl")}>
         <Link href="/" aria-label="jwallet home" className="flex h-11 items-center">
           <Lockup className={cn("text-[1.4rem]", "text-(--logo)")} />

@@ -42,7 +42,7 @@ export function PlanPicker({
     <section aria-labelledby="billing-plans" className="grid gap-8">
       <div className="grid gap-6 md:grid-cols-[1fr_24rem] md:items-end">
         <div className="space-y-2">
-          <h2 id="billing-plans" className="font-display text-[2.1rem] leading-[1.06]">
+          <h2 id="billing-plans" className="font-display text-[2.1rem] leading-[0.95]">
             Find your plan
           </h2>
           <p className="text-muted-foreground max-w-md text-pretty">
@@ -119,7 +119,7 @@ function PlanCard({
       </div>
       <div>
         <p>
-          <span className="tabular text-[2.75rem] leading-none font-semibold tracking-[-0.045em]">{shortMoney(plan.price)}</span>
+          <span className="text-[2.75rem] leading-none font-figure">{shortMoney(plan.price)}</span>
           <span className="text-muted-foreground ml-1 text-sm"> a month</span>
         </p>
         <p className="text-muted-foreground mt-2 min-h-10 text-sm text-pretty">{plan.description}</p>

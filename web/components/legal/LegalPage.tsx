@@ -12,7 +12,7 @@ export function LegalPage({ document, picture, facts }: { document: LegalDocumen
   const sections = [...document.body, ...(document.afterRetention ?? [])].flatMap((block) => (typeof block === "object" && "heading" in block ? [block.heading] : []));
   const title = (
     <>
-      <h1 className="font-display text-[2.75rem] leading-[1.02] text-balance md:text-[4.5rem]">{document.title}</h1>
+      <h1 className="font-display text-[2.75rem] leading-[0.92] text-balance md:text-[4.5rem]">{document.title}</h1>
       <p className={cn("mt-4 max-w-xl text-lg text-pretty md:mt-5 md:text-xl", picture ? "md:w-[46%]" : "text-muted-foreground")}>{document.summary}</p>
     </>
   );
@@ -29,7 +29,7 @@ export function LegalPage({ document, picture, facts }: { document: LegalDocumen
         {facts && (
           <ul className="mt-10 grid gap-x-12 gap-y-6 md:mt-16 md:grid-cols-3">
             {facts.map((fact) => (
-              <li key={fact} className="font-display text-[1.35rem] leading-snug text-pretty">
+              <li key={fact} className="font-display text-[1.35rem] leading-[1.1] text-pretty">
                 {fact}
               </li>
             ))}

@@ -26,7 +26,7 @@ export function ReceiptPaper({
         <div className="flex flex-col items-center text-center">
           {coin}
           <p className="mt-3 max-w-full truncate font-medium">{name}</p>
-          <p className="tabular mt-1 text-[2.4rem] big-text:text-[12vw] leading-tight font-semibold tracking-tight">{amount}</p>
+          <p className="mt-1 text-[2.4rem] big-text:text-[12vw] leading-tight font-figure">{amount}</p>
         </div>
         <dl className="mt-5 border-y border-dashed border-neutral-300 py-3 text-sm">
           {rows.map(([label, value]) => (

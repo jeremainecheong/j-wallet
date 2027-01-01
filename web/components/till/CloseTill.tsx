@@ -52,7 +52,7 @@ export function CloseTill({ shop, place, now, working }: { shop: string; place: 
       {now.money && (
         <>
           <p className="text-muted-foreground mt-4 text-sm">Taken</p>
-          <p className="tabular big-text:text-[12vw] mt-1.5 text-[3.25rem] leading-none font-semibold tracking-[-0.045em]">{restMoney(now.money.taken, now.currency)}</p>
+          <p className="big-text:text-[12vw] mt-1.5 text-[3.25rem] leading-none font-figure">{restMoney(now.money.taken, now.currency)}</p>
         </>
       )}
       <dl className="divide-foreground/10 border-foreground/10 mt-6 divide-y border-y">
@@ -88,7 +88,7 @@ function Message({ title, children }: { title: string; children: string }) {
   return (
     <section className="mx-auto flex w-full max-w-md flex-col items-center px-6 py-12 text-center">
       <ArtIcon name="receipt" className="mb-5 size-40" />
-      <h2 className="font-display text-[2.1rem] leading-[1.06]">{title}</h2>
+      <h2 className="font-display text-[2.1rem] leading-[0.95]">{title}</h2>
       <p className="text-muted-foreground mt-2 max-w-xs text-pretty">{children}</p>
       <Button asChild variant="outline" className="mt-6">
         <Link href="/till">Back to selling</Link>

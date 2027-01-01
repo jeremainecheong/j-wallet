@@ -197,7 +197,7 @@ function Empty({ kind, narrowed }: { kind: View["kind"]; narrowed: boolean }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       <ArtIcon name="envelope" className="mb-5 size-40" />
-      <h2 className="font-display text-[2.1rem] leading-[1.06]">{narrowed ? `No ${kind}s here` : kind === "quote" ? "Agree the price first" : "Send your first invoice"}</h2>
+      <h2 className="font-display text-[2.1rem] leading-[0.95]">{narrowed ? `No ${kind}s here` : kind === "quote" ? "Agree the price first" : "Send your first invoice"}</h2>
       <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
         {narrowed
           ? "Try another tab, or other words."

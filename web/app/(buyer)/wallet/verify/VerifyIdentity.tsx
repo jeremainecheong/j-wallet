@@ -109,7 +109,7 @@ function Page({ badge, beside, children }: { badge?: React.ReactNode; beside?: R
             <ArrowLeft /> Wallet
           </Link>
         </Button>
-        <h1 className="font-display mt-4 text-[2.75rem] leading-[1.04] md:text-[3.5rem]">Raise your limits</h1>
+        <h1 className="font-display mt-4 text-[2.75rem] leading-[0.94] md:text-[3.5rem]">Raise your limits</h1>
         <p className="text-muted-foreground mt-4 max-w-md text-pretty">
           Two short steps, and each one raises what your wallet can hold and send. Stripe checks your ID; jwallet keeps only the result.
         </p>

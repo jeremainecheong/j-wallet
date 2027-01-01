@@ -33,7 +33,7 @@ export function CollectedPanel({ orders, more, now, sold }: { orders: Order[]; m
                 <RollingMoney
                   testId="collected"
                   amount={{ amountMinor: String(day?.value ?? collected.minor), currency: currency.toUpperCase() }}
-                  className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-semibold tracking-tight md:text-[3.4rem]"
+                  className="mt-2 text-[2.6rem] big-text:text-[12vw] leading-none font-figure md:text-[3.4rem]"
                 />
                 <p className="text-vault-muted mt-3 text-sm">
                   {day ? ordersText(Number(day.note)) : <Change now={collected.minor} before={collected.previousMinor} currency={currency} range={range} orders={collected.orders} refunded={collected.refunded} />}

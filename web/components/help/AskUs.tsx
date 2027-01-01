@@ -17,7 +17,7 @@ export function AskUs() {
         className="bg-shelf w-full rounded-[1.25rem] object-cover object-[50%_20%] max-md:aspect-[5/4]"
       />
       <div>
-        <h2 className="font-display text-[2.15rem] leading-[1.04] text-balance md:text-[3.25rem]">Still stuck? Ask a person</h2>
+        <h2 className="font-display text-[2.15rem] leading-[0.94] text-balance md:text-[3.25rem]">Still stuck? Ask a person</h2>
         <p className="text-muted-foreground mt-4 max-w-md text-lg text-pretty">Write to us in your own words. Somebody reads it and answers by email. You do not need an account.</p>
         <Button asChild size="xl" className="mt-8">
           <Link href={contact()}>Ask a question</Link>

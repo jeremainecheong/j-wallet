@@ -20,8 +20,8 @@ export function PosterSheet({ shop, title, price, url, call, note }: { shop: str
     <main className="poster mx-auto flex max-w-[210mm] flex-col items-center bg-white px-[8%] py-[7%] text-center text-neutral-950 shadow-2xl sm:aspect-[210/297] print:shadow-none">
       <ShopMark name={shop} className="size-20 text-3xl" />
       <p className="mt-4 text-xl font-medium">{shop}</p>
-      <h1 className="font-display mt-6 text-5xl leading-[1.05] text-balance break-words max-sm:text-4xl">{title}</h1>
-      <p className="tabular mt-4 text-3xl font-semibold">{price}</p>
+      <h1 className="font-display mt-6 text-5xl leading-[0.95] text-balance break-words max-sm:text-4xl">{title}</h1>
+      <p className="mt-4 text-3xl font-figure">{price}</p>
       <div className="my-auto w-full max-w-[104mm] py-8">
         <QrImage qr={qrFor(url)} label={`QR code for ${url}`} />
       </div>

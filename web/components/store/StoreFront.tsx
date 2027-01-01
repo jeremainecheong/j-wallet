@@ -176,7 +176,7 @@ function ProductCard({ item, price, inBasket, eager, onOpen }: { item: Product; 
         {item.photo ? (
           <Photo id={item.photo} eager={eager} className={cn("ease-out-expo size-full bg-transparent transition-transform duration-500 group-hover:scale-[1.035] motion-reduce:transition-none", gone && "opacity-45")} />
         ) : (
-          <span aria-hidden className={cn("font-display flex size-full items-end p-4 text-2xl leading-[1.05] break-words md:p-6 md:text-4xl", gone && "opacity-45")}>
+          <span aria-hidden className={cn("font-display flex size-full items-end p-4 text-2xl leading-[0.95] break-words md:p-6 md:text-4xl", gone && "opacity-45")}>
             {item.name}
           </span>
         )}

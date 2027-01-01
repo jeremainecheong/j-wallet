@@ -59,7 +59,7 @@ async function Content() {
     return (
       <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
         <ArtIcon name="calendar" className="mb-5 size-40" />
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">Money that comes back every month</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">Money that comes back every month</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Name a plan, set a price and how often it is paid, and put its code on the counter. We take the payments, try again when one fails, and write the emails.
         </p>

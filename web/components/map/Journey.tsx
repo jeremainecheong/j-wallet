@@ -83,7 +83,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
       <section className="mx-auto max-w-[84rem] px-3 pt-2 pb-14 sm:px-5 md:pb-20">
         <div className="lg:grid lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
           <div className="max-sm:px-2 lg:pt-6">
-            <h1 className="font-display rise-in text-[2.75rem] leading-[1.0] text-balance lg:text-[3.5rem]">
+            <h1 className="font-display rise-in text-[2.75rem] leading-[0.9] text-balance lg:text-[3.5rem]">
               What it takes to move {usd(recorded.amount)}
             </h1>
             <form

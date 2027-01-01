@@ -23,7 +23,7 @@ export default function DemoPage() {
       <DemoHeader way={false} wide />
       <main className="flex-1">
         <div className={cn(WIDE, "flex flex-col gap-x-10 gap-y-6 pt-6 pb-7 md:pt-12 md:pb-10 lg:flex-row lg:items-end lg:justify-between")}>
-          <h1 className="font-display rise-in text-[3.1rem] leading-[0.98] tracking-[-0.04em] md:text-[5.75rem]">
+          <h1 className="font-display rise-in text-[3.1rem] leading-[0.9] tracking-[-0.04em] md:text-[5.75rem]">
             <span className="block">Press Pay.</span> See what happens.
           </h1>
           <div className="rise-in lg:w-[22.5rem] lg:shrink-0 lg:pb-2" style={{ "--i": 1 } as React.CSSProperties}>
@@ -46,7 +46,7 @@ export default function DemoPage() {
                   <Drawing className="size-[4.5rem] [--under:inherit] md:size-37 md:[&_*]:[stroke-width:2.5]">{DRAWINGS[slug]}</Drawing>
                 </span>
                 <span>
-                  <span className="font-display block text-[1.35rem] leading-[1.04] text-balance md:text-[2.15rem]">{name}</span>
+                  <span className="font-display block text-[1.35rem] leading-[0.94] text-balance md:text-[2.15rem]">{name}</span>
                   <span className="mt-1.5 block text-[0.95rem] leading-snug text-pretty md:mt-2.5 md:text-base">{says}</span>
                 </span>
               </Link>

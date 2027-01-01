@@ -45,7 +45,7 @@ function Moment({ moment, title, idea, campaign, canManage }: { moment: When; ti
       {campaign ? (
         <>
           <div className="bg-accent mt-4 rounded-[1.25rem] p-5">
-            <p className="font-display text-xl leading-snug break-words">{campaign.title}</p>
+            <p className="font-display text-xl leading-[1.1] break-words">{campaign.title}</p>
             <p className="mt-2 line-clamp-4 text-sm break-words whitespace-pre-line">{campaign.body}</p>
             {campaign.shows_reward && <p className="text-muted-foreground mt-2 text-sm">With the reward they have waiting.</p>}
           </div>

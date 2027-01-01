@@ -12,7 +12,7 @@ export function PictureTop({ src, alt = "", near, className, children }: { src: 
       <AlwaysLight />
       <div className={cn(PAGE, "pt-22 pb-7 md:min-h-[32.5rem] md:pt-34 md:pb-24", className)}>{children}</div>
       <div className="relative h-60 overflow-clip md:absolute md:inset-0 md:-z-1 md:h-auto">
-        <Image src={src} alt={alt} fill preload sizes="(min-width: 48rem) 100vw, 220vw" className={cn("object-cover md:object-[50%_45%]", near)} />
+        <Image src={src} alt={alt} fill preload sizes="(min-width: 48rem) 100vw, 220vw" className={cn("stays-back object-cover md:object-[50%_45%]", near)} />
       </div>
     </div>
   );

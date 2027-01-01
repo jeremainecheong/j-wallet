@@ -20,7 +20,7 @@ export function MonthSpent({ currency, version, onMonths }: { currency: string; 
   const more = month.shops.length - SHOWN;
   return (
     <section aria-label={`Spent in ${monthName(month.month)}`} className="mt-3">
-      <p className="font-display text-[2.75rem] leading-[1.04] text-balance md:text-[3.25rem]">
+      <p className="font-display text-[2.75rem] leading-[0.94] text-balance md:text-[3.25rem]">
         {spent ? (
           <>
             You spent <span className="tabular tracking-[-0.045em]">{formatMoney(month.amount)}</span> in {monthName(month.month)}

@@ -79,7 +79,7 @@ async function Hero() {
   const books = await readBooks();
   return (
     <div className="rise-in">
-      <h1 className="font-display text-[2.1rem] leading-[1.04] text-balance md:text-[2.9rem]">
+      <h1 className="font-display text-[2.1rem] leading-[0.94] text-balance md:text-[2.9rem]">
         {books ? (
           <>
             <span className="tabular block text-[3.9rem] leading-[0.95] tracking-[-0.045em] big-text:text-[18vw] md:text-[6.5rem]">{count(books.size)}</span> entries. None can change behind your back.
@@ -183,7 +183,7 @@ function Numbers({ books }: { books: BooksRecord }) {
 }
 
 function Section({ title, lead, folded = false, children }: { title: string; lead?: string; /** For the few who want it: only its title until it is opened. */ folded?: boolean; children: React.ReactNode }) {
-  const heading = <h2 className="font-display text-[2rem] leading-[1.04] md:text-[2.75rem]">{title}</h2>;
+  const heading = <h2 className="font-display text-[2rem] leading-[0.94] md:text-[2.75rem]">{title}</h2>;
   const says = lead && <p className="text-muted-foreground max-w-prose text-pretty">{lead}</p>;
   if (folded)
     return (

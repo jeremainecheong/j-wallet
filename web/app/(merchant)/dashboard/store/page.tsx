@@ -47,7 +47,7 @@ async function Store() {
     return (
       <div className="flex flex-col items-center px-6 py-14 text-center">
         <ArtIcon name="bag" className="mb-5 size-40" />
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">No online store yet</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">No online store yet</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">An owner or admin can open one here.</p>
       </div>
     );
@@ -75,7 +75,7 @@ function Window({ store, online, mayEdit, name, currency }: { store: StoreSettin
     <section aria-label="Your store" className="rise-in grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <StorePreview name={name} store={store} items={online} currency={currency} />
       <div className="min-w-0">
-        <h2 className="font-display text-[2.1rem] leading-[1.06] text-balance md:text-[2.75rem]">{open ? "Your store is open" : "Your store is not open yet"}</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">{open ? "Your store is open" : "Your store is not open yet"}</h2>
         {store ? (
           <p className="text-muted-foreground mt-3 break-all">{store.url.replace(/^https?:\/\//, "")}</p>
         ) : (

@@ -3,6 +3,7 @@
 import { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "@/components/icons";
+import { Lit } from "@/components/motion/Lit";
 import { cn } from "@/lib/utils";
 
 const TALL = "(max-aspect-ratio: 1/1)";
@@ -14,13 +15,17 @@ const ALT =
 // that will not play) the picture is the same. The scene is design/paying.
 export function PayingHero({ children }: { children: React.ReactNode }) {
   const film = useRef<HTMLVideoElement>(null);
+  const still = useRef<HTMLImageElement>(null);
+  const [tallScreen, setTallScreen] = useState(false);
   const [state, setState] = useState<"still" | "playing" | "over">("still");
 
   useEffect(() => {
     const video = film.current;
     const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!video || saving || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    video.src = matchMedia(TALL).matches ? "/art/home/hero-tall.mp4" : "/art/home/hero-wide.mp4";
+    const isTall = matchMedia(TALL).matches;
+    setTallScreen(isTall);
+    video.src = isTall ? "/art/home/hero-tall.mp4" : "/art/home/hero-wide.mp4";
     video.play().catch(() => {});
   }, []);
 
@@ -39,7 +44,7 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
         <picture className={cn(state === "playing" && "opacity-0")}>
           <source media={TALL} srcSet={tall.srcSet} sizes={tall.sizes} />
           {/* eslint-disable-next-line jsx-a11y/alt-text -- its alt is in the props above */}
-          <img {...wide} />
+          <img ref={still} {...wide} />
         </picture>
         <video
           ref={film}
@@ -53,6 +58,15 @@ export function PayingHero({ children }: { children: React.ReactNode }) {
           onError={() => setState((now) => (now === "playing" ? "over" : now))}
           className={cn(state === "playing" ? "opacity-100" : "opacity-0 transition-opacity duration-300")}
         />
+        {state === "over" && (
+          <Lit
+            key={String(tallScreen)}
+            picture={() => still.current}
+            surface={`/art/home/hero-${tallScreen ? "tall" : "wide"}-surface.webp`}
+            depth={`/art/home/hero-${tallScreen ? "tall" : "wide"}-depth.webp`}
+            fit={tallScreen ? { fit: "cover", x: 0.5, y: 1 } : { fit: "cover", x: 1, y: 0.2 }}
+          />
+        )}
       </div>
       <div className="paying-words">{children}</div>
       {state === "over" && (

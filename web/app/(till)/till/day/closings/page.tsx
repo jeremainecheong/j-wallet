@@ -68,7 +68,7 @@ async function Closings(team: Team, searchParams: SearchParams) {
       {closings.length === 0 ? (
         <div className="flex flex-col items-center px-6 py-14 text-center">
           <ArtIcon name="receipt" className="mb-5 size-40" />
-          <h2 className="font-display text-[2.1rem] leading-[1.06]">{after ? "That was all of them" : "No day closed yet"}</h2>
+          <h2 className="font-display text-[2.1rem] leading-[0.95]">{after ? "That was all of them" : "No day closed yet"}</h2>
           <p className="text-muted-foreground mt-2 max-w-sm text-pretty">When the shop shuts, open the till and choose End the day. Its totals are kept here.</p>
         </div>
       ) : (

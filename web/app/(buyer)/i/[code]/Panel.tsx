@@ -7,7 +7,7 @@ export function Panel({ title, headline, lead, late = false, children }: { title
       <h1 id="invoice-title" className="text-muted-foreground text-lg">
         {title}
       </h1>
-      <p className={cn("tabular big-text:text-[11vw] mt-2 text-[3.25rem] leading-none font-[650] tracking-[-0.045em] break-words", headline.length > 10 ? "lg:text-[3rem]" : "lg:text-[4rem]")}>{headline}</p>
+      <p className={cn("big-text:text-[11vw] mt-2 text-[3.25rem] leading-none font-figure break-words", headline.length > 10 ? "lg:text-[3rem]" : "lg:text-[4rem]")}>{headline}</p>
       <p className="mt-4 text-lg text-pretty">
         {late && <span className="text-destructive font-semibold">Overdue. </span>}
         {lead}

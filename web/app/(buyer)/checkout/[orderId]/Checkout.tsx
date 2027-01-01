@@ -723,4 +723,4 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   }
 }
 
-const HEADING = "text-[1.7rem] leading-tight font-[650] tracking-[-0.03em]";
+const HEADING = "font-display text-[1.7rem] leading-[1.02]";

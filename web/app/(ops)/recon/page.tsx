@@ -121,7 +121,7 @@ function Summary({ data }: { data: ReconPageData }) {
       <section aria-label="Open exceptions summary" className="mb-5 flex items-center gap-5 border-t pt-5 md:gap-8">
         <ArtIcon name="shield" className="size-24 shrink-0 md:size-[7.5rem]" />
         <div>
-          <h2 className="font-display text-[1.75rem] leading-[1.06] md:text-[2.1rem]">Everything adds up</h2>
+          <h2 className="font-display text-[1.75rem] leading-[0.95] md:text-[2.1rem]">Everything adds up</h2>
           <p className="text-muted-foreground mt-1.5 text-sm">No open exceptions.</p>
         </div>
       </section>

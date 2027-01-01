@@ -1,0 +1,92 @@
+/* Our own cursors, drawn with the icons (design/cursors). The browser moves them itself, so they never lag behind the hand,
+   and it falls back to its own where one is missing. Only for a mouse or a trackpad. Somebody who asked for more contrast, or
+   who chose their system's colours, keeps the cursor they set up; so does every field to type in. */
+@media (hover: hover) and (pointer: fine) and (not (prefers-contrast: more)) and (not (forced-colors: active)) {
+  @supports (cursor: image-set(url("/art/cursors/arrow.png") 1x) 5 5, auto) {
+    :root {
+      --cursor-arrow: image-set(url("/art/cursors/arrow.png") 1x, url("/art/cursors/arrow@2x.png") 2x) 5 5, default;
+      --cursor-hand: image-set(url("/art/cursors/hand.png") 1x, url("/art/cursors/hand@2x.png") 2x) 13 5, pointer;
+      --cursor-open: image-set(url("/art/cursors/open.png") 1x, url("/art/cursors/open@2x.png") 2x) 16 16, grab;
+      --cursor-fist: image-set(url("/art/cursors/fist.png") 1x, url("/art/cursors/fist@2x.png") 2x) 16 16, grabbing;
+      --cursor-slide: image-set(url("/art/cursors/slide.png") 1x, url("/art/cursors/slide@2x.png") 2x) 16 16, ew-resize;
+      --cursor-no: image-set(url("/art/cursors/no.png") 1x, url("/art/cursors/no@2x.png") 2x) 16 16, not-allowed;
+      --cursor-cross: image-set(url("/art/cursors/cross.png") 1x, url("/art/cursors/cross@2x.png") 2x) 16 16, crosshair;
+      --cursor-card: image-set(url("/art/cursors/card.png") 1x, url("/art/cursors/card@2x.png") 2x) 20 23, pointer;
+      --cursor-stamp: image-set(url("/art/cursors/stamp.png") 1x, url("/art/cursors/stamp@2x.png") 2x) 22 36, pointer;
+      --cursor-stamped: image-set(url("/art/cursors/stamped.png") 1x, url("/art/cursors/stamped@2x.png") 2x) 22 36, pointer;
+      --cursor-play: image-set(url("/art/cursors/play.png") 1x, url("/art/cursors/play@2x.png") 2x) 32 32, pointer;
+    }
+  }
+}
+
+@layer base {
+  html {
+    cursor: var(--cursor-arrow, auto);
+  }
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(input, button),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"]),
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"],
+  [role="option"],
+  [role^="menuitem"] {
+    cursor: var(--cursor-hand, pointer);
+  }
+  :disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: var(--cursor-no, not-allowed);
+  }
+  pre,
+  code,
+  kbd,
+  input:not([type]),
+  input:is([type="text"], [type="email"], [type="tel"], [type="number"], [type="password"], [type="search"], [type="url"], [type="date"], [type="time"]),
+  textarea,
+  [contenteditable="true"] {
+    cursor: text;
+  }
+}
+
+/* The names Tailwind has, with our drawings. */
+@utility cursor-pointer {
+  cursor: var(--cursor-hand, pointer);
+}
+@utility cursor-default {
+  cursor: var(--cursor-arrow, default);
+}
+@utility cursor-not-allowed {
+  cursor: var(--cursor-no, not-allowed);
+}
+@utility cursor-crosshair {
+  cursor: var(--cursor-cross, crosshair);
+}
+@utility cursor-ew-resize {
+  cursor: var(--cursor-slide, ew-resize);
+}
+@utility cursor-grab {
+  cursor: var(--cursor-open, grab);
+}
+@utility cursor-grabbing {
+  cursor: var(--cursor-fist, grabbing);
+}
+/* Places with a tool of their own: paying, a card to stamp, the film. */
+@utility cursor-card {
+  cursor: var(--cursor-card, pointer);
+}
+@utility cursor-stamp {
+  cursor: var(--cursor-stamp, pointer);
+  &:active {
+    cursor: var(--cursor-stamped, pointer);
+  }
+}
+@utility cursor-play {
+  cursor: var(--cursor-play, pointer);
+}

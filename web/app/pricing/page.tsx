@@ -77,7 +77,7 @@ export default function PricingPage() {
       <PublicHeader over="band" />
       <main className="flex-1">
         <PictureTop src="/art/photos/pricing.webp" alt="A thick stack of receipts under a clip, beside a brass counter bell." near="max-md:origin-[100%_54%] max-md:scale-[1.75] max-md:object-right" className="md:pb-44">
-          <h1 className="font-display rise-in text-[2.75rem] leading-[1.02] md:text-[4.75rem]">
+          <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[4.75rem]">
             <span className="block">Free to start.</span> Loyalty included.
           </h1>
           <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
@@ -89,7 +89,7 @@ export default function PricingPage() {
         </div>
 
         <section aria-labelledby="every-plan" className={`${PAGE} grid gap-8 pt-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:pt-32`}>
-          <h2 id="every-plan" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">
+          <h2 id="every-plan" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
             In every plan, free one included.
           </h2>
           <ul className="grid gap-x-10 sm:grid-cols-2">
@@ -103,7 +103,7 @@ export default function PricingPage() {
         </section>
 
         <section aria-labelledby="questions" className={`${PAGE} grid gap-8 py-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:py-32`}>
-          <h2 id="questions" className="font-display text-[2.3rem] leading-[1.04] text-balance md:text-[3rem]">
+          <h2 id="questions" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">
             Fair questions.
           </h2>
           {/* The first five are open. */}

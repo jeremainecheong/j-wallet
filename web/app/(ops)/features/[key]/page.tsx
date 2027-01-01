@@ -49,7 +49,7 @@ async function Desk({ params }: { params: Params }) {
       <section aria-label="Now" className="flex flex-wrap items-end justify-between gap-6 border-y py-7">
         <div className="max-w-2xl min-w-0">
           <p className="text-muted-foreground text-sm">Now</p>
-          <p className={`font-display mt-2 text-[2.2rem] leading-[1.04] text-balance big-text:text-[11vw] md:text-[3.5rem] ${feature.stopped ? "text-destructive" : ""}`}>{whoHasIt(feature)}</p>
+          <p className={`font-display mt-2 text-[2.2rem] leading-[0.94] text-balance big-text:text-[11vw] md:text-[3.5rem] ${feature.stopped ? "text-destructive" : ""}`}>{whoHasIt(feature)}</p>
           {stop ? (
             <p className="text-muted-foreground mt-3 text-sm break-words">
               {stop.by ?? "It turned itself off"}, {formatTime(stop.at)}

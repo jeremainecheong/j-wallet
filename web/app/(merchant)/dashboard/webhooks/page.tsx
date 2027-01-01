@@ -46,7 +46,7 @@ async function Endpoints() {
     return (
       <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
         <ArtIcon name="key" className="mb-5 size-40" />
-        <h2 className="font-display text-[2.1rem] leading-[1.06]">No endpoints yet</h2>
+        <h2 className="font-display text-[2.1rem] leading-[0.95]">No endpoints yet</h2>
         <p className="text-muted-foreground mt-2 max-w-sm text-pretty">
           Add one to receive events. The{" "}
           <Link href="/docs/webhooks" className="text-foreground font-medium underline underline-offset-4">

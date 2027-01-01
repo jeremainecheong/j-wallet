@@ -21,7 +21,7 @@ export function PlanTable() {
     <>
       <section aria-labelledby="your-month" className="dark bg-navy grid gap-x-16 gap-y-8 rounded-[1.75rem] p-6 max-[22rem]:p-5 md:grid-cols-[1fr_1.3fr] md:p-10 lg:p-12">
         <div>
-          <h2 id="your-month" className="font-display text-[2rem] leading-[1.06] text-balance md:text-[2.5rem]">
+          <h2 id="your-month" className="font-display text-[2rem] leading-[0.95] text-balance md:text-[2.5rem]">
             What would your month cost?
           </h2>
           <p className="mt-4 text-pretty text-[#c3cfe0]" aria-live="polite">
@@ -48,7 +48,7 @@ function PlanCard({ plan, best, cost }: { plan: Plan; best: boolean; cost: numbe
         {best && <span className="rounded-full bg-white px-3.5 py-1.5 text-sm font-medium">Lowest for you</span>}
       </div>
       <p className="mt-3">
-        <span className="tabular text-[4rem] leading-none font-[650] tracking-[-0.045em]">{shortMoney(plan.price)}</span>
+        <span className="text-[4rem] leading-none font-figure">{shortMoney(plan.price)}</span>
         <span> a month</span>
       </p>
       <p className={cn("mt-4 text-pretty lg:min-h-12", !best && "text-muted-foreground")}>{plan.description}</p>

@@ -217,7 +217,7 @@ export function Paid({
           <span aria-hidden className={PAID_TICK}>
             <Check />
           </span>
-          <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[1.04] text-balance outline-none big-text:text-4xl @3xl:text-[3.75rem]">
+          <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none big-text:text-4xl @3xl:text-[3.75rem]">
             {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : `Paid ${amount}`}
           </h1>
           <p className="rise-in text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
@@ -382,7 +382,7 @@ export function PayPanel({
         {children ?? (
           <div>
             <p className="text-vault-muted">Amount due</p>
-            <p className={cn("mt-1 text-[3.75rem] leading-none font-[650] tracking-[-0.045em] big-text:text-[13vw]", long ? "@max-sm:text-5xl @3xl:text-[4.25rem]" : "@3xl:text-[5.25rem]")}>
+            <p className={cn("mt-1 text-[3.75rem] leading-none font-figure big-text:text-[13vw]", long ? "@max-sm:text-5xl @3xl:text-[4.25rem]" : "@3xl:text-[5.25rem]")}>
               <RollingMoney amount={due} testId="amount-due" />
             </p>
             {(reward || prepaid || order.discount) && (

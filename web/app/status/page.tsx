@@ -84,7 +84,7 @@ function Verdict({ status, now }: { status: Status | null; now: number }) {
     <section aria-live="polite" className={cn("rise-in rounded-[1.75rem] px-6 pt-8 pb-8 md:px-14 md:pt-16 md:pb-14", LOOK[state])}>
       {state === "fine" && <CheckCircle2 className="text-success mb-6 size-12 md:mb-9 md:size-16" aria-hidden />}
       {state === "down" && <p className="text-destructive mb-5 text-lg font-semibold">Not working</p>}
-      <h1 className="font-display max-w-[15ch] text-[2.75rem] leading-[1.02] text-balance break-words md:text-[4.5rem]">{headline(status, now)}</h1>
+      <h1 className="font-display max-w-[15ch] text-[2.75rem] leading-[0.92] text-balance break-words md:text-[4.5rem]">{headline(status, now)}</h1>
       <p className="mt-6 max-w-lg text-pretty md:mt-8">
         {state === "unknown" && "Our checks have not reported in, so we would rather not guess. What you see below is the last we knew. "}
         {status?.checked_at && (
@@ -103,7 +103,7 @@ function Verdict({ status, now }: { status: Status | null; now: number }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-6">
-      <h2 className="font-display text-[2rem] leading-tight md:text-[2.5rem]">{title}</h2>
+      <h2 className="font-display text-[2rem] leading-[1.02] md:text-[2.5rem]">{title}</h2>
       {children}
     </section>
   );

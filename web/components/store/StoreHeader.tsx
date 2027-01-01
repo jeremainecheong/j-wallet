@@ -22,7 +22,7 @@ export function StoreHeader({ store, now }: { store: StoreFront; now: string }) 
       )}
       <div className="flex min-w-0 flex-col px-5 pb-6 md:justify-end md:p-11">
         <ShopMark name={merchantName} className="relative -mt-9 size-17 text-3xl ring-4 ring-(--vault) md:mt-0" />
-        <h1 className="font-display mt-4 text-[2.6rem] leading-[1.02] text-balance break-words md:text-[4.25rem]">{merchantName}</h1>
+        <h1 className="font-display mt-4 text-[2.6rem] leading-[0.92] text-balance break-words md:text-[4.25rem]">{merchantName}</h1>
         {about && <p className="mt-3 max-w-prose text-pretty whitespace-pre-line md:text-[1.05rem]">{about}</p>}
         <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-1">
           <details className="group">

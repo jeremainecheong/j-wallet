@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const QUIET = "text-[var(--quiet,var(--muted-foreground))]";
-export const AMOUNT = "tabular mt-2 text-[2.75rem] leading-none font-semibold tracking-[-0.045em] big-text:text-[12vw] md:text-[3.5rem]";
+export const AMOUNT = "mt-2 text-[2.75rem] leading-none font-figure big-text:text-[12vw] md:text-[3.5rem]";
 
 /** The one block a page about money has: navy, with the figure the page is for. */
 export function Stage({ className, ...props }: React.ComponentProps<"section">) {

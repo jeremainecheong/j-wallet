@@ -44,7 +44,7 @@ export function Pass({
             </span>
           )}
         </div>
-        <Heading id="pass-title" tabIndex={-1} className="font-display mt-8 text-[2.5rem] leading-[1.02] text-balance break-words outline-none @lg:text-[3.5rem]">
+        <Heading id="pass-title" tabIndex={-1} className="font-display mt-8 text-[2.5rem] leading-[0.92] text-balance break-words outline-none @lg:text-[3.5rem]">
           {plan.name}
         </Heading>
         {includes && <p className="mt-3 text-lg font-medium">{includesText(includes, periodOf(plan))}</p>}
@@ -63,7 +63,7 @@ export function Pass({
         )}
         {plan.description && <p className="mt-3 max-w-prose text-pretty">{plan.description}</p>}
         <p className="mt-7 flex flex-wrap items-baseline gap-x-2.5">
-          <span className="tabular text-[2.6rem] leading-none font-[650] tracking-[-0.045em] @lg:text-[3.25rem]">{formatMoney(plan.price)}</span>
+          <span className="text-[2.6rem] leading-none font-figure @lg:text-[3.25rem]">{formatMoney(plan.price)}</span>
           <span className="text-lg">{everyText({ unit: plan.periodUnit, count: plan.periodCount })}</span>
         </p>
         {trial && <p className="mt-2 font-semibold">First {freeDays(plan.trialDays)}</p>}

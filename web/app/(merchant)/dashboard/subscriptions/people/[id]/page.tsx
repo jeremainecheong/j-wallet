@@ -61,7 +61,7 @@ async function SubscriberDetail({ params }: { params: Params }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="font-display text-3xl leading-[1.1] break-all md:text-[2.25rem]">{who(sub)}</h1>
+          <h1 className="font-display text-3xl leading-[0.98] break-all md:text-[2.25rem]">{who(sub)}</h1>
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.95rem]">
             <Link href={`/dashboard/subscriptions/plans/${sub.plan}`} className="text-foreground font-medium underline-offset-4 hover:underline">
               {sub.plan_name}

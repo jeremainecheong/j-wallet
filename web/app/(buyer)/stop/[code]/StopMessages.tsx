@@ -10,7 +10,7 @@ import { graphql } from "@/lib/graphql";
 
 type State = { kind: "working" } | { kind: "done"; shop: string; messages: boolean } | { kind: "failed"; message: string; again: boolean };
 
-const TITLE = "font-display text-[2.35rem] leading-[1.04] text-balance break-words md:text-[3.25rem]";
+const TITLE = "font-display text-[2.35rem] leading-[0.94] text-balance break-words md:text-[3.25rem]";
 const NOTE = "text-muted-foreground mt-4 max-w-sm text-lg text-pretty";
 
 // The tap in the email was the decision, so this page acts on it at once and offers the way back.
