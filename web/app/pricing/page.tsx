@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Check, ChevronDownIcon } from "@/components/icons";
 import { PlanTable } from "@/components/home/PlanTable";
+import { BillOnPaper, YourMonth } from "@/components/home/YourMonth";
 import { PAGE } from "@/components/site/page";
 import { PictureTop } from "@/components/site/PictureTop";
 import { PublicFooter } from "@/components/site/PublicFooter";
@@ -76,17 +77,25 @@ export default function PricingPage() {
     <div className="flex min-h-dvh flex-col">
       <PublicHeader over="band" />
       <main className="flex-1">
-        <PictureTop src="/art/photos/pricing.webp" alt="A thick stack of receipts under a clip, beside a brass counter bell." near="max-md:origin-[100%_54%] max-md:scale-[1.75] max-md:object-right" className="md:pb-44">
-          <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[4.75rem]">
-            <span className="block">Free to start.</span> Loyalty included.
-          </h1>
-          <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
-            You pay for the sales you make, and about half as much when a regular pays from their balance.
-          </p>
-        </PictureTop>
-        <div className={`${PAGE} relative -mt-5 max-md:px-3 md:-mt-18`}>
-          <PlanTable />
-        </div>
+        <YourMonth>
+          <PictureTop
+            src="/art/photos/pricing.webp"
+            alt="A thick stack of receipts under a clip, beside a brass counter bell."
+            near="max-md:[--ox:100%] max-md:[--oy:54%] max-md:[--x:100%] max-md:[--z:1.75]"
+            on={<BillOnPaper />}
+            className="md:pb-44"
+          >
+            <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] md:text-[4.75rem]">
+              <span className="block">Free to start.</span> Loyalty included.
+            </h1>
+            <p className="rise-in mt-5 max-w-lg text-lg text-pretty md:text-xl" style={{ "--i": 1 } as React.CSSProperties}>
+              You pay for the sales you make, and about half as much when a regular pays from their balance.
+            </p>
+          </PictureTop>
+          <div className={`${PAGE} relative -mt-5 max-md:px-3 md:-mt-18`}>
+            <PlanTable />
+          </div>
+        </YourMonth>
 
         <section aria-labelledby="every-plan" className={`${PAGE} grid gap-8 pt-20 md:grid-cols-[1fr_1.4fr] md:gap-14 md:pt-32`}>
           <h2 id="every-plan" className="font-display text-[2.3rem] leading-[0.94] text-balance md:text-[3rem]">

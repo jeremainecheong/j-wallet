@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ReceiptLines } from "@/components/buyer/ReceiptLines";
-import { ArrowRight, Check, Loader2 } from "@/components/icons";
+import { ArrowRight, Loader2 } from "@/components/icons";
+import { PaidTick } from "@/components/motion/PaidTick";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { PrepaidHere } from "@/components/deals/PrepaidHere";
 import { HearFromShop } from "@/components/buyer/HearFromShop";
@@ -21,7 +22,6 @@ import { taxName, taxRows, taxText } from "@/lib/taxText";
 import { mostTip, tipChoices } from "@/lib/till/tip";
 import { PAID_WITH } from "@/lib/till/types";
 import { cn } from "@/lib/utils";
-import { PAID_TICK } from "./parts";
 
 const LINES_SHOWN = 4;
 
@@ -238,9 +238,7 @@ export function SalePaid({
       <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr]">
         {/* Held up to whoever is behind the counter, so the colour and the number do the talking. */}
         <section className="bg-paid flex flex-col items-center rounded-[1.75rem] px-6 py-9 text-center" aria-live="polite">
-          <span aria-hidden className={PAID_TICK}>
-            <Check />
-          </span>
+          <PaidTick />
           <h1 ref={heading} tabIndex={-1} className="font-display mt-5 text-[2.75rem] leading-[0.94] outline-none">
             Paid {done && (free ? "with your reward" : formatMoney(paid))}
           </h1>

@@ -692,7 +692,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
           )}
           {open && !elsewhere && (
             <div className="bg-background sticky bottom-0 z-10 flex flex-col gap-2.5 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:pb-0">
-              <Button form="checkout-form" type="submit" size="xl" className="w-full" disabled={busy || !canPay} aria-busy={busy}>
+              <Button form="checkout-form" type="submit" size="xl" className="cursor-card w-full" disabled={busy || !canPay} aria-busy={busy}>
                 {busy && <Loader2 className="animate-spin" />}
                 {state.kind === "paying" ? "Paying…" : problem ? "Pay" : covered ? (guest ? "Pay with your gift card" : "Pay with what you paid ahead") : isZero(due) ? "Get it free" : `Pay ${formatMoney(due)}`}
               </Button>

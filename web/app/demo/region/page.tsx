@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DemoHeader } from "@/components/demo/DemoHeader";
+import { Page } from "@/components/motion/Page";
 import { Region } from "@/components/region/Region";
 import { demoEnabled } from "@/lib/demo/config";
 import type { Recording } from "@/lib/demo/region";
@@ -16,9 +17,11 @@ export const metadata: Metadata = {
 export default function RegionPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
-      <DemoHeader wide="map" />
-      <Region recording={recording as unknown as Recording} />
-    </div>
+    <Page>
+      <div className="flex min-h-dvh flex-col overflow-x-clip">
+        <DemoHeader wide="map" />
+        <Region recording={recording as unknown as Recording} />
+      </div>
+    </Page>
   );
 }

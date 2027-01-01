@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useState, ViewTransition } from "react";
 import { Bench } from "@/components/demo/Bench";
-import { GROUND } from "@/components/demo/ground";
+import { Thing } from "@/components/demo/Thing";
 import { ArrowRight, Loader2, RotateCcw } from "@/components/icons";
+import { Page } from "@/components/motion/Page";
 import { Button } from "@/components/ui/button";
-import { ACTS, after, type Act } from "@/lib/demo/path";
+import { after, type Act } from "@/lib/demo/path";
 import { cn } from "@/lib/utils";
 
 export type Told = { title: string; text: string };
@@ -31,10 +33,15 @@ type Props = {
 export function Frame({ act, ask, button, press, going, done, again, more, children }: Props) {
   const next = after(act);
   const { title, text } = done ?? ask;
+  // How often the button was pressed: the object beside the words does it too.
+  const [pressed, setPressed] = useState(0);
   const words = (
     <>
-      <span aria-hidden className={cn("mb-6 grid size-11 place-items-center rounded-[0.875rem] text-lg font-semibold max-lg:hidden", GROUND[act])}>
-        {ACTS.findIndex(({ slug }) => slug === act) + 1}
+      {/* It stands on the page, so a wide window has room for it and a phone does not. */}
+      <span aria-hidden className="mb-4 block overflow-x-clip max-lg:hidden [@media(max-height:50rem)]:hidden">
+        <ViewTransition name={`thing-${act}`} share="morph" default="none">
+          <Thing act={act} go={pressed} className="-ml-4 w-64" />
+        </ViewTransition>
       </span>
       <div role="status" className="lg:min-h-[17rem]">
         <div key={done ? "done" : "ask"} className="view-in">
@@ -53,7 +60,11 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
           </Link>
         </Button>
       ) : (
-        <Button size="xl" variant={going?.hurry ? "outline" : "default"} className="mt-4 w-full lg:mt-6" aria-disabled={(going && !going.hurry) || undefined} onClick={() => (going ? going.hurry?.() : press())}>
+        <Button size="xl" variant={going?.hurry ? "outline" : "default"} className="mt-4 w-full lg:mt-6" aria-disabled={(going && !going.hurry) || undefined} onClick={() => {
+            if (going) return going.hurry?.();
+            setPressed((times) => times + 1);
+            press();
+          }}>
           {going && !going.hurry && <Loader2 className="animate-spin" />}
           {going ? going.button : button}
         </Button>
@@ -76,5 +87,11 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
       </div>
     </>
   );
-  return <Bench words={words}>{children}</Bench>;
+  return (
+    <Page>
+      <Bench words={words} stage={`stage-${act}`}>
+        {children}
+      </Bench>
+    </Page>
+  );
 }

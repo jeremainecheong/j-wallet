@@ -22,6 +22,7 @@ import { claimText, offerText } from "@/lib/rewards";
 import { RewardOutcomePanel } from "./CheckoutReward";
 import { ShopPanel } from "./ShopPanel";
 import { StampCard } from "./StampCard";
+import { Stamping } from "./Stamping";
 
 // On the paid screen: the shop's card, with what paying earned. A payment from the balance says so in its answer (outcome). One by card is asked
 // for here, in the tab that paid; without an account it can be kept in one step.
@@ -100,7 +101,11 @@ function KeepReward({ earned, token, email: receipt }: { earned: EarnedReward; t
 
   return (
     <ShopPanel name={name ?? "This shop"} aria-label="Rewards" words={kept ? "It is yours." : title} line={offerText(program)} data-testid="keep-reward">
-      {every && <StampCard name={name} every={every} stamps={earned.stampsEarned} size="large" fresh />}
+      {every && (
+        <Stamping>
+          <StampCard name={name} every={every} stamps={earned.stampsEarned} size="large" fresh />
+        </Stamping>
+      )}
       <p className="text-[1.05rem] text-pretty break-words" role="status">
         {kept ? `It is waiting under ${email.trim()}. Sign in with that address within 30 days to use it. No password needed.` : body}
       </p>

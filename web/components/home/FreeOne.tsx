@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { PaperSlot } from "@/components/buyer/ReceiptLines";
 import { ArrowRight } from "@/components/icons";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import type { RewardProgram } from "@/graphql/rewards";
@@ -46,8 +47,7 @@ export function FreeOne() {
           </Link>
         </div>
         <div className="mx-auto w-full max-w-[19.5rem]">
-          {/* The slot the paper comes out of. */}
-          <div aria-hidden className="relative z-1 mx-[-0.75rem] h-4 rounded-full bg-[#0d1628] shadow-[inset_0_-2px_0_#ffffff24,0_1px_0_#ffffff2e]" />
+          <PaperSlot className="mx-[-0.75rem]" />
           <div className="-mt-2 overflow-clip px-1 pb-3">
             <div key={`${sale}-${every}`} className="feed receipt-edge bg-[#fdfcf7] px-5 pt-7 pb-8 font-mono text-[0.9rem] leading-relaxed text-[#161a17] big-text:text-[0.6rem]">
               <p className="font-display text-center text-[1.45rem] leading-none">One round</p>

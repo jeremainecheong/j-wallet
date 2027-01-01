@@ -532,8 +532,8 @@ main:focus {
   background-size: 1rem;
 }
 
-/* A headline whose letters open up where the pointer passes, from narrow to as broad and heavy as the face goes
-   (components/home/Headline). They arrive narrow and spread, one after the other. */
+/* A headline whose letters gain weight and rise where the pointer passes (components/home/Headline). They arrive light, one after
+   the other, and take their weight as they settle. */
 .letters {
   font-family: var(--font-jwallet-display), var(--font-hanken-grotesk), sans-serif;
   line-height: 0.85;
@@ -543,16 +543,15 @@ main:focus {
   }
   & [data-letter] {
     display: inline-block;
-    font-weight: calc(720 + 80 * var(--near, 0));
-    font-stretch: calc(114% + 11% * var(--near, 0));
-    transition: font-weight 0.35s var(--ease-out-expo), font-stretch 0.35s var(--ease-out-expo), translate 0.35s var(--ease-out-expo);
-    translate: 0 calc(var(--near, 0) * -0.035em);
+    font-weight: calc(690 + 110 * var(--near, 0));
+    font-stretch: 125%;
+    transition: font-weight 0.35s var(--ease-out-expo), translate 0.35s var(--ease-out-expo);
+    translate: 0 calc(var(--near, 0) * -0.06em);
     animation: letter-in 0.85s calc(var(--i) * 17ms) var(--ease-out-expo) backwards;
   }
   @media (prefers-reduced-motion: reduce) {
     & [data-letter] {
       font-weight: 740;
-      font-stretch: 122%;
       transition: none;
       animation: none;
     }
@@ -562,7 +561,6 @@ main:focus {
   from {
     opacity: 0;
     font-weight: 600;
-    font-stretch: 100%;
     translate: 0 0.32em;
   }
 }
@@ -931,6 +929,12 @@ main:focus {
 @keyframes leather-card {
   from {
     translate: 0 50cqw;
+  }
+}
+/* The one under the pointer comes up a little, as a card does when a finger finds it. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .leather-cards > .leather-card:hover:not([data-pushed], [data-out]) {
+    transform: translateY(-0.55rem);
   }
 }
 .leather-strip {

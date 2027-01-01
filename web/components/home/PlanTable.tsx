@@ -1,21 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Check } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { LIMITS, rateText, shortMoney } from "@/lib/billing/plans";
 import type { LimitName, Plan } from "@/lib/billing/types";
 import { bestPlan, monthByCard, monthOn, PRICE_LIST } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
-import { MonthSliders, USUAL_MONTH } from "./MonthSliders";
-
-const whole = (minor: number) => shortMoney({ amount_minor: Math.round(minor / 100) * 100, currency: "USD" });
+import { MonthSliders } from "./MonthSliders";
+import { useYourMonth, whole } from "./YourMonth";
 
 // What the reader's own month would cost: the three sliders, and under them the price list with each plan priced for that month.
 // The cheapest one is filled, so it is found rather than guessed.
 export function PlanTable() {
-  const [month, setMonth] = useState(USUAL_MONTH);
+  const [month, setMonth] = useYourMonth();
   const best = bestPlan(month);
   return (
     <>

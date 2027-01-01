@@ -7,11 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import handingOver from "@/public/art/photos/handing-over.webp";
 import { ArtIcon, type ArtIconName } from "@/components/art-icons";
 import { MerchantAvatar } from "@/components/buyer/MerchantAvatar";
+import { PaidTick } from "@/components/motion/PaidTick";
 import { RollingMoney } from "@/components/motion/RollingMoney";
 import { GiftReady } from "@/components/gifts/GiftReady";
 import { PrepaidHere } from "@/components/deals/PrepaidHere";
 import { ReceiptLines } from "@/components/buyer/ReceiptLines";
-import { ArrowRight, Check, CreditCard, Layers, Wallet } from "@/components/icons";
+import { ArrowRight, CreditCard, Layers, Wallet } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -143,8 +144,6 @@ export function StatusCard({
 // Opened by a checkout on a shop's website, to pay from a balance. That page is waiting.
 export const isPaymentWindow = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("window");
 
-export const PAID_TICK = "pop-in bg-success text-success-foreground grid size-16 place-items-center rounded-full [&_svg]:size-8";
-
 // Paid: what it was, and the shop's own card with the stamp it just left.
 export function Paid({
   name,
@@ -214,9 +213,7 @@ export function Paid({
     <div className={cn("@container", onDone && "px-1 pt-1 pb-3")}>
       <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 @3xl:pt-6">
-          <span aria-hidden className={PAID_TICK}>
-            <Check />
-          </span>
+          <PaidTick />
           <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none big-text:text-4xl @3xl:text-[3.75rem]">
             {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : `Paid ${amount}`}
           </h1>

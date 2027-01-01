@@ -16,6 +16,7 @@ import { notePlaced } from "@/lib/store/useBasket";
 import { taxRows } from "@/lib/taxText";
 import { chime, readySound } from "@/lib/till/chime";
 import { cn } from "@/lib/utils";
+import { OrderBag } from "./OrderBag";
 import { mapLink } from "./StoreHeader";
 
 // Asks how far the order is while someone is looking, and tells them when it is ready.
@@ -80,11 +81,14 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
               {number}
             </p>
           </div>
-          <div aria-live="polite" className="mt-auto">
-            <h1 className="font-display text-[2.5rem] leading-[0.94] text-balance @3xl:text-[3.5rem]" data-testid="order-state">
-              {title}
-            </h1>
-            <p className="mt-3 text-[1.05rem] text-pretty">{text}</p>
+          <div className="mt-auto flex flex-col gap-x-6 gap-y-5 @3xl:flex-row-reverse @3xl:items-end">
+            <OrderBag order={order} className="big-text:hidden mx-auto w-34 shrink-0 @3xl:mx-0 @3xl:-mb-5 @3xl:w-48" />
+            <div aria-live="polite" className="min-w-0 flex-1">
+              <h1 className="font-display text-[2.5rem] leading-[0.94] text-balance @3xl:text-[3.5rem]" data-testid="order-state">
+                {title}
+              </h1>
+              <p className="mt-3 text-[1.05rem] text-pretty">{text}</p>
+            </div>
           </div>
           {done > 0 && state !== "COLLECTED" && <Steps done={done} />}
           {(state === "UNPAID" || state === "PAYING") && (

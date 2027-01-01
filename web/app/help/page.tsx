@@ -20,7 +20,7 @@ const COMMON = ["refunds", "payment-failed", "sign-in-code", "rewards", "fees", 
 export default function HelpPage() {
   return (
     <PublicPage over="band">
-      <HelpSearch title="How can we help?" entries={ARTICLES.map(entry)}>
+      <HelpSearch title="How can we help?" entries={ARTICLES.map(entry)} common={COMMON.slice(0, 4).map((one) => one.slug)}>
         <ul aria-label="Asked most" className="mt-8 divide-y md:mt-14">
           {COMMON.map((one) => (
             <li key={one.slug}>

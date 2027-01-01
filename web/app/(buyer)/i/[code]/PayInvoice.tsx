@@ -145,7 +145,7 @@ export function PayInvoice({ invoice }: { invoice: CustomerInvoice }) {
               <AlertDescription>{problem}</AlertDescription>
             </Alert>
           )}
-          <Button type="submit" size="xl" className="w-full" disabled={busy} aria-busy={busy}>
+          <Button type="submit" size="xl" className="cursor-card w-full" disabled={busy} aria-busy={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <>{amount ? `Pay ${formatMoney(amount)}` : "Continue"} <ArrowRight /></>}
           </Button>
           <p className="text-pretty">By card, or from a jwallet balance. No account needed.</p>

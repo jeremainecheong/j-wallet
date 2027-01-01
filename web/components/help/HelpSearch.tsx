@@ -6,15 +6,22 @@ import { Search } from "@/components/icons";
 import { PAGE } from "@/components/site/page";
 import { PictureTop } from "@/components/site/PictureTop";
 import { type Entry, searchHelp } from "@/lib/help/search";
+import { Notebook } from "./Notebook";
 
-/** The question and its box on the picture, and the help centre below, which gives way to what was found. */
-export function HelpSearch({ entries, title, children }: { entries: Entry[]; title: string; children: React.ReactNode }) {
+/** The question and its box on the picture, and the help centre below, which gives way to what was found. common: what is asked most. */
+export function HelpSearch({ entries, common, title, children }: { entries: Entry[]; common: string[]; title: string; children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const asked = useDeferredValue(query.trim());
   const found = searchHelp(entries, asked);
+  const usual = entries.filter((one) => common.includes(one.slug));
   return (
     <>
-      <PictureTop src="/art/photos/help-desk.webp" near="max-md:origin-[100%_62%] max-md:scale-[1.35] max-md:object-[82%_50%]" className="md:min-h-[28.5rem] md:pt-28 md:pb-16">
+      <PictureTop
+        src="/art/photos/help-notebook.webp"
+        near="max-md:[--ox:70.2%] max-md:[--oy:60.4%] max-md:[--x:100%] max-md:[--z:2.6]"
+        on={<Notebook found={asked ? found : usual} asked={Boolean(asked)} />}
+        className="md:min-h-[28.5rem] md:pt-28 md:pb-16"
+      >
         <h1 className="font-display rise-in text-[2.75rem] leading-[0.92] text-balance md:max-w-[8ch] md:text-[4.5rem]">{title}</h1>
         <form role="search" className="relative mt-7 md:mt-9 md:w-[min(42%,30rem)]" onSubmit={(event) => event.preventDefault()}>
           <Search className="pointer-events-none absolute top-1/2 left-6 size-5 -translate-y-1/2 text-[#59605a]" aria-hidden />

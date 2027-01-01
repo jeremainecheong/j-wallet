@@ -8,6 +8,7 @@ import type { RewardProgram } from "@/graphql/rewards";
 import { formatMoney, type Money } from "@/lib/money";
 import { burst } from "@/lib/motion/burst";
 import { calm } from "@/lib/motion/calm";
+import { HIT, press, STAMP_TOOL } from "@/lib/motion/press";
 import { afterReward, atMost, earning, isZero, offerText, stampsNeeded } from "@/lib/rewards";
 import { shopLook } from "@/lib/shopLook";
 import { cn } from "@/lib/utils";
@@ -82,7 +83,7 @@ export function StampPhone({ children }: { children: React.ReactNode }) {
   const tool = useRef<HTMLImageElement>(null);
 
   const pay = () => {
-    if (shop.program.every && !free) press(tool.current, face.current, card.stamps);
+    if (shop.program.every && !free) press(tool.current, face.current, face.current?.querySelector('[role="img"]')?.children[card.stamps]);
     const earned = earning(shop.program, card.stamps, due);
     const credit = afterReward(card.credit, used);
     const next = { visits: card.visits + 1, stamps: earned?.stamps ?? card.stamps, credit: earned ? add(credit, earned.credit) : credit };
@@ -98,7 +99,7 @@ export function StampPhone({ children }: { children: React.ReactNode }) {
         {/* It stands on the lower edge of the block, which cuts it off. */}
         <div className="relative mx-auto -mb-10 w-full max-w-[24rem] rounded-[3.4rem] bg-[#0f1210] p-2.5 text-left shadow-[inset_0_0_0_1.5px_#ffffff38,0_40px_60px_-28px_#161a1799]">
           {/* eslint-disable-next-line @next/next/no-img-element -- small, and moved by script */}
-          <img ref={tool} src="/art/objects/stamp-tool.webp" width={418} height={638} alt="" loading="lazy" draggable={false} className="stamp-tool" />
+          <img ref={tool} {...STAMP_TOOL} alt="" loading="lazy" draggable={false} className="stamp-tool" />
       <div className="rounded-[2.8rem] bg-[#f5f6f4] p-2.5 pb-16 text-[#161a17]">
         <div aria-hidden className="flex items-center justify-between px-6 pt-1.5 text-sm font-semibold">
           <span>9:41</span>
@@ -165,34 +166,6 @@ export function StampPhone({ children }: { children: React.ReactNode }) {
       </div>
     </section>
   );
-}
-
-// When the stamp touches the card, in milliseconds after the press.
-const HIT = 430;
-
-// The stamp leaves its place beside the phone, comes down on the next free place of the card, and goes back.
-function press(tool: HTMLElement | null, face: HTMLElement | null, place: number) {
-  const slot = face?.querySelector('[role="img"]')?.children[place];
-  if (!tool || !face || !slot || calm()) return;
-  tool.getAnimations().forEach((each) => each.cancel());
-  const [from, to] = [tool.getBoundingClientRect(), slot.getBoundingClientRect()];
-  // Its foot is as wide as the place it marks, and a little more.
-  const size = (to.width * 1.3) / from.width;
-  const x = to.left + to.width / 2 - (from.left + from.width / 2);
-  const y = to.bottom + to.height * 0.12 - from.bottom;
-  const over = (lift: number, turn: number, squash = 1) => `translate(${x}px, ${y - lift}px) rotate(${turn}deg) scale(${size}, ${size * squash})`;
-  tool.animate(
-    [
-      { transform: "none", easing: "cubic-bezier(0.5, 0, 0.2, 1)" },
-      { transform: over(to.height * 1.5, -9), offset: 0.3, opacity: 1, easing: "cubic-bezier(0.6, 0, 0.9, 0.4)" },
-      { transform: over(0, 0, 0.95), offset: 0.43, opacity: 1 },
-      { transform: over(0, 0), offset: 0.55, opacity: 1, easing: "cubic-bezier(0.3, 0, 0.2, 1)" },
-      { transform: over(to.height * 1.4, 7), offset: 0.72, opacity: 1, easing: "cubic-bezier(0.5, 0, 0.1, 1)" },
-      { transform: "none" },
-    ],
-    { duration: HIT / 0.43 },
-  );
-  face.animate([{ translate: "0 0" }, { translate: "0 4px" }, { translate: "0 0" }], { delay: HIT - 10, duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
 }
 
 function line({ program }: Shop, card: Card, last: Paid | null): string {

@@ -105,7 +105,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
                   ))}
                 </div>
               </fieldset>
-              <Button type="submit" size="xl" className="mt-3 w-full" aria-disabled={sending || undefined}>
+              <Button type="submit" size="xl" className="cursor-card mt-3 w-full" aria-disabled={sending || undefined}>
                 {sending ? <Loader2 className="animate-spin" /> : null}
                 {sending ? "On its way" : `Pay ${usd(recorded.amount)}`}
                 {sending ? null : <ArrowRight />}

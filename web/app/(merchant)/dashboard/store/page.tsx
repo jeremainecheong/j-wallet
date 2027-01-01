@@ -6,6 +6,7 @@ import { Check, CircleDashed, ExternalLink } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { DoorSign } from "@/components/store/DoorSign";
 import { PublishButton } from "@/components/store/PublishButton";
 import { ShareStore } from "@/components/store/ShareStore";
 import { StoreForm } from "@/components/store/StoreForm";
@@ -73,7 +74,10 @@ function Window({ store, online, mayEdit, name, currency }: { store: StoreSettin
   const open = !!store?.published;
   return (
     <section aria-label="Your store" className="rise-in grid items-center gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <StorePreview name={name} store={store} items={online} currency={currency} />
+      <div className="relative min-w-0">
+        <StorePreview name={name} store={store} items={online} currency={currency} />
+        <DoorSign open={open} className="absolute -top-2 right-5 w-28 sm:w-40" />
+      </div>
       <div className="min-w-0">
         <h2 className="font-display text-[2.1rem] leading-[0.95] text-balance md:text-[2.75rem]">{open ? "Your store is open" : "Your store is not open yet"}</h2>
         {store ? (

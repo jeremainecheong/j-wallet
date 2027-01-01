@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useOnce } from "@/components/buyer/useOnce";
 import { SignInCard } from "@/components/buyer/SignInCard";
-import { ArrowRight, Check, Loader2, RefreshCw } from "@/components/icons";
+import { ArrowRight, Loader2, RefreshCw } from "@/components/icons";
+import { PaidTick } from "@/components/motion/PaidTick";
 import { Notice } from "@/components/subscriptions/Notice";
 import { Pass } from "@/components/subscriptions/Pass";
 import { PayWith, type Choice, type PayWithHandle } from "@/components/subscriptions/PayWith";
@@ -27,7 +28,6 @@ import { formatMoney } from "@/lib/money";
 import { isZero } from "@/lib/rewards";
 import { offerText, standing } from "@/lib/subscriptions";
 import { attemptSucceeded, declineMessage } from "../../checkout/[orderId]/checkoutState";
-import { PAID_TICK } from "../../checkout/[orderId]/parts";
 import { MoveError } from "../../wallet/parts";
 import { useIdempotencyKey } from "../../wallet/useIdempotencyKey";
 
@@ -195,9 +195,7 @@ function Joined({ subscription }: { subscription: Subscription }) {
   return (
     <div className={BESIDE}>
       <div className="lg:pt-6">
-        <span aria-hidden className={PAID_TICK}>
-          <Check />
-        </span>
+        <PaidTick />
         <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none md:text-[3.75rem]">
           You are in.
         </h1>

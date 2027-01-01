@@ -2,13 +2,13 @@
 
 import { lazily, SheetMissing } from "@/components/app/lazily";
 import { ArtIcon } from "@/components/art-icons";
-import { Check, Loader2, RefreshCw, ShieldAlert } from "@/components/icons";
+import { Loader2, RefreshCw, ShieldAlert } from "@/components/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePayRequest } from "@/app/(buyer)/wallet/IncomingRequests";
 import { MoveError } from "@/app/(buyer)/wallet/parts";
 import { useBank } from "@/app/(buyer)/wallet/useBank";
-import { PAID_TICK } from "@/app/(buyer)/checkout/[orderId]/parts";
+import { PaidTick } from "@/components/motion/PaidTick";
 import { Coin } from "@/components/brand/Coin";
 import { SignInCard } from "@/components/buyer/SignInCard";
 import { ProfileForm } from "@/components/identity/ProfileForm";
@@ -305,9 +305,7 @@ function Message({ title, body, children, testId, paid = false }: { title: strin
   return (
     <div className="flex flex-col items-center px-4 py-6 text-center" data-testid={testId} role="status">
       {paid ? (
-        <span aria-hidden className={cn(PAID_TICK, "mb-5")}>
-          <Check />
-        </span>
+        <PaidTick className="mb-5" />
       ) : (
         <ArtIcon name="envelope" className="mb-4" />
       )}

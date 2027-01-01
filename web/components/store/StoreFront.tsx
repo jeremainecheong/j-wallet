@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight } from "@/components/icons";
 import { Photo } from "@/components/products/Photo";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { StoreFront } from "@/graphql/store";
 import { restMoney } from "@/lib/merchant/format";
+import { fly, type Flight } from "@/lib/motion/fly";
 import { fewLeft, sections, soldOut } from "@/lib/products/choices";
 import type { Product } from "@/lib/products/types";
 import { addMany, due, roomFor, shelf, underWay } from "@/lib/store/basket";
@@ -58,11 +59,18 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
   const placed = underWay(usePlaced(), store.slug, new Date(now).getTime());
   const [open, setOpen] = useState<Product | null>(null);
   const [showBasket, setShowBasket] = useState(false);
+  // What was just added flies from its picture into the bag, which may only now appear.
+  const bag = useRef<HTMLImageElement>(null);
+  const flight = useRef<Flight | null>(null);
   // The heading that is picked, or everything.
   const [only, setOnly] = useState<string | null>(null);
   const money = (minor: number) => restMoney(minor, currency);
   const items = count(cart);
   const { total } = due(cart, tax);
+  useEffect(() => {
+    if (flight.current) fly(flight.current, bag.current);
+    flight.current = null;
+  }, [items]);
   const orders = takesOrders(store) && !store.pausedUntil;
   const groups = sections(products);
 
@@ -135,13 +143,19 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
           <button
             type="button"
             onClick={() => setShowBasket(true)}
-            className="pressable rise-in focus-visible:ring-ring/60 pointer-events-auto flex min-h-17 w-full max-w-3xl items-center gap-4 rounded-full bg-[#1f2e4a] py-2.5 pr-2.5 pl-7 text-left text-[#fff] shadow-[0_24px_48px_-18px_#1f2e4a8c] outline-none focus-visible:ring-[4px]"
+            className="pressable rise-in focus-visible:ring-ring/60 pointer-events-auto relative flex min-h-17 w-full max-w-3xl items-center gap-4 rounded-full bg-[#1f2e4a] py-2.5 pr-2.5 pl-22 text-left text-[#fff] sm:pl-27 shadow-[0_24px_48px_-18px_#1f2e4a8c] outline-none focus-visible:ring-[4px] big-text:pl-7"
           >
-            <span className="min-w-0 flex-1 font-semibold">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small, in its one size */}
+            <img ref={bag} src="/art/objects/paper-bag.webp" width={495} height={708} alt="" draggable={false} className="big-text:hidden pointer-events-none absolute bottom-3 left-4.5 h-auto w-13 origin-bottom sm:left-7 sm:w-15 drop-shadow-[0_10px_8px_#0000004d]" />
+            {/* On a phone there is room for how many, not for the word. */}
+            <span aria-hidden className="big-text:hidden absolute top-0 left-14.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#f7e8ae] px-1.5 text-sm font-semibold text-[#161a17] sm:hidden">
+              {items}
+            </span>
+            <span className="min-w-0 flex-1 font-semibold max-sm:sr-only big-text:not-sr-only">
               {items} {items === 1 ? "item" : "items"}
               {store.soonest && orders && <span className="ml-4 font-normal text-[#c3cfe0] max-sm:hidden">Ready about {inline(moment(store.soonest, store.timeZone, now))}</span>}
             </span>
-            <span className="flex min-h-12 items-center gap-2.5 rounded-full bg-[#fff] px-6 font-semibold text-[#161a17]">
+            <span className="flex min-h-12 items-center justify-between gap-2.5 rounded-full bg-[#fff] px-6 font-semibold text-[#161a17] max-sm:flex-1 big-text:flex-none">
               See your basket <span className="tabular">{money(total)}</span>
             </span>
           </button>
@@ -163,7 +177,16 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
           {checkout}
         </DialogContent>
       </Dialog>
-      <ProductSheet item={open} room={open ? roomFor(open, cart) : 0} money={money} onClose={() => setOpen(null)} onAdd={(item, choices, quantity) => setCart(addMany(cart, item, choices, quantity))} />
+      <ProductSheet
+        item={open}
+        room={open ? roomFor(open, cart) : 0}
+        money={money}
+        onClose={() => setOpen(null)}
+        onAdd={(item, choices, quantity, from) => {
+          flight.current = from;
+          setCart(addMany(cart, item, choices, quantity));
+        }}
+      />
     </div>
   );
 }

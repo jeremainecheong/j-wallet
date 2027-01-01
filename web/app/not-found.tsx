@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EmptyPocket } from "@/components/shell/EmptyPocket";
 import { Notice } from "@/components/shell/Notice";
 import { Button } from "@/components/ui/button";
 
@@ -9,7 +10,7 @@ export default function NotFound() {
   return (
     <Notice
       title="Nothing in this pocket."
-      art="key"
+      picture={<EmptyPocket />}
       actions={
         <>
           <Button asChild size="xl">

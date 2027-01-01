@@ -3,9 +3,9 @@
 import { Fragment, useEffect, useRef } from "react";
 import { calm } from "@/lib/motion/calm";
 
-// A headline whose letters open up where the pointer passes: the display face can change its width and weight, so each letter
-// takes both from how near the pointer is (--near, 0 to 1; styles in globals.css, .letters). It arrives narrow and spreads to
-// its width, letter by letter. A screen reader and a search engine get it as one plain sentence.
+// A headline whose letters gain weight and rise where the pointer passes: each takes both from how near the pointer is (--near,
+// 0 to 1; styles in globals.css, .letters). It needs a display face with a weight axis and nothing else. A screen reader and a
+// search engine get it as one plain sentence.
 export function Headline({ lines }: { lines: readonly string[] }) {
   const title = useRef<HTMLHeadingElement>(null);
 

@@ -5,8 +5,9 @@ import { Switch } from "@/components/ui/switch";
 import type { OrderReward, RewardOutcome, RewardProgram } from "@/graphql/rewards";
 import { formatMoney, type Money } from "@/lib/money";
 import { earning, earningText, isZero, offerText, outcomeText, outcomeWords, stampsNeeded } from "@/lib/rewards";
-import { shopColours, ShopPanel } from "./ShopPanel";
+import { shopBits, shopColours, ShopPanel } from "./ShopPanel";
 import { StampCard } from "./StampCard";
+import { Stamping } from "./Stamping";
 
 const STRIP = "space-y-4 px-5 py-5 @md:px-7 @3xl:px-9 @3xl:py-6";
 
@@ -92,7 +93,11 @@ export function RewardOutcomePanel({ name, program, outcome }: { name: string; p
   const full = stamped && !isZero(outcome.earned);
   return (
     <ShopPanel name={name} aria-label="Rewards" words={words} line={stamped && !full ? `${outcome.stamps} of ${stampsNeeded(program!)} stamps` : offerText(program!)} data-testid="reward-outcome">
-      {stamped && <StampCard name={name} every={every!} stamps={outcome.stamps} full={full} size="large" fresh />}
+      {stamped && (
+        <Stamping bits={full ? shopBits(name) : undefined}>
+          <StampCard name={name} every={every!} stamps={outcome.stamps} full={full} size="large" fresh />
+        </Stamping>
+      )}
       <p className="text-[1.05rem] text-pretty">{stamped && !full ? offerText(program!) : text}</p>
     </ShopPanel>
   );

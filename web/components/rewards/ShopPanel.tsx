@@ -23,6 +23,12 @@ export function shopColours(name: string | null | undefined): React.CSSPropertie
   } as React.CSSProperties;
 }
 
+/** Paper bits to celebrate with: the shop's own two colours and two of ours. */
+export function shopBits(name: string | null | undefined): string[] {
+  const { tile, tileInk } = shopLook(name);
+  return [tile, tileInk, "#455d49", "#c6d8e6"];
+}
+
 // The shop's card, large: the moment after paying. line goes under its name, words are what the visit means.
 export function ShopPanel({ name, line, words, children, className, ...props }: { name: string; line?: string | null; words: string; children?: React.ReactNode } & React.ComponentProps<"section">) {
   return (
