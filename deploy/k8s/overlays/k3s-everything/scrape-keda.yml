@@ -1,0 +1,9 @@
+# Added to Prometheus by overlays/k3s-autoscale: how many workers the queues ask for, and
+# whether KEDA can read them. By name and not by looking for pods, so that KEDA being gone shows.
+scrape_configs:
+  - job_name: keda
+    static_configs: [{ targets: ["keda-operator.keda:8080"], labels: { service: keda } }]
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: up|keda_scaler_metrics_value|keda_scaler_metrics_latency_seconds|keda_scaled_object_(errors_total|paused)
+        action: keep

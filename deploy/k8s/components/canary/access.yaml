@@ -19,6 +19,25 @@ spec:
         - operation:
             ports: ["9090"]
 ---
+# Its figures are on a port of their own. Without this Prometheus finds it, may not read it, and pages somebody.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: argo-rollouts
+  namespace: jwallet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argo-rollouts
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            serviceAccounts: [prometheus]
+      to:
+        - operation:
+            ports: ["8090"]
+---
 # web-preview goes to the pod directly, web through the waypoint.
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
