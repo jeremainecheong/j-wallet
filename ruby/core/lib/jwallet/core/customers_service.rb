@@ -150,7 +150,9 @@ module Jwallet
 
       def visit(row)
         V1::CustomerVisit.new(order_id: row[:order_id], at: timestamp(row[:at]), returned_minor: row[:returned],
-                              paid: V1::Money.new(amount_minor: row[:paid], currency: row[:currency]))
+                              paid: V1::Money.new(amount_minor: row[:paid], currency: row[:currency]),
+                              reference: row[:reference], price_minor: row[:price], prepaid_minor: row[:prepaid],
+                              refunded_minor: row[:refunded])
       end
 
       def note(row)

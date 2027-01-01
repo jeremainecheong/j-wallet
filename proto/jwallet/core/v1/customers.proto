@@ -129,8 +129,17 @@ message GetCustomerRequest {
 message CustomerVisit {
   string order_id = 1;
   google.protobuf.Timestamp at = 2;
+  // New money: neither a reward nor what had been paid ahead is in it.
   Money paid = 3;
+  // How much of paid went back.
   int64 returned_minor = 4;
+  // What they bought, as the order names it.
+  string reference = 5;
+  // The whole price, in paid's currency, with the part that had been paid
+  // ahead and how much of the price was refunded, however it was paid.
+  int64 price_minor = 6;
+  int64 prepaid_minor = 7;
+  int64 refunded_minor = 8;
 }
 
 message CustomerNote {

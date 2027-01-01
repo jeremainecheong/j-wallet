@@ -72,6 +72,9 @@ test("a shop writes only to customers who agreed, until they stop it", async ({ 
       await page.waitForURL(/customers\/[0-9a-f-]{36}$/);
       await expect(page.locator("main")).toContainText(email, { timeout: 3_000 });
     }).toPass();
+    const bought = page.getByRole("region", { name: "What they bought" }).getByRole("row", { name: /Rye/ });
+    await expect(bought).toContainText("$5.00");
+    await expect(bought).toContainText("Paid");
     await expectUsable(page);
     await page.getByRole("link", { name: /^Write to/ }).click();
     await page.getByLabel("Title").fill("Rye is back");

@@ -24,7 +24,8 @@ RSpec.describe "Dashboard customers", type: :request do
     allow(customers_stub).to receive_messages(
       list_customers: PB::ListCustomersResponse.new(customers: [ana], groups:, weeks:, month: 4, first_visits:),
       get_customer: PB::GetCustomerResponse.new(
-        customer: ana, visits: [PB::CustomerVisit.new(order_id: "o-1", paid: usd(900))],
+        customer: ana, visits: [PB::CustomerVisit.new(order_id: "o-1", paid: usd(900), reference: "Twine", price_minor: 1_200,
+                                                      prepaid_minor: 300)],
         messages: [PB::CustomerMessage.new(id: "m-1", title: "Hi", followed: true)],
         notes: [PB::CustomerNote.new(id: "n-1", body: "Oat milk", written_by: "u-9")]
       ),
@@ -62,7 +63,9 @@ RSpec.describe "Dashboard customers", type: :request do
   it "shows one customer with who wrote each note" do
     get "#{base}/customers/c-1", headers: session_headers
     expect(json["notes"]).to contain_exactly(include("body" => "Oat milk", "written_by" => "Wren"))
-    expect(json).to include("visits" => [include("order_id" => "o-1")], "messages" => [include("followed" => true)])
+    expect(json).to include("visits" => [include("order_id" => "o-1", "reference" => "Twine", "price_minor" => 1_200,
+                                                 "prepaid_minor" => 300, "refunded_minor" => 0)],
+                            "messages" => [include("followed" => true)])
   end
 
   it "asks core for no contacts, and gives no notes, to those who may only look" do

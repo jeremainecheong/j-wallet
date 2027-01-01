@@ -186,6 +186,7 @@ Read it before changing a screen.
     on one pale sheet, then every line with the balance after it. What a card paid is in grey, because it never touched the balance.
 33. **Customers** are people first: a tile with their letter, a first name and how often they come, never a table of contact details. Someone who has not
     agreed is a pale tile and six letters, with the same figures, so a shop can still look after them without knowing who they are.
+    Their page says what they bought, with its whole price and how it was paid, and never only an order number.
     The question comes once, after Paid, with both answers the same size; "No thanks" is kept and never asked again. The way out is one
     tap in the email (`/stop/<code>` acts at once and offers Undo) and one switch in the wallet. Writing shows the email as it will
     arrive, says how many people get it before the button does, and asks once more. What followed is counted as "came in within

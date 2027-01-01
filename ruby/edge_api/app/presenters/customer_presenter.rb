@@ -23,8 +23,10 @@ module CustomerPresenter
   def one(found)
     { "customer" => customer(found.customer), "lapsed_days" => found.lapsed_days,
       "visits" => found.visits.map do |visit|
-        { "order_id" => visit.order_id, "at" => BillingPresenter.time(visit.at), "paid" => BillingPresenter.money(visit.paid),
-          "returned_minor" => visit.returned_minor }
+        { "order_id" => visit.order_id, "at" => BillingPresenter.time(visit.at), "reference" => visit.reference.presence,
+          "paid" => BillingPresenter.money(visit.paid), "price_minor" => visit.price_minor,
+          "prepaid_minor" => visit.prepaid_minor, "returned_minor" => visit.returned_minor,
+          "refunded_minor" => visit.refunded_minor }
       end,
       "messages" => found.messages.map do |message|
         { "id" => message.id, "title" => message.title, "body" => message.body, "automatic" => message.automatic,
