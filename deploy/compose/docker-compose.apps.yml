@@ -1,4 +1,4 @@
-# Every J-Wallet process, on top of docker-compose.yml. Stripe calls go to the
+# Every jwallet process, on top of docker-compose.yml. Stripe calls go to the
 # offline Stripe fake by default, so no keys are needed; add
 # docker-compose.sandbox.yml to use the Stripe sandbox instead.
 # Usage from the repo root: make stack   (or make stack STRIPE=sandbox); make stack-down

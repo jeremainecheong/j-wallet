@@ -1,5 +1,5 @@
 #!/bin/bash
-# First-boot setup for the J-Wallet demo box (Amazon Linux 2023). Rendered by OpenTofu.
+# First-boot setup for the jwallet demo box (Amazon Linux 2023). Rendered by OpenTofu.
 # Log: /var/log/cloud-init-output.log. Re-running is safe.
 set -euxo pipefail
 
@@ -60,7 +60,7 @@ SCRIPT
 
   cat > /etc/systemd/system/jwallet-autostop-arm.service <<'UNIT'
 [Unit]
-Description=Arm the J-Wallet auto-stop deadline at boot
+Description=Arm the jwallet auto-stop deadline at boot
 
 [Service]
 Type=oneshot
@@ -72,7 +72,7 @@ UNIT
 
   cat > /etc/systemd/system/jwallet-autostop.service <<'UNIT'
 [Unit]
-Description=Power off the J-Wallet demo box once its deadline passes
+Description=Power off the jwallet demo box once its deadline passes
 
 [Service]
 Type=oneshot
@@ -81,7 +81,7 @@ UNIT
 
   cat > /etc/systemd/system/jwallet-autostop.timer <<'UNIT'
 [Unit]
-Description=Check the J-Wallet auto-stop deadline every 5 minutes
+Description=Check the jwallet auto-stop deadline every 5 minutes
 
 [Timer]
 OnBootSec=10min

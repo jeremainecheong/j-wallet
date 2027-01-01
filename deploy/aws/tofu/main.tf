@@ -1,4 +1,4 @@
-# One EC2 instance running k3s with the whole J-Wallet stack, for demos. Stopped when idle.
+# One EC2 instance running k3s with the whole jwallet stack, for demos. Stopped when idle.
 #
 # Cost shape (details in ../README.md): the instance and its public IPv4 bill only while running;
 # the gp3 root volume bills all the time until `destroy`. No NAT gateway, no load balancer,
@@ -78,7 +78,7 @@ resource "aws_route_table_association" "public" {
 # No ingress rules at all, unless the box is public: then http and https only. Egress is open so the box can reach SSM, image registries and Stripe.
 resource "aws_security_group" "box" {
   name        = var.name
-  description = "J-Wallet demo box: no inbound, all outbound"
+  description = "jwallet demo box: no inbound, all outbound"
   vpc_id      = aws_vpc.this.id
 
   # An explicit empty list, so that clearing public_host closes the ports again.
