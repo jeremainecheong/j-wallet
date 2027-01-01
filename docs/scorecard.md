@@ -211,7 +211,7 @@ lines, 173,671,719 rows in all ([how it works](architecture/0040-a-lake-for-all-
 |---|---|
 | The first load, from nothing | About 23 minutes: 10 min 39 s to read it from the database at the lowest priority, about 10 for Spark to sort and save it, 1 min 46 s to add up all the books. It was not one smooth run: once Spark ran out of memory, which is fixed, and once the disk was full. Both times it went on where it was |
 | Its size | 7.8 GB, where CockroachDB counts 39.6 GB for the same tables and their indexes |
-| A load after that, every five minutes | 2 s when nothing happened. More in the drills |
+| A load after that, every five minutes | 2 s when nothing happened, 37 s with what came in meanwhile (684 payments, 9,581 rows in all nine tables) |
 | Every row compared with the database | 22 minutes, at the lowest priority and beside other tests. 0 differences |
 | What every kind of account held on 30 June 2025, from 19.8 million lines | 25 s. The same to the cent as the database says |
 | Of the 4.5 million times somebody first paid a shop, how many came back within 30, 60 and 90 days | 2 minutes |
