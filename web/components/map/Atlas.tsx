@@ -44,14 +44,14 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
             </g>
           ))}
         {PATHS[layout].map((d, i) => (
-          <path key={i} d={d} stroke="white" strokeWidth={layout === "wide" ? 1.5 : 1.25} strokeOpacity={walked.has(i) ? 0.6 : 0.17} className="transition-[stroke-opacity] duration-500" />
+          <path key={i} d={d} stroke={walked.has(i) ? "var(--gold)" : "white"} strokeWidth={layout === "wide" ? 1.5 : 1.25} strokeOpacity={walked.has(i) ? 0.6 : 0.17} className="transition-[stroke-opacity] duration-500" />
         ))}
         {step && (
           <g key={`${step.key}-${at}`}>
             {legs.map(({ index, back, turn }) => (
               <g key={turn} style={{ "--turn": `${turn * LEG}ms`, "--leg": `${LEG}ms` } as React.CSSProperties}>
-                <path d={PATHS[layout][index]} pathLength="1" stroke="white" strokeWidth="2" className={back ? "map-fill-back" : "map-fill"} />
-                <path d={PATHS[layout][index]} pathLength="1" stroke="white" strokeWidth="6" strokeLinecap="round" className={cn("map-comet", back && "map-back")} />
+                <path d={PATHS[layout][index]} pathLength="1" stroke="var(--gold)" strokeWidth="2" className={back ? "map-fill-back" : "map-fill"} />
+                <path d={PATHS[layout][index]} pathLength="1" stroke="var(--gold)" strokeWidth="6" strokeLinecap="round" className={cn("map-comet", back && "map-back")} />
               </g>
             ))}
           </g>
@@ -75,7 +75,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
                   className={cn(
                     "map-tile group-focus-visible:ring-gold/60 @container relative grid size-[5.8cqw] place-items-center rounded-[28%] border group-focus-visible:ring-[3px] max-lg:size-[15cqw]",
                     id === "you" && "rounded-full border-transparent",
-                    chosen === id && "outline-2 outline-offset-4 outline-white",
+                    chosen === id && "outline-2 outline-offset-4 outline-gold",
                   )}
                   style={{ "--arrives": `${arrives(id)}ms` } as React.CSSProperties}
                 >
@@ -90,7 +90,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
       </ul>
       {layout === "wide" &&
         FRAMES.map(({ zone, at: [, y], name }) => (
-          <p key={zone} aria-hidden className="text-vault-muted absolute -translate-x-1/2 -translate-y-1/2 bg-[var(--vault)] px-2 text-xs whitespace-nowrap" style={{ left: `${(name / width) * 100}%`, top: `${(y / height) * 100}%` }}>
+          <p key={zone} aria-hidden className="text-vault-muted absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2b0413] px-2.5 py-0.5 text-xs whitespace-nowrap" style={{ left: `${(name / width) * 100}%`, top: `${(y / height) * 100}%` }}>
             {ZONES[zone]}
           </p>
         ))}

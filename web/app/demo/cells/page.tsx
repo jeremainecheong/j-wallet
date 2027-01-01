@@ -41,7 +41,7 @@ const CREDITS = [
 export default function CellsPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="text-vault-foreground min-h-dvh overflow-x-clip bg-[var(--vault)]">
+    <div className="min-h-dvh overflow-x-clip bg-stage">
       <DemoHeader />
       <main className="mx-auto max-w-6xl px-5 pt-4 pb-20 md:pt-10 md:pb-28">
         <h1 className="font-display rise-in max-w-3xl text-[2.6rem] leading-[1.04] text-balance md:text-[3.75rem]">

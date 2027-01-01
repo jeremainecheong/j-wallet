@@ -24,7 +24,7 @@ export function End() {
           </li>
         ))}
       </ul>
-      <div className="mt-16 md:mt-24">
+      <div className="mt-16 border-t border-white/12 pt-14 md:mt-24 md:pt-20">
         <More title="Now look around" />
       </div>
     </main>

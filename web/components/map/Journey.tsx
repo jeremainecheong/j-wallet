@@ -116,7 +116,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
           <div ref={stage} className="scroll-mt-4 max-lg:mt-6 lg:contents">
             <Atlas layout="wide" {...atlas} className="col-start-2 row-span-2 row-start-1 my-auto hidden lg:block" />
             <Atlas layout="tall" {...atlas} className="mx-auto max-w-[27rem] lg:hidden" />
-            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 lg:border-t lg:border-white/12 lg:pt-5 max-lg:sticky max-lg:bottom-3 max-lg:mx-auto max-lg:max-w-[27rem] max-lg:rounded-2xl max-lg:border max-lg:border-white/14 max-lg:bg-[oklch(0.19_0_0)] max-lg:p-4">
+            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 lg:border-t lg:border-white/12 lg:pt-5 max-lg:sticky max-lg:bottom-3 max-lg:mx-auto max-lg:max-w-[27rem] max-lg:rounded-2xl max-lg:border max-lg:border-white/14 max-lg:bg-[#2b0413] max-lg:p-4">
               {chosen ? (
                 <About id={chosen} steps={steps} close={() => setChosen(null)} />
               ) : (

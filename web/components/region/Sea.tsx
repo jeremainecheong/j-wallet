@@ -15,7 +15,7 @@ const CABLES = [
 const at = (x: number, y: number) => ({ left: `${((x - VIEW.x) / VIEW.w) * 100}%`, top: `${((y - VIEW.y) / VIEW.h) * 100}%` });
 
 const Land = memo(function Land() {
-  return <path d={LAND} stroke="white" strokeOpacity="0.2" strokeWidth="0.46" strokeLinecap="round" />;
+  return <path d={LAND} stroke="var(--gold)" strokeOpacity="0.3" strokeWidth="0.46" strokeLinecap="round" />;
 });
 
 /** Three regions where they are, and a ring for everybody who has just been told yes. */
@@ -33,7 +33,7 @@ export function Sea({ lost, leads, answers, ms }: { lost: RegionId | null; leads
         ))}
         {rings.map(([asked, confirmed, by]) => {
           const age = (ms - confirmed) / 700;
-          return <circle key={`${asked}-${confirmed}`} cx={PLACES[by].x} cy={PLACES[by].y} r={1.3 + age * 1.8} stroke="white" strokeWidth="0.12" opacity={(1 - age) * 0.8} />;
+          return <circle key={`${asked}-${confirmed}`} cx={PLACES[by].x} cy={PLACES[by].y} r={1.3 + age * 1.8} stroke="var(--gold)" strokeWidth="0.16" opacity={(1 - age) * 0.8} />;
         })}
         {PLACES.map(({ id, x, y }, i) => (
           <circle
@@ -41,10 +41,10 @@ export function Sea({ lost, leads, answers, ms }: { lost: RegionId | null; leads
             cx={x}
             cy={y}
             r="1.15"
-            stroke="white"
+            stroke={leads === i && !gone(i) ? "var(--gold)" : "white"}
             strokeWidth="0.16"
             strokeDasharray={gone(i) ? "0.45 0.45" : undefined}
-            fill={leads === i && !gone(i) ? "white" : "var(--vault)"}
+            fill={leads === i && !gone(i) ? "var(--gold)" : "var(--vault)"}
             className="transition-[fill,opacity] duration-300"
             opacity={gone(i) ? 0.5 : 1}
           />

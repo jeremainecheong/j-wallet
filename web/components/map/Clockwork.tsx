@@ -47,7 +47,7 @@ export function Clockwork({ steps, at, go }: { steps: Step[]; at: number; go: (t
                       </span>
                       <span aria-hidden className="relative mt-2 block h-1.5">
                         <span className="absolute inset-x-0 top-1/2 h-px bg-white/12" />
-                        <span className={cn("absolute inset-y-0 min-w-1.5 rounded-full transition-colors", i === at ? "bg-white" : "bg-white/45 group-hover:bg-white/70")} style={{ left: `min(${share(step.at)}, 100% - 0.375rem)`, width: `${(step.took / Math.max(to - from, 1)) * 100}%` }} />
+                        <span className={cn("absolute inset-y-0 min-w-1.5 rounded-full transition-colors", i === at ? "bg-gold" : "bg-gold/45 group-hover:bg-gold/70")} style={{ left: `min(${share(step.at)}, 100% - 0.375rem)`, width: `${(step.took / Math.max(to - from, 1)) * 100}%` }} />
                       </span>
                     </button>
                   </li>

@@ -20,7 +20,7 @@ const PAGES = [
 // Everything there is, for those who would rather look around by themselves.
 export function More({ title }: { title: string }) {
   return (
-    <section aria-labelledby="more" className="border-t border-white/12 pt-14 md:pt-20">
+    <section aria-labelledby="more">
       <h2 id="more" className="font-display text-[1.75rem] leading-tight md:text-[2.15rem]">
         {title}
       </h2>

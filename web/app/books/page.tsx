@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
+import { Band, PAGE } from "@/components/site/Band";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
 import { ChevronDownIcon } from "@/components/icons";
@@ -23,12 +24,14 @@ export const metadata: Metadata = {
 export default function BooksPage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <PublicHeader />
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 pt-6 pb-20 md:pt-12 md:pb-28">
-        <Suspense fallback={<Waiting />}>
-          <Hero />
-        </Suspense>
-        <div className="mt-16 space-y-16 md:mt-24 md:space-y-24">
+      <PublicHeader over="band" />
+      <main className="flex-1 pb-20 md:pb-28">
+        <Band>
+          <Suspense fallback={<Waiting />}>
+            <Hero />
+          </Suspense>
+        </Band>
+        <div className={`${PAGE} mt-16 space-y-16 md:mt-24 md:space-y-24`}>
           <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
             <TryToCheat />
           </Section>
@@ -75,7 +78,7 @@ async function Hero() {
   await connection();
   const books = await readBooks();
   return (
-    <section className="bg-vault ring-foil rise-in rounded-[2rem] px-6 py-10 md:px-12 md:py-16">
+    <div className="rise-in max-w-4xl">
       <h1 className="font-display text-[2.4rem] leading-[1.06] text-balance break-words md:text-[4rem]">
         {books ? `${count(books.size)} entries. None can change behind your back.` : "Nothing can change behind your back."}
       </h1>
@@ -91,7 +94,7 @@ async function Hero() {
           <p className="text-vault-muted max-w-lg text-pretty">The record does not answer just now. Payments are not affected.</p>
         )}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -202,9 +205,9 @@ function Section({ title, lead, folded = false, children }: { title: string; lea
 
 function Waiting() {
   return (
-    <div aria-busy="true" aria-label="Loading">
+    <div aria-busy="true" aria-label="Loading" className="max-w-4xl">
       <h1 className="sr-only">The sealed record</h1>
-      <Skeleton className="h-72 rounded-[2rem]" />
+      <Skeleton className="h-56 rounded-2xl" />
     </div>
   );
 }

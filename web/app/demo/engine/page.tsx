@@ -15,9 +15,8 @@ export default function EnginePage() {
   if (!demoEnabled) notFound();
   return (
     <div
-      className="text-vault-foreground min-h-dvh overflow-x-clip bg-[var(--vault)]"
+      className="min-h-dvh overflow-x-clip bg-stage"
       // One light, behind the ring. The engraving here is what the payments draw.
-      style={{ backgroundImage: "radial-gradient(46rem 40rem at 68% 28rem, oklch(1 0 0 / 0.09), transparent 70%)" }}
     >
       <DemoHeader wide />
       <main>

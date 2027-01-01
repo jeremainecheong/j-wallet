@@ -11,11 +11,11 @@ import { useDemoLive } from "./useDemoLive";
 export function Begin() {
   const { status, shared } = useDemoLive(null, true);
   return (
-    <div className="flex min-h-28 flex-col items-center justify-start gap-3">
+    <div className="flex min-h-28 flex-col items-start gap-3">
       {status?.state === "building" ? (
         <Progress percent={status.percent} step={status.step} />
       ) : status?.state === "failed" ? (
-        <p className="text-vault-muted text-center text-sm">
+        <p className="text-vault-muted text-sm">
           {status.step}. {shared ? "It tries again by itself in a minute." : <StartOver className="ml-1 align-middle underline underline-offset-4" />}
         </p>
       ) : (
@@ -40,7 +40,7 @@ export function Clear() {
 
 function Progress({ percent, step }: { percent: number; step: string }) {
   return (
-    <div className="view-in mx-auto w-full max-w-md text-center">
+    <div className="view-in w-full max-w-md">
       <div
         role="progressbar"
         aria-label="Preparing the demo"

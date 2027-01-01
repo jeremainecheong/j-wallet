@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Coin } from "@/components/brand/Coin";
+import { ShopMark } from "@/components/brand/ShopMark";
 import { cn } from "@/lib/utils";
+import { PINK } from "@/lib/demo/ink";
 import { openOn, ranAt, shownAt, type Payment, type Recording, type Stretch } from "@/lib/demo/move";
 
 // How long a payment is seen on its way to the shop and from there to the books. The wait in between is the real one.
@@ -50,7 +51,7 @@ export function Stage({ run, all, parts, film, className }: { run: Recording; al
     const dot = (x: number, y: number, size: number, light: number) => {
       pen.beginPath();
       pen.arc(x, y, size, 0, Math.PI * 2);
-      pen.fillStyle = `rgba(255,255,255,${light})`;
+      pen.fillStyle = `rgba(${PINK},${light})`;
       pen.fill();
     };
 
@@ -64,7 +65,7 @@ export function Stage({ run, all, parts, film, className }: { run: Recording; al
       pen.lineWidth = 1;
 
       const stack = (x: number, full: number, open: boolean) => {
-        const line = `rgba(255,255,255,${open ? 0.85 : 0.35})`;
+        const line = `rgba(255,214,224,${open ? 0.85 : 0.35})`;
         const level = mix(bottom, top, full);
         if (full > 0) {
           pen.beginPath();
@@ -73,8 +74,8 @@ export function Stage({ run, all, parts, film, className }: { run: Recording; al
           pen.ellipse(x, level, wide, flat, 0, Math.PI, 0, true);
           pen.closePath();
           const ink = pen.createLinearGradient(x - wide, 0, x + wide, 0);
-          ink.addColorStop(0, `rgba(255,255,255,${open ? 0.3 : 0.14})`);
-          ink.addColorStop(1, `rgba(255,255,255,${open ? 0.08 : 0.04})`);
+          ink.addColorStop(0, `rgba(${PINK},${open ? 0.3 : 0.14})`);
+          ink.addColorStop(1, `rgba(${PINK},${open ? 0.08 : 0.04})`);
           pen.fillStyle = ink;
           pen.fill();
         }
@@ -184,11 +185,11 @@ export function Stage({ run, all, parts, film, className }: { run: Recording; al
         </p>
       ))}
       <div className="absolute top-[66%] -translate-x-1/2 -translate-y-1/2 opacity-60" style={{ left: `${NEXT_DOOR * 100}%` }}>
-        <Coin name="Next door" className="size-8 text-xs sm:size-10 sm:text-sm" />
+        <ShopMark name="Northside Books" className="size-8 text-xs sm:size-10 sm:text-sm" />
         <p className="text-vault-muted absolute top-1/2 left-full ml-2 -translate-y-1/2 text-xs whitespace-nowrap max-sm:hidden">Next door</p>
       </div>
       <div ref={shop} className="group absolute top-0 left-0">
-        <Coin name="The shop" className="size-11 text-base shadow-[0_0_0_5px_var(--vault)] sm:size-14 sm:text-xl" />
+        <ShopMark name="Fern & Field" className="size-11 text-base shadow-[0_0_0_5px_var(--vault)] sm:size-14 sm:text-xl" />
         <p className="absolute top-1/2 left-full ml-3 -translate-y-1/2 text-xs whitespace-nowrap max-sm:group-data-[at=right]:right-full max-sm:group-data-[at=right]:left-auto max-sm:group-data-[at=right]:mr-3 max-sm:group-data-[at=right]:ml-0 sm:text-sm">The shop</p>
       </div>
     </div>

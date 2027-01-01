@@ -74,7 +74,7 @@ export function TryToCheat() {
               </button>
             ))}
           </div>
-          <p className="text-muted-foreground mt-4 text-sm text-pretty">Each box is a seal made from the two under it. Black ones are not what they were.</p>
+          <p className="text-muted-foreground mt-4 text-sm text-pretty">Each box is a seal made from the two under it. Burgundy ones are not what they were.</p>
         </div>
 
         <div className="flex flex-col gap-2">

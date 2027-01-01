@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Coin } from "@/components/brand/Coin";
 import { ArrowRight, ChevronDownIcon, ChevronUpIcon, Loader2, Mail } from "@/components/icons";
 import { DEMO_ROLES, PERSONAS, roleAt, type DemoEvent } from "@/lib/demo/config";
 import { concerns, headline } from "@/lib/demo/feed";
@@ -14,6 +13,7 @@ import { LiveFeed, usd } from "./LiveFeed";
 import { StartOver } from "./StartOver";
 import { TourCard, useTour } from "./TourCard";
 import { useDemoLive } from "./useDemoLive";
+import { Somebody } from "./Somebody";
 import { useEnter } from "./useEnter";
 
 const REFRESH_EVERY = 5000;
@@ -112,7 +112,7 @@ export function DemoDock() {
                   onClick={() => void enter(key).then(() => window.dispatchEvent(new Event("jwallet:changed")))}
                   className="pressable focus-visible:ring-gold/60 flex w-full items-center gap-3 rounded-2xl p-2 text-left outline-none hover:bg-white/8 focus-visible:ring-[3px] disabled:opacity-60"
                 >
-                  <Coin name={PERSONAS[key].name} className="size-9 text-sm" />
+                  <Somebody name={PERSONAS[key].name} className="size-9 text-sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{PERSONAS[key].name}</span>
                     <span className="text-vault-muted block text-xs">{PERSONAS[key].title}</span>
@@ -158,20 +158,20 @@ export function DemoDock() {
           aria-controls={open ? panelId : undefined}
           onClick={() => setOpen((is) => !is)}
           className={cn(
-            "bg-vault pressable focus-visible:ring-gold/60 pointer-events-auto flex h-11 max-w-full items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5 text-sm shadow-[0_18px_40px_-16px_oklch(0.15_0_0/0.7)] ring-1 ring-white/12 outline-none focus-visible:ring-[3px]",
+            "bg-vault pressable focus-visible:ring-gold/60 pointer-events-auto flex h-11 max-w-full items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5 text-sm shadow-[0_18px_40px_-16px_#1a0309b3] ring-1 ring-white/12 outline-none focus-visible:ring-[3px]",
             tucked && "max-md:gap-1 max-md:self-end max-md:pr-2.5",
           )}
         >
           <span className="sr-only">Demo controls. </span>
           {latest ? (
             <span key={latest.id} className="view-in flex min-w-0 items-center gap-2.5">
-              <Coin name={latest.kind === "refund" ? latest.shop : latest.buyer} className="size-8 text-xs" />
+              <Somebody name={latest.kind === "refund" ? latest.shop : latest.buyer} shop={latest.kind === "refund"} className="size-8 text-xs" />
               <span className={cn("truncate", tucked && "max-md:hidden")}>{headline(latest, role)}</span>
               <span className={cn("tabular font-medium", tucked && "max-md:hidden")}>{usd(latest.amount)}</span>
             </span>
           ) : (
             <span className="flex min-w-0 items-center gap-2.5">
-              <Coin name={PERSONAS[role].name} className="size-8 text-xs" />
+              <Somebody name={PERSONAS[role].name} className="size-8 text-xs" />
               <span className="max-md:hidden">Demo</span>
             </span>
           )}

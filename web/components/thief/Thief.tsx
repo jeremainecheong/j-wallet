@@ -22,7 +22,7 @@ export function Thief({ recording }: { recording: Chase }) {
   const recorded = new Date(recording.at * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 grid-rows-[1fr_auto] gap-x-20 px-5 pb-4 lg:grid-cols-[23rem_minmax(0,1fr)] lg:grid-rows-1 lg:items-center lg:pb-14">
-      <div className="z-10 max-lg:sticky max-lg:bottom-3 max-lg:order-2 max-lg:rounded-[1.75rem] max-lg:border max-lg:border-white/14 max-lg:bg-[oklch(0.19_0_0)] max-lg:p-5 max-lg:shadow-[0_-24px_48px_-12px_oklch(0.1_0_0)]">
+      <div className="z-10 max-lg:sticky max-lg:bottom-3 max-lg:order-2 max-lg:rounded-[1.75rem] max-lg:border max-lg:border-white/14 max-lg:bg-[#2b0413] max-lg:p-5 max-lg:shadow-[0_-24px_48px_-12px_#1a0309]">
         <div role="status" className="lg:min-h-[19rem]">
           <div key={over ? "over" : "ask"} className="view-in">
             <h1 className="font-display text-[1.75rem] leading-[1.06] text-balance lg:text-[3.1rem]">{over ? `Noticed in ${seconds(chase.found!.after)}.` : "Follow the stolen money"}</h1>

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function RegionPage() {
   if (!demoEnabled) notFound();
   return (
-    <div className="text-vault-foreground flex min-h-dvh flex-col overflow-x-clip bg-[var(--vault)]" style={{ backgroundImage: "radial-gradient(50rem 40rem at 74% 24rem, oklch(1 0 0 / 0.07), transparent 70%)" }}>
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-stage">
       <div>
         <DemoHeader />
       </div>

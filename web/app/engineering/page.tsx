@@ -22,11 +22,11 @@ export default function EngineeringPage() {
   if (!demoEnabled) notFound();
   return (
     <div className="overflow-x-clip">
-      <div className="text-vault-foreground bg-[var(--vault)]">
+      <div className="text-vault-foreground relative z-10 -mb-18">
         <DemoHeader wide="map" />
       </div>
       <main>
-      <div className="text-vault-foreground bg-[var(--vault)]" style={{ backgroundImage: "radial-gradient(52rem 36rem at 62% 21.5rem, oklch(1 0 0 / 0.07), transparent 70%)" }}>
+      <div className="bg-stage pt-18">
         <Journey recorded={recorded as unknown as TripWire} />
         <div className="mx-auto max-w-[84rem] px-5 pb-16 md:pb-20">
           <details className="group border-t border-white/12 pt-5">

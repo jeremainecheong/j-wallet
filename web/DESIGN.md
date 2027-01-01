@@ -181,7 +181,7 @@ Read it before changing a screen.
     words seal and record carry it; hash, tree, root and signature stay in the docs. Checking is always the reader's own act on their own
     device, so nothing is ticked before their device has worked it out, and an answer that did not come is "nothing checked", never a warning
     about the payment. A failed check is plain and calm, says what to keep, and hands it over as a file. The public page lets people cheat on
-    eight invented payments; what no longer fits turns black. Say what it cannot do next to what it can.
+    eight invented payments; what no longer fits turns burgundy. Say what it cannot do next to what it can.
 41. **The front door** (`/demo`) has one button, Start, and under it the four things it leads through, so that a visitor with one minute
     knows where to begin and how long it takes. Everything else is below that, in two plain lists: be somebody in the app, or see how
     it is made. The tour through the app, Follow one sale, is one of them. Its guide card names whose eyes the page is seen through,
@@ -206,7 +206,7 @@ Read it before changing a screen.
     The picture is drawn from the test's own numbers, in ink and grey, with the figures written on it; if there is nothing true to draw, the
     story is not ready. What missed its target is said there too. How it was measured opens under the figure, and every borrowed idea names who
     wrote it.
-47. **Feature switches** (`/features`). The black panel says who has the feature in words, "On at 10% of shops", never a percentage alone, and
+47. **Feature switches** (`/features`). The burgundy panel says who has the feature in words, "On at 10% of shops", never a percentage alone, and
     has one button: off for everyone. Every button says what stops and what goes on before it does anything. What a shop is told is one plain
     notice on that feature's own page: that we paused it, and what still works.
 48. **Follow the stolen money** (`/demo/thief`). One button, five people below each other, and the money on its way down. Beside every transfer

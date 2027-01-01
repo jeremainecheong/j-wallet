@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { LogoMark } from "@/components/shell/Logo";
+import { LogoSymbol } from "@/components/shell/Logo";
 import { X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ACTS, END, startOf } from "@/lib/demo/path";
@@ -16,7 +16,7 @@ export function Steps() {
     <header className="mx-auto flex h-16 w-full max-w-[84rem] items-center justify-between gap-5 px-5 lg:h-20">
       <Link href="/demo" className="shrink-0 rounded-xl">
         <span className="sr-only">Demo home</span>
-        <LogoMark className="size-9" />
+        <LogoSymbol className="size-9" />
       </Link>
       <nav aria-label="Steps" className="w-full max-w-md">
         <ol className="flex gap-1.5">
@@ -26,7 +26,7 @@ export function Steps() {
                 <span className="sr-only">
                   {i + 1}. {name}
                 </span>
-                <span aria-hidden className={cn("h-1 w-full rounded-full transition-colors duration-500", i < at ? "bg-white" : i === at ? "bg-white/55" : "bg-white/15 group-hover:bg-white/30")} />
+                <span aria-hidden className={cn("h-1 w-full rounded-full transition-colors duration-500", i < at ? "bg-gold" : i === at ? "bg-gold/55" : "bg-white/15 group-hover:bg-white/30")} />
               </Link>
             </li>
           ))}
