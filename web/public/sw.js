@@ -4,7 +4,8 @@
 //
 // It keeps two things, neither of them private: the wallet page as it looks before anyone's money is on it, and the
 // code and fonts that page needs. It never keeps an answer about money, and never holds a payment to send later.
-const PAGE = "jw-page-1";
+// A changed offline.html needs the next number here, or whoever has the app keeps the old one.
+const PAGE = "jw-page-2";
 const FILES = "jw-files-1";
 const WALLET = "/wallet";
 const OFFLINE = "/offline.html";

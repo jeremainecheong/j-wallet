@@ -1,4 +1,5 @@
-"""The headline typeface, drawn for jwallet: public/fonts/jwallet-display.woff2 (the site and our emails) and wordmark.svg.
+"""The headline typeface, drawn for jwallet: public/fonts/jwallet-display.woff2 (the site and our emails) and wordmark.svg. The
+few letters of the offline page's headline go into that page itself (offline), because nothing can be fetched from there.
 
     pip install fonttools brotli skia-pathops numpy && python3 build.py
 
@@ -180,6 +181,19 @@ def wordmark(F,K):
         mv(F.g[ch][0],x).draw(o.getPen(glyphSet=None)); x+=F.g[ch][1]+F.track+K.get((ch,t[i+1:i+2]),0)
     a,_,c,d=o.bounds; o=xf(o,(1,0,0,1,-a,-d)); _,y,w,_=o.bounds
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {-y:.0f}"><path fill="#455d49" d="{svg(o,1)}"/></svg>\n'
+def offline(face,page):
+    """the letters of the page's headline at 700, as a font inside the page"""
+    import base64,io,re
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib.instancer import instantiateVariableFont
+    html=page.read_text(); words=re.search(r'<h1>(.*?)</h1>',html)[1]
+    f=instantiateVariableFont(TTFont(face),{'wght':700}); o=subset.Options(layout_features=['kern'],name_IDs=[1],notdef_outline=False,desubroutinize=True)
+    s=subset.Subsetter(o); s.populate(text=words); s.subset(f); f.flavor='woff2'; b=io.BytesIO(); f.save(b)
+    html,n=re.subn(r'(font-family: "Jwallet Display"; [^}]*?url\(data:font/woff2;base64,)[^)]*',lambda m:m[1]+base64.b64encode(b.getvalue()).decode(),html)
+    if n!=1: raise SystemExit('no place for the headline\'s letters in '+str(page))
+    page.write_text(html); print(words,len(b.getvalue()),'bytes')
 if __name__=='__main__':
-    import pathlib; here=pathlib.Path(__file__).resolve().parent
-    main(sys.argv[1] if len(sys.argv)>1 else str(here.parents[1]/'public/fonts/jwallet-display.woff2'),1140)
+    import pathlib; here=pathlib.Path(__file__).resolve().parent; site=here.parents[1]/'public'
+    face=sys.argv[1] if len(sys.argv)>1 else str(site/'fonts/jwallet-display.woff2')
+    main(face,1140); offline(face,site/'offline.html')

@@ -7,14 +7,16 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1210" />
     <title>You are offline · jwallet</title>
     <style>
+      /* Only the letters of the headline, put here by design/type/build.py: offline there is no other place to get them. */
+      @font-face { font-family: "Jwallet Display"; font-weight: 700; src: url(data:font/woff2;base64,d09GMgABAAAAAAP0AA0AAAAAB6QAAAOeAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4JoHCoGYD9TVEFUHAB8CoV4hHEBNgIkAzALGgAEIAVcByAbIAZRVDB+QX4kxrYathKhRERc3Bxb1rZWW03xeVc8RPux3sxfTLybJEIh0TVaaYRSOfN4ayAedmnHZCDxkNH/AOG1feJ+6o+tBTeSKMQ3qsBI6zwvsCjBWXEkWLXAxAY4m27DrnAOEUi4ab4H/3cEOi2zwV0GhMVB4jG7rgISCtT/BeIhv6YCIgiEIhHapS8K/hEpVBcAUO9lfeqVsPGH1D+TXf8LL/kc65ql3kLIsvoy2+516bV8z4PKI+oLbzzzrV6TBt/o7Y1vd9IkTkhd6Had2jRaUITUrkNrDIguqS1SoyMbQui3yuik2Upq+0QlL7k9WhSmHLa7uvYOQxfm1ReD/ycoq+Eka8sczIOYxwmhXWBYt83XwqI6ApBoMIy/HAJuPZsUHm03L1m2AsXKVKpRX4Wn8xkVd3GbLEudZVrqdBMKQC/oBrTrVLQibuN4luCd2K90Hob4ipCU/PcUreVTTFFRTkpTSkNYXF6UUcGlV+0zBahg4uhedO2hI/tI9/5UjgoyzL58nY1evQqOku5r++jIhVImQMmMC1foyLVrhGfourqXjV7WLU0LXUXXlSshxCzd180SP4JVGcRVIFCgicT4xOXHDeedoyELEqC6tn7FMm/ulhMrFnBW7hxwfLcqWbKlsqucgb3CLyc29+BZVH6dpIxcUROfd22fiauvB2LLlTPdx1PCVhyIMdCRFXMABnFKUlhyKks6M+bP2iDNJtyUlhkj439f7//y5HXax5f8YmMqi5xCDU1sIj0sSn0tx/y1Vol8p2F8HbOlo8OzEaLmWWIcGWKW5+IywwOq5cnke1Sa+5sYBltaKrTSXF8NmtNC2uJ7FJcEfOpbaWjra6jTKmnmEV5mGRhe5eqW5+Exxuy1v4qtR66Jc5DE6PDkf+oyqw+o6chab+ma+B0x3fp+nk2GER7FxhEhpnkuLpIYHlJk7O5eyBAmi0hKbEgcfWjoHqMgN0nNKtDul+SvfgKcDg1DGCMzxul9ivaGug1BYgH4uH7DmA0JOQlGWeXlma5Vrho7S5SNqnIwZ8o/hzYl8dFs9XYRnPwAQXC7vXBepqTbXxG+PAG83wQtbRvnpkGkfs05TTsaCYIfzJpvceJDv0At3SnDDt3AP3iFzOBnzGou2WU5A6CV5dCLOnhFBqTqTBHotoeDIWpaYxMvSocwC0iY2s3+8kG3VSEaZStTJl8dLX6K1apSJlszH5XK5EmUr1ihInV4BgAAAA==) format("woff2"); }
       :root { color-scheme: light dark; }
       body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: light-dark(#fff, #0f1210); color: light-dark(#161a17, #f3f5f2);
         font: 400 1rem/1.5 "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif; text-align: center; }
       main { max-width: 22rem; padding: 2rem 1.5rem; }
       svg { width: 4.5rem; height: 4.5rem; margin-bottom: 1.5rem; }
-      h1 { margin: 0; font-size: 2.75rem; line-height: 1.04; letter-spacing: -0.03em; font-weight: 650; }
+      h1 { margin: 0; font: 700 2.9rem/1.04 "Jwallet Display", "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif; }
       p { margin: 1rem 0 0; color: light-dark(#59605a, #b4bbb3); }
-      button, a { display: block; box-sizing: border-box; width: 100%; min-height: 3.5rem; margin-top: 0.75rem; padding: 0.75rem; border-radius: 99px;
+      button, a { display: grid; place-items: center; box-sizing: border-box; width: 100%; min-height: 3.5rem; margin-top: 0.75rem; padding: 0.75rem; border-radius: 99px;
         font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
       button { margin-top: 2.25rem; border: 0; background: light-dark(#455d49, #b9c8b1); color: light-dark(#fff, #161a17); }
       a { border: 1px solid light-dark(#00000033, #ffffff33); color: inherit; }
