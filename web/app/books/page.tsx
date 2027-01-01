@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { OnThisDevice } from "@/components/books/OnThisDevice";
 import { TryToCheat } from "@/components/books/TryToCheat";
 import { Page } from "@/components/motion/Page";
+import { Soon } from "@/components/shell/Soon";
 import { PAGE } from "@/components/site/page";
 import { PublicFooter } from "@/components/site/PublicFooter";
 import { PublicHeader } from "@/components/site/PublicHeader";
@@ -29,9 +29,9 @@ export default function BooksPage() {
         <PublicHeader />
         <main className="flex-1 pb-20 md:pb-28">
           <div className={`${PAGE} pt-12 md:pt-20`}>
-            <Suspense fallback={<Waiting />}>
+            <Soon fallback={<Waiting />}>
               <Hero />
-            </Suspense>
+            </Soon>
           </div>
           <div className={`${PAGE} mt-14 space-y-16 md:mt-20 md:space-y-28`}>
             <Section title="Try to cheat" lead="Eight payments, sealed. Pick one and change the past. The seals are real, only the customers are invented.">
@@ -60,13 +60,13 @@ export default function BooksPage() {
               </Button>
             </Section>
             <Section folded title="Check without our pages" lead="This page is ours, so do not take its word either. One small file checks a saved proof on your own computer, and tells you if the record ever loses something it showed you before.">
-              <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+              <Soon fallback={<Skeleton className="h-28 rounded-2xl" />}>
                 <Commands />
-              </Suspense>
+              </Soon>
             </Section>
-            <Suspense fallback={null}>
+            <Soon fallback={null}>
               <Details />
-            </Suspense>
+            </Soon>
           </div>
         </main>
         <PublicFooter />

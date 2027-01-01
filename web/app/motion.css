@@ -236,15 +236,22 @@
   }
 }
 
-/* While something is on its way, one light passes over its place. */
+/* While something is on its way, one light passes over its place. What is there within a moment never shows the place empty. */
 @utility waiting {
   background-image: linear-gradient(100deg, #ffffff00 30%, color-mix(in srgb, var(--background) 65%, transparent) 50%, #ffffff00 70%);
   background-size: 240% 100%;
   background-repeat: no-repeat;
-  animation: waiting 1.5s ease-in-out infinite;
+  animation:
+    waiting 1.5s ease-in-out infinite,
+    waiting-in 0.25s ease-out 0.15s backwards;
   @media (prefers-reduced-motion: reduce) {
     background-image: none;
-    animation: none;
+    animation: waiting-in 1ms 0.15s backwards;
+  }
+}
+@keyframes waiting-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes waiting {
@@ -253,6 +260,29 @@
   }
   to {
     background-position: -60% 0;
+  }
+}
+
+/* The next page takes longer than most: a thin line along the top, quick at first and then ever slower, so it is never there
+   before the page is (components/shell/Going). Its sage shows on white and on black. */
+@utility going {
+  background: #7f9c85;
+  animation: going 9s cubic-bezier(0.05, 0.75, 0.1, 1) 0.25s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: going-still 1ms 0.25s both;
+  }
+}
+@keyframes going {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 0.94 1;
+  }
+}
+@keyframes going-still {
+  from {
+    visibility: hidden;
   }
 }
 

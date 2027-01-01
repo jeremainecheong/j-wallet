@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { PrintBar } from "@/components/links/PrintBar";
 import { QrImage } from "@/components/links/QrImage";
 import { Lockup } from "@/components/shell/Logo";
+import { Soon } from "@/components/shell/Soon";
 import { storeFront } from "@/lib/buyer/store";
 import { siteOrigin } from "@/lib/origin";
 import { qrFor } from "@/lib/qr";
@@ -16,9 +16,9 @@ export default function StorePosterPage({ params }: { params: Promise<{ slug: st
   return (
     <div className="min-h-dvh bg-neutral-200 print:min-h-0 print:bg-white dark:bg-neutral-900">
       <PrintBar />
-      <Suspense fallback={null}>
+      <Soon fallback={null}>
         <Poster params={params} />
-      </Suspense>
+      </Soon>
     </div>
   );
 }

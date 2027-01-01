@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useFreshen } from "@/components/shell/useFreshen";
 
 const EVERY = 4000;
 const SLOWER_AFTER = 30; // looks, about two minutes
@@ -11,7 +11,7 @@ const STOP_AFTER = 90;
 // the shop. Slows down, rests while the tab is hidden, and looks at once when
 // the tab comes back.
 export function KeepFresh() {
-  const router = useRouter();
+  const freshen = useFreshen();
   useEffect(() => {
     let looks = 0;
     let timer: ReturnType<typeof setTimeout>;
@@ -22,7 +22,7 @@ export function KeepFresh() {
     };
     const look = () => {
       looks += 1;
-      router.refresh();
+      void freshen();
       next();
     };
     const back = () => {
@@ -37,6 +37,6 @@ export function KeepFresh() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [router]);
+  }, [freshen]);
   return null;
 }

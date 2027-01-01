@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Download } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Tally } from "@/components/merchant/Stage";
@@ -8,6 +7,7 @@ import { BooksForm, Programs } from "@/components/reports/BooksForm";
 import { MonthPicker } from "@/components/reports/MonthPicker";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,9 +27,9 @@ const PATH = "/dashboard/reports/accounting";
 
 export default function AccountingPage({ searchParams }: { searchParams: Promise<Asked> }) {
   return (
-    <Suspense fallback={<Skeleton className="h-160 rounded-[1.75rem]" />}>
+    <Soon fallback={<Skeleton className="h-160 rounded-[1.75rem]" />}>
       <WithMerchant>{async () => Accounting(await searchParams)}</WithMerchant>
-    </Suspense>
+    </Soon>
   );
 }
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { Download } from "@/components/icons";
 import { PayoutLines } from "@/components/merchant/PayoutLines";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { Time } from "@/components/Time";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { PayoutProgress } from "@/components/merchant/PayoutProgress";
@@ -28,9 +28,9 @@ export default function PayoutPage({ params, searchParams }: Props) {
   return (
     <>
       <BackTo href="/dashboard/payouts">Balance & payouts</BackTo>
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params, searchParams })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

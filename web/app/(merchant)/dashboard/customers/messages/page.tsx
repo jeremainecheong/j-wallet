@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { AutomaticMessages } from "@/components/customers/AutomaticMessages";
 import { Send } from "@/components/icons";
@@ -9,6 +8,7 @@ import { Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
 import { Button } from "@/components/ui/button";
@@ -40,9 +40,9 @@ export default function MessagesPage() {
         }
       />
       <SwitchedOff feature="customer_messages" />
-      <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[34rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[34rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Messages()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

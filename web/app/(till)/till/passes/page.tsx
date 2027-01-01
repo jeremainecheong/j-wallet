@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
+import { Soon } from "@/components/shell/Soon";
 import { WithTill } from "@/components/till/guard";
 import { PassesList } from "@/components/till/PassesList";
 import { TillPage } from "@/components/till/TillPage";
@@ -15,9 +15,9 @@ export const metadata: Metadata = { title: "Passes" };
 export default function PassesPage() {
   return (
     <TillPage title="Passes used today" description="A customer presses Use on their phone. Check that the number is the same, then hand it over.">
-      <Suspense fallback={<Skeleton className="h-[28rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[28rem] rounded-[1.75rem]" />}>
         <WithTill>{Passes}</WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Suspense } from "react";
 import { ContactForm } from "@/components/help/ContactForm";
 import { Afresh } from "@/components/shell/Afresh";
+import { Soon } from "@/components/shell/Soon";
 import { PAGE } from "@/components/site/page";
 import { PublicPage } from "@/components/site/PublicPage";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,11 +20,11 @@ export default function ContactPage({ searchParams }: Props) {
         <div>
           <h1 className="font-display text-[2.75rem] leading-[0.92] text-balance md:text-[4rem]">Ask us anything</h1>
           <p className="text-muted-foreground mt-4 mb-9 max-w-md text-lg text-pretty md:mb-11">A person reads it and answers by email. You do not need an account.</p>
-          <Suspense fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" />}>
+          <Soon fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" />}>
             <Afresh>
               <WithTopic searchParams={searchParams} />
             </Afresh>
-          </Suspense>
+          </Soon>
         </div>
         <Image
           src="/art/photos/person-support.webp"

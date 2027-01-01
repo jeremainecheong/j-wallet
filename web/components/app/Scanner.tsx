@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -48,8 +48,11 @@ function Viewfinder({ onFound }: { onFound: () => void }) {
       }
       navigator.vibrate?.(40);
       setOpening(true);
-      router.push(path);
-      onFound();
+      // The sheet says "Opening" until the shop's page is there, and goes with the page under it.
+      startTransition(() => {
+        router.push(path);
+        onFound();
+      });
       return true;
     },
     [router, onFound],

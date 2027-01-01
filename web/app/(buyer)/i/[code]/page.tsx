@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { InvoicePaper } from "@/components/invoices/InvoicePaper";
 import { PrintOnArrival } from "@/components/invoices/PrintOnArrival";
 import { Download } from "@/components/icons";
 import { BuyerShell } from "@/components/shell/BuyerShell";
+import { Soon } from "@/components/shell/Soon";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CustomerInvoice } from "@/graphql/invoices";
@@ -26,9 +26,9 @@ export const metadata: Metadata = { title: "Invoice", robots: { index: false } }
 export default function InvoicePage({ params }: { params: Params }) {
   return (
     <BuyerShell desk>
-      <Suspense fallback={<Skeleton className="h-[40rem] rounded-[0.5rem] lg:w-2/3" aria-label="Loading" />}>
+      <Soon fallback={<Skeleton className="h-[40rem] rounded-[0.5rem] lg:w-2/3" aria-label="Loading" />}>
         <Sent params={params} />
-      </Suspense>
+      </Soon>
     </BuyerShell>
   );
 }

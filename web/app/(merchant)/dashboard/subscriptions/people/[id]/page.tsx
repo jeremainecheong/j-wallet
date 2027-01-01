@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { WithMerchant } from "@/components/merchant/guard";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { HandOver, SubscriberActions } from "@/components/subscriptions/forms";
 import { Can } from "@/components/team/Can";
@@ -21,9 +21,9 @@ export default function SubscriberPage({ params }: { params: Params }) {
   return (
     <>
       <BackTo href="/dashboard/subscriptions">Subscriptions</BackTo>
-      <Suspense fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[30rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => SubscriberDetail({ params })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

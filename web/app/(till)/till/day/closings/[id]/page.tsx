@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowLeft } from "@/components/icons";
 import { BackLink } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { closingPlace, closingRows } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
 import { PrintButton } from "@/components/till/PrintButton";
@@ -29,9 +29,9 @@ export default function ClosingPage({ params }: { params: Params }) {
         </BackLink>
       }
     >
-      <Suspense fallback={<Skeleton className="h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>
         <WithTill>{(team) => Details(team, params)}</WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

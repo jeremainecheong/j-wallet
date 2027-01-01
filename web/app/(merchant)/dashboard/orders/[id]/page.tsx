@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { CheckSale } from "@/components/books/CheckSale";
 import { CheckoutLink, OrderActions, RefundDialog } from "@/components/merchant/forms";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { Time } from "@/components/Time";
 import { Can } from "@/components/team/Can";
 import { StatusBadge, statusLabel } from "@/components/StatusBadge";
@@ -23,9 +23,9 @@ export default function OrderPage({ params }: { params: Params }) {
   return (
     <>
       <BackTo href="/dashboard">Orders</BackTo>
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => OrderDetail({ params })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

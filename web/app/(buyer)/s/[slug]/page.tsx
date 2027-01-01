@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
+import { Soon } from "@/components/shell/Soon";
 import { StoreFrontView } from "@/components/store/StoreFront";
 import { Skeleton } from "@/components/ui/skeleton";
 import { storeFront } from "@/lib/buyer/store";
@@ -20,9 +20,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default function StorePage({ params }: { params: Params }) {
   return (
     <BuyerShell wide>
-      <Suspense fallback={<StoreSkeleton />}>
+      <Soon fallback={<StoreSkeleton />}>
         <Store params={params} />
-      </Suspense>
+      </Soon>
     </BuyerShell>
   );
 }

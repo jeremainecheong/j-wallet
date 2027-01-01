@@ -57,11 +57,11 @@ export function describeLimits(limits: WalletLimits, currency = "USD"): LimitRow
     },
     {
       label: "Send to people, each time",
-      value: sending ? "Not allowed" : money(limits.maxSendMinor),
+      value: sending ? "Not yet" : money(limits.maxSendMinor),
     },
     {
       label: `Send to people per ${limits.windowDays} days`,
-      value: sending ? "Not allowed" : money(limits.sendWindowMinor),
+      value: sending ? "Not yet" : money(limits.sendWindowMinor),
     },
   ];
 }

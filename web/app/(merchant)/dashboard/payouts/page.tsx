@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { PayOutButton, ScheduleButton } from "@/components/merchant/payOut";
 import { Records } from "@/components/merchant/Records";
 import { Figure, Figures, Headline, Stage } from "@/components/merchant/Stage";
+import { Soon } from "@/components/shell/Soon";
 import { Time } from "@/components/Time";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
@@ -30,9 +30,9 @@ export default function PayoutsPage() {
         title="Balance & payouts"
         description="Where your money is, and every payout to your bank. Open one to see the orders in it."
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Content()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

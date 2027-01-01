@@ -1,6 +1,6 @@
 import { unstable_rethrow } from "next/navigation";
-import { Suspense } from "react";
 import { AlertCircle } from "@/components/icons";
+import { Soon } from "@/components/shell/Soon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { currentTeamOrNull, teamApi } from "@/lib/team/api";
 
@@ -19,9 +19,9 @@ const WORDS = {
 /** Says that a page's feature is paused, and nothing while it is on or when jwallet does not answer. */
 export function SwitchedOff({ feature }: { feature: keyof typeof WORDS }) {
   return (
-    <Suspense>
+    <Soon>
       <Notice feature={feature} />
-    </Suspense>
+    </Soon>
   );
 }
 

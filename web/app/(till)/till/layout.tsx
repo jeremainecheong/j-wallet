@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { LayoutDashboard } from "@/components/icons";
 import { SandboxBadge } from "@/components/shell/SandboxBadge";
+import { Soon } from "@/components/shell/Soon";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { BusinessMenu } from "@/components/team/BusinessMenu";
 import { AtTheTill } from "@/components/till/AtTheTill";
@@ -30,7 +30,7 @@ export default function TillLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="print:hidden bg-vault flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-6">
-        <Suspense
+        <Soon
           fallback={
             <>
               <Skeleton className="size-9 rounded-full bg-white/10" />
@@ -39,12 +39,12 @@ export default function TillLayout({ children }: { children: React.ReactNode }) 
           }
         >
           <Shop />
-        </Suspense>
+        </Soon>
         {/* As high as it will be once the seller's name is there, or everything below would move. */}
         <div className="[&_button:hover]:bg-white/10 [&_a:hover]:bg-white/10 [&_button:hover]:text-vault-foreground [&_a:hover]:text-vault-foreground ml-auto flex min-h-10 items-center gap-1 lg:min-h-11.5">
-          <Suspense fallback={null}>
+          <Soon fallback={null}>
             <Seller />
-          </Suspense>
+          </Soon>
           <SandboxBadge className="max-xl:hidden" />
           <SoundToggle />
           <ThemeToggle />

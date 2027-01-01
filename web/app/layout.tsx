@@ -6,6 +6,7 @@ import { Lost } from "@/components/app/Lost";
 import { DemoDock } from "@/components/demo/DemoDock";
 import { DockRoom } from "@/components/demo/DockRoom";
 import { Pointer } from "@/components/motion/Pointer";
+import { Going } from "@/components/shell/Going";
 import { SkipLink } from "@/components/shell/SkipLink";
 import { Theme } from "@/components/shell/Theme";
 import { Toaster } from "@/components/ui/sonner";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </Suspense>
         )}
         {children}
+        <Going />
         <Pointer />
         <Lost />
         {/* At the top: on a phone the bottom edge holds the tab bar, the Pay button and every sheet's own message. */}

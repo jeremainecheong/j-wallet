@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { ReceiptCoin, ReceiptPaper } from "@/components/buyer/ReceiptPaper";
 import { ArrowLeft } from "@/components/icons";
 import { QrImage } from "@/components/links/QrImage";
 import { RefundDialog } from "@/components/merchant/forms";
 import { BackLink } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { Time } from "@/components/Time";
 import { WithTill } from "@/components/till/guard";
 import { TillPage } from "@/components/till/TillPage";
@@ -34,9 +34,9 @@ export default function SalePage({ params }: { params: Params }) {
         </BackLink>
       }
     >
-      <Suspense fallback={<Skeleton className="mx-auto h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="mx-auto h-[36rem] w-full max-w-sm rounded-[1.75rem]" />}>
         <WithTill>{(team) => Details(team, params)}</WithTill>
-      </Suspense>
+      </Soon>
     </TillPage>
   );
 }

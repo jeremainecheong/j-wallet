@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { InstallCard } from "@/components/app/InstallCard";
 import { AccountBanner } from "@/components/merchant/AccountBanner";
 import { CollectedPanel } from "@/components/merchant/CollectedPanel";
@@ -6,6 +5,7 @@ import { NewOrderDialog } from "@/components/merchant/forms";
 import { FirstSteps } from "@/components/merchant/FirstSteps";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { WithMerchant } from "@/components/merchant/guard";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { TeamPushCard } from "@/components/team/TeamPush";
 import { OrderList } from "@/components/merchant/OrderList";
@@ -22,12 +22,12 @@ export default function OrdersPage({ searchParams }: { searchParams: SearchParam
   return (
     <>
       <PageHeader title="Orders" description="Everything buyers owe you or have paid. Create an order to get a checkout link." actions={<Can permission="payments.manage"><NewOrderDialog /></Can>} />
-      <Suspense fallback={null}>
+      <Soon fallback={null}>
         <AccountBanner />
-      </Suspense>
-      <Suspense fallback={<OrdersSkeleton />}>
+      </Soon>
+      <Soon fallback={<OrdersSkeleton />}>
         <WithMerchant>{() => Orders(searchParams)}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

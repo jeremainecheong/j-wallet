@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Suspense } from "react";
 import { NewDealDialog, StopDealDialog } from "@/components/deals/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dealName, dealText, MOST_ON_OFFER, totals, type Deal } from "@/lib/merchant/deals";
@@ -28,9 +28,9 @@ export default function DealsPage() {
         }
       />
       <SwitchedOff feature="deals" />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Deals()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

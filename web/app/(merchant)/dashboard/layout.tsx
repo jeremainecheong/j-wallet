@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AppRuntime } from "@/components/app/AppRuntime";
 import { ConsoleShell } from "@/components/shell/ConsoleShell";
 import type { NavItem } from "@/components/shell/ConsoleNav";
+import { Soon } from "@/components/shell/Soon";
 import { StatusNotice } from "@/components/status/Notice";
 import { TeamMenu } from "@/components/team/TeamMenu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,24 +48,24 @@ export default function MerchantLayout({ children }: { children: React.ReactNode
       items={items}
       identity={
         <div className="-mx-2">
-          <Suspense fallback={<Skeleton className="h-13 rounded-2xl bg-foreground/8" />}>
+          <Soon fallback={<Skeleton className="h-13 rounded-2xl bg-foreground/8" />}>
             <TeamMenu />
-          </Suspense>
+          </Soon>
         </div>
       }
       search={{ label: "Find an order", href: "/dashboard?q=" }}
       footer={
         <div className="lg:hidden">
-          <Suspense fallback={<Skeleton className="size-8 rounded-full bg-foreground/8" />}>
+          <Soon fallback={<Skeleton className="size-8 rounded-full bg-foreground/8" />}>
             <TeamMenu compact />
-          </Suspense>
+          </Soon>
         </div>
       }
     >
       <AppRuntime className="top-0" />
-      <Suspense>
+      <Soon>
         <StatusNotice />
-      </Suspense>
+      </Soon>
       {children}
     </ConsoleShell>
   );

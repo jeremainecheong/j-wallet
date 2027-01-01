@@ -10,11 +10,12 @@ import { useEnter } from "./useEnter";
 
 // Starts the tour: a fresh order at the shop, and its checkout opened as Ines.
 export function FollowSale() {
-  const { enter } = useEnter();
-  const [busy, setBusy] = useState(false);
+  const { enter, entering } = useEnter();
+  const [asking, setAsking] = useState(false);
+  const busy = asking || entering !== null;
 
   async function start() {
-    setBusy(true);
+    setAsking(true);
     try {
       const response = await fetch("/demo/sales", { method: "POST" });
       if (response.status === 429) {
@@ -29,7 +30,7 @@ export function FollowSale() {
     } catch {
       toast.error("That did not start. Give it a moment and try again.");
     } finally {
-      setBusy(false);
+      setAsking(false);
     }
   }
 

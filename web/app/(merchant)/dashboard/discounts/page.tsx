@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { NewDiscountDialog, StopDiscountDialog } from "@/components/discounts/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Bars, Headline, Stage } from "@/components/merchant/Stage";
 import { SwitchedOff } from "@/components/merchant/SwitchedOff";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
@@ -31,9 +31,9 @@ export default function DiscountsPage() {
         }
       />
       <SwitchedOff feature="discounts" />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Discounts()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { cache } from "react";
 import { ArtIcon } from "@/components/art-icons";
@@ -67,7 +68,7 @@ async function ReconContent({ searchParams }: { searchParams: SearchParams }) {
       <Summary data={data} />
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Exceptions</h2>
-        <Filters {...filters} />
+        <Filters key={JSON.stringify(filters)} {...filters} />
         <Exceptions rows={data.reconExceptions} />
       </section>
       <section className={styles.section}>
@@ -162,7 +163,7 @@ function Summary({ data }: { data: ReconPageData }) {
 
 function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?: string; owner?: string; currency?: string }) {
   return (
-    <form key={[status, kind, owner, currency].join()} className={styles.filters} method="get">
+    <Form className={styles.filters} action="/recon">
       <label className={styles.field}>
         Status
         <select name="status" defaultValue={status} className={styles.select}>
@@ -198,7 +199,7 @@ function Filters({ status, kind, owner, currency }: { status: ReconStatus; kind?
       <Link href="/recon" className={styles.buttonGhost}>
         Clear
       </Link>
-    </form>
+    </Form>
   );
 }
 

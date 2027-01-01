@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Soon } from "@/components/shell/Soon";
 import { CloseTill } from "@/components/till/CloseTill";
 import { closingPlace } from "@/components/till/ClosingFigures";
 import { WithTill } from "@/components/till/guard";
@@ -15,9 +15,9 @@ export const metadata: Metadata = { title: "End the day" };
 
 export default function ClosePage() {
   return (
-    <Suspense fallback={<Skeleton className="mx-auto mt-10 h-[30rem] w-full max-w-md rounded-3xl" />}>
+    <Soon fallback={<Skeleton className="mx-auto mt-10 h-[30rem] w-full max-w-md rounded-3xl" />}>
       <WithTill>{Close}</WithTill>
-    </Suspense>
+    </Soon>
   );
 }
 

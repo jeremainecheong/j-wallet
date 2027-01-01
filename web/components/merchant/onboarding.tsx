@@ -2,9 +2,9 @@
 
 import { Form } from "@/components/Form";
 import { AlertCircle, ArrowRight, Loader2 } from "@/components/icons";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { startOnboarding } from "@/app/(merchant)/dashboard/actions";
+import { useFreshen } from "@/components/shell/useFreshen";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,11 +23,11 @@ import { useAction } from "@/lib/reach";
 // The verdict lands moments after the merchant comes back from the hosted
 // page: look again a few times, further apart, then leave it to a reload.
 export function RefreshWhileChecking() {
-  const router = useRouter();
+  const freshen = useFreshen();
   useEffect(() => {
-    const timers = [1000, 3000, 7000, 15_000].map((ms) => setTimeout(() => router.refresh(), ms));
+    const timers = [1000, 3000, 7000, 15_000].map((ms) => setTimeout(freshen, ms));
     return () => timers.forEach(clearTimeout);
-  }, [router]);
+  }, [freshen]);
   return null;
 }
 

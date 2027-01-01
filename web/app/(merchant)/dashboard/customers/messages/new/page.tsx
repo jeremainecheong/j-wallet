@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Composer } from "@/components/customers/Composer";
 import { WithMerchant } from "@/components/merchant/guard";
 import { BackTo } from "@/components/shell/BackTo";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/edge";
@@ -22,9 +22,9 @@ export default function NewMessagePage({ searchParams }: { searchParams: SearchP
   return (
     <>
       <BackTo href="/dashboard/customers/messages">Messages</BackTo>
-      <Suspense fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[40rem] rounded-[2rem]" />}>
+      <Soon fallback={<Skeleton aria-busy="true" aria-label="Loading" className="h-[40rem] rounded-[2rem]" />}>
         <WithMerchant>{() => Write(searchParams)}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

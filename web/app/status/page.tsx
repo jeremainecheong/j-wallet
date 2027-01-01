@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { CheckCircle2 } from "@/components/icons";
+import { Soon } from "@/components/shell/Soon";
 import { PAGE } from "@/components/site/page";
 import { PublicPage } from "@/components/site/PublicPage";
 import { OpenIncident, PastIncidents, seconds } from "@/components/status/Incidents";
@@ -23,9 +23,9 @@ export default function StatusPage() {
   return (
     <PublicPage>
       <div className={cn(PAGE, "pt-4 md:pt-8")}>
-        <Suspense fallback={<Waiting />}>
+        <Soon fallback={<Waiting />}>
           <Now />
-        </Suspense>
+        </Soon>
       </div>
     </PublicPage>
   );

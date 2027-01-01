@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { checkErrorMessage, countryName, describeLimits, TIER_LIMITS } from "./identity";
 
 describe("describeLimits", () => {
-  it("says sending is not allowed for unverified buyers", () => {
+  it("says that unverified buyers cannot send yet", () => {
     expect(describeLimits(TIER_LIMITS.UNVERIFIED)).toEqual([
       { label: "Wallet balance", value: "$250.00" },
       { label: "Top-ups per 30 days", value: "$250.00" },
-      { label: "Send to people, each time", value: "Not allowed" },
-      { label: "Send to people per 30 days", value: "Not allowed" },
+      { label: "Send to people, each time", value: "Not yet" },
+      { label: "Send to people per 30 days", value: "Not yet" },
     ]);
   });
 

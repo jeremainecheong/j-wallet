@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
+import { Soon } from "@/components/shell/Soon";
 import { Button } from "@/components/ui/button";
 import { LINK_BUYER_QUERY } from "@/graphql/paymentLinks";
 import { paymentLink } from "@/lib/buyer/paymentLink";
@@ -26,9 +26,9 @@ export default function PaymentLinkPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
       <div className={CHECKOUT}>
-        <Suspense fallback={<CheckoutSkeleton />}>
+        <Soon fallback={<CheckoutSkeleton />}>
           <BuyFromLink params={params} />
-        </Suspense>
+        </Soon>
       </div>
     </BuyerShell>
   );

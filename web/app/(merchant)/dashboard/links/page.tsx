@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { NewLinkDialog } from "@/components/links/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Bars, Headline, Tally } from "@/components/merchant/Stage";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,9 +29,9 @@ export default function PaymentLinksPage() {
           </Can>
         }
       />
-      <Suspense fallback={<LinksSkeleton />}>
+      <Soon fallback={<LinksSkeleton />}>
         <WithMerchant>{() => Links()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

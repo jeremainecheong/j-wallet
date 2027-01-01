@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { AlertCircle, ArrowRight } from "@/components/icons";
 import { Deliveries } from "@/components/merchant/Deliveries";
-import { FILTER } from "@/components/merchant/filter";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { DisableWebhookButton, ResendFailedButton, TestEventDialog } from "@/components/merchant/webhooks";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
+import { Tabs } from "@/components/shell/Tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,9 +25,9 @@ export default function EndpointPage(props: Props) {
   return (
     <>
       <BackTo href="/dashboard/webhooks">Webhooks</BackTo>
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-xl" />}>
         <WithMerchant>{() => Endpoint(props)}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }
@@ -103,18 +103,7 @@ async function Endpoint({ params, searchParams }: Props) {
           </AlertDescription>
         </Alert>
       )}
-      <nav aria-label="Filter deliveries" className="flex flex-wrap gap-1">
-        {FILTERS.map((filter) => (
-          <Link
-            key={filter.status}
-            href={here({ status: filter.status })}
-            aria-current={filter.status === status ? "page" : undefined}
-            className={FILTER}
-          >
-            {filter.label}
-          </Link>
-        ))}
-      </nav>
+      <Tabs label="Filter deliveries" items={FILTERS.map((filter) => ({ label: filter.label, href: here({ status: filter.status }), on: filter.status === status }))} />
       {page.data.length === 0 ? (
         <p className="text-muted-foreground border-t py-10">{status || after ? "Nothing here." : "Nothing sent yet."}</p>
       ) : (

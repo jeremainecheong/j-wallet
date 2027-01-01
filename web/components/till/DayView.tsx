@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from "@/components/icons";
 import { Headline, Stage } from "@/components/merchant/Stage";
+import { LEAVING, useLate } from "@/components/shell/useLate";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,6 +13,7 @@ import { TillError, tillFetch } from "@/lib/till/browser";
 import { dayRange, openHours } from "@/lib/till/day";
 import { registerName } from "@/lib/till/sale";
 import type { Day, Register } from "@/lib/till/types";
+import { cn } from "@/lib/utils";
 
 const FRESH_MS = 20_000;
 const never = () => () => {};
@@ -33,6 +35,7 @@ export function DayView({ shop, registers, all }: { shop: string; registers: Reg
   const [place, setPlace] = useState(WHOLE_SHOP);
   const [found, setFound] = useState<{ asked: string; day: Day } | null>(null);
   const which = `${ago} ${place}`;
+  const late = useLate(which);
   const [problem, setProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState(0);
 
@@ -60,6 +63,7 @@ export function DayView({ shop, registers, all }: { shop: string; registers: Reg
   if (!ready) return <Skeleton className="h-[34rem] rounded-[1.75rem]" />;
   const date = new Date(dayRange(new Date(), ago).from * 1000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const day = found?.asked === which ? found.day : null;
+  const shown = day ?? (late || problem ? null : found?.day);
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-3 print:justify-center">
@@ -87,7 +91,13 @@ export function DayView({ shop, registers, all }: { shop: string; registers: Reg
           </AlertDescription>
         </Alert>
       )}
-      {day ? <Figures day={day} /> : !problem && <Skeleton className="h-[34rem] rounded-[1.75rem]" />}
+      {shown ? (
+        <div className={cn("space-y-8", !day && LEAVING)} aria-busy={!day}>
+          <Figures day={shown} />
+        </div>
+      ) : (
+        !problem && <Skeleton className="h-[34rem] rounded-[1.75rem]" />
+      )}
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { signOut } from "../actions";
 import { ArrowLeft } from "@/components/icons";
+import { Soon } from "@/components/shell/Soon";
 import { AccountPage, Asking } from "@/components/team/AccountPage";
 import { JoinRow, SetUpForm } from "@/components/team/SetUpForms";
 import { LeaveForm, SubmitButton } from "@/components/SubmitButton";
@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: "Set up your business" };
 export default function WelcomePage() {
   return (
     <AccountPage picture="open-up">
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <Welcome />
-      </Suspense>
+      </Soon>
     </AccountPage>
   );
 }

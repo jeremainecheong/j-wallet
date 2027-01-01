@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { NewLinkDialog } from "@/components/links/forms";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { Can } from "@/components/team/Can";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,9 +36,9 @@ export default function WebsitePage(props: Props) {
           </Can>
         }
       />
-      <Suspense fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-[34rem] rounded-[1.75rem]" />}>
         <WithMerchant>{() => Website(props)}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

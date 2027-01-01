@@ -1,8 +1,8 @@
-import { Suspense } from "react";
 import { AcceptDisputeDialog, EvidenceForm } from "@/components/merchant/disputes";
 import { WithMerchant } from "@/components/merchant/guard";
 import { Headline, Tally } from "@/components/merchant/Stage";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { Time } from "@/components/Time";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,9 +22,9 @@ export default function DisputePage({ params }: { params: Params }) {
   return (
     <>
       <BackTo href="/dashboard/disputes">Disputes</BackTo>
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.75rem]" />}>
         <WithMerchant>{() => Detail({ params })}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { ArtIcon } from "@/components/art-icons";
 import { ArrowRight } from "@/components/icons";
 import { Deliveries } from "@/components/merchant/Deliveries";
@@ -8,6 +7,7 @@ import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { DisableWebhookButton, NewWebhookDialog, TestEventDialog } from "@/components/merchant/webhooks";
 import { PageHeader } from "@/components/shell/ConsoleShell";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Badge } from "@/components/ui/badge";
@@ -31,9 +31,9 @@ export default function WebhooksPage() {
           </Can>
         }
       />
-      <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
+      <Soon fallback={<Skeleton className="h-72 rounded-xl" />}>
         <WithMerchant>{() => Endpoints()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

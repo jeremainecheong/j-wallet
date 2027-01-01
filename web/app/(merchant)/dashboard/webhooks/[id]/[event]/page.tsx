@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Code } from "@/components/docs/Code";
 import { WithMerchant } from "@/components/merchant/guard";
 import { KeepFresh } from "@/components/merchant/KeepFresh";
 import { ResendButton } from "@/components/merchant/webhooks";
 import { BackTo } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Can } from "@/components/team/Can";
 import { Time } from "@/components/Time";
@@ -20,9 +20,9 @@ type Params = Promise<{ id: string; event: string }>;
 
 export default function DeliveryPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+    <Soon fallback={<Skeleton className="h-96 rounded-xl" />}>
       <WithMerchant>{() => Delivery({ params })}</WithMerchant>
-    </Suspense>
+    </Soon>
   );
 }
 

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Soon } from "@/components/shell/Soon";
 import { BuyButton } from "@/components/website/BuyButton";
 import { demoEnabled } from "@/lib/demo/config";
 import { demoGet } from "@/lib/demo/server";
@@ -40,7 +40,7 @@ export default function ExampleWebsite() {
             alt="Somebody in a navy apron waters a fern. The shelves hold white jugs, brushes, candles and folded linen."
           />
         </section>
-        <Suspense
+        <Soon
           fallback={
             <>
               <div className={site.shelf} aria-busy="true" />
@@ -51,7 +51,7 @@ export default function ExampleWebsite() {
           <Shelf>
             <Goods />
           </Shelf>
-        </Suspense>
+        </Soon>
       </main>
       <footer className={site.foot}>Fern &amp; Field is invented, like everyone in this demo. No real money moves.</footer>
     </div>

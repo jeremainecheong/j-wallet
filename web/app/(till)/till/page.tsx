@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Soon } from "@/components/shell/Soon";
 import { WithTill } from "@/components/till/guard";
 import { AwayLock } from "@/components/till/AwayLock";
 import { Register } from "@/components/till/Register";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Sell" };
 
 export default function SellPage() {
   return (
-    <Suspense fallback={<RegisterSkeleton />}>
+    <Soon fallback={<RegisterSkeleton />}>
       <WithTill>
         {async (team) => {
           if (!can(team, "till.sell")) redirect("/till/sales");
@@ -41,7 +41,7 @@ export default function SellPage() {
           );
         }}
       </WithTill>
-    </Suspense>
+    </Soon>
   );
 }
 

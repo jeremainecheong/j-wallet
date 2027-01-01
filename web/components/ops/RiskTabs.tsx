@@ -1,4 +1,4 @@
-import { Tabs } from "./parts";
+import { Tabs } from "@/components/shell/Tabs";
 
 const TABS = {
   waiting: ["Waiting", "/risk"],

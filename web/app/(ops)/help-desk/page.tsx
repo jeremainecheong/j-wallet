@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { DataError, Empty, Loaded, OpsHead, Tabs, Waiting } from "@/components/ops/parts";
+import { DataError, Empty, Loaded, OpsHead, Waiting } from "@/components/ops/parts";
 import { ui as styles } from "@/components/ops/ui";
+import { Tabs } from "@/components/shell/Tabs";
 import { Refresh } from "@/components/status/Refresh";
 import { Time } from "@/components/Time";
 import { type HelpState, topicLabel } from "@/lib/help/topics";

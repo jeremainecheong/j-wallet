@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useHere } from "@/components/shell/useHere";
 import { cn } from "@/lib/utils";
 
 const PAGES = [
@@ -12,7 +12,7 @@ const PAGES = [
 ];
 
 export function ReportNav() {
-  const pathname = usePathname();
+  const pathname = useHere();
   return (
     <nav aria-label="Reports" className="-mx-4 flex gap-6 overflow-x-auto border-b px-4 [scrollbar-width:none] md:mx-0 md:px-0 print:hidden">
       {PAGES.map(([href, label]) => {

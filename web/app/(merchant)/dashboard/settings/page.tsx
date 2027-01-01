@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { ChevronDownIcon, Monitor } from "@/components/icons";
 import { WithMerchant } from "@/components/merchant/guard";
 import { PageHeader } from "@/components/shell/ConsoleShell";
 import { ClockForm } from "@/components/reports/Clock";
+import { Soon } from "@/components/shell/Soon";
 import { SalesTax } from "@/components/tax/SalesTax";
 import { TeamNotifications } from "@/components/team/TeamPush";
 import { NameForm, SignOutDeviceButton, SignOutEverywhereButton } from "@/components/team/settings";
@@ -27,9 +27,9 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" description="Your business and its clock, sales tax, your name and where you are signed in." />
-      <Suspense fallback={<Skeleton className="h-96 rounded-[1.25rem]" />}>
+      <Soon fallback={<Skeleton className="h-96 rounded-[1.25rem]" />}>
         <WithMerchant>{() => Settings()}</WithMerchant>
-      </Suspense>
+      </Soon>
     </>
   );
 }

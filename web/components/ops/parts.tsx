@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { AlertCircle, ChevronLeft } from "@/components/icons";
-import { FILTER } from "@/components/merchant/filter";
 import { Afresh } from "@/components/shell/Afresh";
 import { BackLink } from "@/components/shell/BackTo";
+import { Soon } from "@/components/shell/Soon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +43,7 @@ export function OpsHead({ title, waiting, children }: { title: React.ReactNode; 
         <h1 className="font-display text-3xl leading-[0.95] break-words md:text-[2.25rem]">{title}</h1>
         {children && <div className="text-muted-foreground mt-3 max-w-2xl text-[0.95rem] text-pretty">{children}</div>}
       </div>
-      {waiting && <Suspense fallback={<Skeleton className="h-16 w-56 rounded-[1.25rem]" />}>{waiting}</Suspense>}
+      {waiting && <Soon fallback={<Skeleton className="h-16 w-56 rounded-[1.25rem]" />}>{waiting}</Soon>}
     </header>
   );
 }
@@ -73,20 +71,6 @@ export function Waiting({ note, bad = false, children }: { note?: React.ReactNod
   );
 }
 
-/** The views of a list, above it. */
-export function Tabs({ label, items }: { label: string; items: { href: string; label: string; on: boolean; count?: number; stay?: boolean }[] }) {
-  return (
-    <nav aria-label={label} className="-mx-1 flex gap-1 overflow-x-auto px-1 py-1 big-text:flex-wrap">
-      {items.map((item) => (
-        <Link key={item.href} href={item.href} scroll={!item.stay} aria-current={item.on ? "page" : undefined} className={FILTER}>
-          {item.label}
-          {!!item.count && <span className="tabular text-muted-foreground">{item.count}</span>}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** A few plain figures in one line between two rules. */
 export function Figures({ label, rows }: { label: string; rows: (readonly [label: string, value: string])[] }) {
   return (
@@ -106,9 +90,9 @@ export function Figures({ label, rows }: { label: string; rows: (readonly [label
 /** What a staff page has to ask for first. */
 export function Loaded({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Soon fallback={<Loading />}>
       <Afresh>{children}</Afresh>
-    </Suspense>
+    </Soon>
   );
 }
 

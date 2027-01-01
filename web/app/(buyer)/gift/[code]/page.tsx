@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
+import { Soon } from "@/components/shell/Soon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { giftShop } from "@/lib/buyer/giftCard";
 import { cn } from "@/lib/utils";
@@ -22,9 +22,9 @@ export default function GiftPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
       <div className={cn(CHECKOUT, "md:pt-8")}>
-        <Suspense fallback={<Skeleton className="h-[38rem] rounded-[1.75rem]" aria-label="Loading" />}>
+        <Soon fallback={<Skeleton className="h-[38rem] rounded-[1.75rem]" aria-label="Loading" />}>
           <Selling params={params} />
-        </Suspense>
+        </Soon>
       </div>
     </BuyerShell>
   );

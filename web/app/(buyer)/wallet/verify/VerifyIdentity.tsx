@@ -312,7 +312,7 @@ function Limits({ current }: { current: BuyerTier }) {
                   className={cn(
                     "px-2 py-4 font-semibold sm:px-3 big-text:flex big-text:justify-between big-text:gap-3 big-text:rounded-[0.875rem] big-text:py-1.5 big-text:before:font-normal big-text:before:content-[attr(data-level)]",
                     on(tier),
-                    rows[row].value === "Not allowed" && "text-muted-foreground font-normal",
+                    rows[row].value === "Not yet" && "text-muted-foreground font-normal",
                   )}
                 >
                   {rows[row].value}

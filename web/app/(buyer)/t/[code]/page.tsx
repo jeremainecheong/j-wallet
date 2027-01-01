@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { BuyerShell } from "@/components/shell/BuyerShell";
 import { EarlyFetch } from "@/components/shell/EarlyFetch";
+import { Soon } from "@/components/shell/Soon";
 import { TILL_BUYER_QUERY } from "@/graphql/tillSales";
 import { tillSale } from "@/lib/buyer/tillSale";
 import { SalePaid } from "../../checkout/[orderId]/Sale";
@@ -17,9 +17,9 @@ export default function CounterPage({ params }: { params: Params }) {
   return (
     <BuyerShell>
       <div className={CHECKOUT}>
-        <Suspense fallback={<CheckoutSkeleton />}>
+        <Soon fallback={<CheckoutSkeleton />}>
           <Sale params={params} />
-        </Suspense>
+        </Soon>
       </div>
     </BuyerShell>
   );
