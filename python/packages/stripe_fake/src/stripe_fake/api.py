@@ -1,8 +1,8 @@
-"""The Stripe API surface J-Wallet uses, implemented against in-memory state.
+"""The Stripe API surface jwallet uses, implemented against in-memory state.
 
 Each handler runs under one lock with fake time; see store.py for why that is enough. Shapes follow
 Stripe's documented objects closely enough for stripe-ruby to deserialise them, and only the fields
-J-Wallet reads are kept up to date.
+jwallet reads are kept up to date.
 """
 
 import hashlib
@@ -507,7 +507,7 @@ class StripeApi(BillingApi, BankApi):
     def create_payment_intent(self, req: Request):
         p = self._params(req, self.PI_PARAMS)
         if req.account:
-            raise invalid("J-Wallet uses separate charges and transfers: create PaymentIntents on the platform.")
+            raise invalid("jwallet uses separate charges and transfers: create PaymentIntents on the platform.")
         amount = self._int(p, "amount", required=True, minimum=1)
         if amount < 50:
             raise invalid("Amount must be at least $0.50 usd", "amount", "amount_too_small")
@@ -1738,7 +1738,7 @@ class StripeApi(BillingApi, BankApi):
     def create_customer(self, req: Request):
         p = self._params(req, {"email", "name", "description", "metadata"})
         if req.account:
-            raise invalid("J-Wallet keeps buyers' Customers on the platform.")
+            raise invalid("jwallet keeps buyers' Customers on the platform.")
         customer = self.store.add(
             "customer",
             {
@@ -1857,7 +1857,7 @@ class StripeApi(BillingApi, BankApi):
     # ---- reconciliation faults -------------------------------------------------------------
 
     def add_balance_transaction(self, spec: dict) -> dict:
-        """Test control: a balance transaction J-Wallet never asked for (or a test top-up)."""
+        """Test control: a balance transaction jwallet never asked for (or a test top-up)."""
         type_ = spec.get("type", "topup")
         return self._bt(
             spec.get("account"),

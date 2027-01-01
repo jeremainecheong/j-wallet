@@ -1,7 +1,7 @@
 [project]
 name = "stripe-fake"
 version = "0.1.0"
-description = "Offline, stateful fake of the Stripe API surface J-Wallet uses, with scripted faults"
+description = "Offline, stateful fake of the Stripe API surface jwallet uses, with scripted faults"
 requires-python = ">=3.14"
 # Standard library only, on purpose: any C extension without free-threading
 # support would turn the GIL back on when imported.
