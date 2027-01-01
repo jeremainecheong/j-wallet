@@ -1,7 +1,7 @@
 """The rest of the alphabet, on top of face.py: capitals, all ten figures, signs, accents. Each letter is one function of the weight."""
 from face import *
 class Full(A):
-    def tile(s,cx,y,d): return rbox(cx-d/2,y,cx+d/2,y+d*.92,d*.22)
+    def spot(s,cx,y,d): return ell(cx-d/2,y,cx+d/2,y+d,s.k)
     def arcs(s,O,y0,y1,w,t,term,end,xo,lean):  # the open half of C and G
         k=s.k;cy=(y0+y1)/2;c=O*.505;yi=y0+t
         return s.hook(c,y0,yi,xo,xo-term,end,lean,([(c-(c-w)*(k+.01),yi),(w,cy-(cy-yi)*(k+.01)),(w,cy)],(0,cy),[(0,cy-(cy-y0)*k),(c-c*k,y0),(c,y0)]))
@@ -125,7 +125,7 @@ class Full(A):
         put('ß',U(neck,mv(D(l1,l0,box(-50,-60,w*.30,t-ov+20)),x0+6),box(x0+6+w*.29,-ov,x0+6+w*.5,t-ov)),s.sb,s.rb-4)
     def accents(s):
         w,t,xh,c,k=s.w,s.t,s.xh,s.cap,s.k; h=128; a=w*.60
-        mk={'grave':P((-a*1.55,h),(-a*.05,h),(a*1.05,0),(-a*.10,0)),'dieresis':U(*[s.tile(x,6,w*.86) for x in (-w*.66,w*.66)]),'dotaccent':s.tile(0,4,w*.98),'macron':box(-w*1.25,22,w*1.25,22+t*.74)}
+        mk={'grave':P((-a*1.55,h),(-a*.05,h),(a*1.05,0),(-a*.10,0)),'dieresis':U(*[s.spot(x,2,w*.98) for x in (-w*.68,w*.68)]),'dotaccent':s.spot(0,2,w*1.08),'macron':box(-w*1.25,22,w*1.25,22+t*.74)}
         mk['acute']=xf(mk['grave'],(-1,0,0,1,0,0)); mk['circumflex']=P((-w*1.28,0),(-w*.48,h),(w*.48,h),(w*1.28,0),(w*.46,0),(0,h*.56),(-w*.46,0)); mk['caron']=xf(mk['circumflex'],(1,0,0,-1,0,h)); mk['hungarumlaut']=U(mv(mk['acute'],-w*.55),mv(mk['acute'],w*.62))
         mk['ring']=mv(D(ell(-w*.88,0,w*.88,w*1.66,k),ell(-w*.34,w*.50,w*.34,w*1.16,k)),0,-14); mk['breve']=P((-w*1.16,h+4),(-w*.42,h+4),[(-w*.40,h*.62),(-w*.25,h*.56),(0,h*.56)],[(w*.25,h*.56),(w*.40,h*.62),(w*.42,h+4)],(w*1.16,h+4),[(w*1.12,h*.22),(w*.62,-10),(0,-10)],[(-w*.62,-10),(-w*1.12,h*.22),(-w*1.16,h+4)])
         mk['tilde']=stroke((-w*1.20,14),[[(-w*1.14,h*.80),(-w*.75,h*.98),(-w*.34,h*.72)],[(-w*.1,h*.60),(w*.1,h*.40),(w*.34,h*.28)],[(w*.75,h*.02),(w*1.14,h*.20),(w*1.20,h-14)]],[t*.70,t*.76,t*.76,t*.70],cut0=0,cut1=0)

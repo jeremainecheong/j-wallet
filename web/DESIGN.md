@@ -25,9 +25,10 @@ Read it before changing a screen.
    the wallet itself: the foot of every public page (`components/site/Foot`, its pocket with the name pressed in) and the empty one of a page that is
    not there (`EmptyPocket`). It is a middle sage, so the words on it are ink and its button is `#2c4033`. The token `--gold` is what stands out on a
    panel; its name is history.
-5. **Type, colour, key visual.** Titles and large amounts are in Jwallet Display, a face of our own, drawn from nothing in `design/type`. Its j and i carry the symbol as their dot. `font-display` and `font-figure` set it: weight 700, no tightening, because
-   the spacing is in the letters, and figures of equal width in amounts. It has one axis, weight from 600 to 800, and the accents of Western, Central and
-   Northern Europe. What is read, and everything under 18 px, is Hanken Grotesk; Geist Mono only for ids. Sentence
+5. **Type, colour, key visual.** Titles and large amounts are in Jwallet Display, a face of our own, drawn from nothing in `design/type`. Its dots are plain and round: the flap is the dot in the logo and nowhere else ("abit excessive to have the flap on
+   every dot"). So the name is never typed as a logo, it is always the drawing. `font-display` and `font-figure` set the face: weight 700, no tightening,
+   because the spacing is in the letters, and figures of equal width in amounts. It has one axis, weight from 600 to 800, and the accents of Western,
+   Central and Northern Europe. What is read, and everything under 18 px, is Hanken Grotesk; Geist Mono only for ids. Sentence
    case everywhere, no small capitals, and nothing under 14 px (`text-xs` is 14 px here). `--success` / `--warning` / `--destructive` are for money states only. Shops' own cards keep their own colours
    (`lib/shopLook.ts`). Pictures are of three kinds: one 3D scene of the wallet at the moment of paying (`design/paying`), shops and counters in
    daylight (`public/art/photos`), and single leather objects without a ground (`public/art/objects`). They are generated, so the people in them are

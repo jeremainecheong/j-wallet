@@ -173,6 +173,7 @@ def main(out,em=1000):
     from fontTools.ttLib.tables._g_a_s_p import table__g_a_s_p
     vf['head'].unitsPerEm=em; vf.flavor='woff2'; vf.save(out); import os; print(os.path.getsize(out),'bytes')
 def wordmark(F,K):
+    F=Full(700); F.logo=True; F.build(); K={**K,**kerns(F,list('jwaletno'))}   # spaced with its own dot
     """the name, set in the face at 700 and kept as one drawing, 1000 to the em"""
     x=0;o=Path();t='jwallet'
     for i,ch in enumerate(t):

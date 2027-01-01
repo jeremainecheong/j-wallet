@@ -15,4 +15,7 @@ class A(Face):
     def topcut(s,x,y,w):
         if y<s.xh+40: return box(x-5,y,x+w+5,y+5)
         return P((x-1,y+1),(x+w+1,y+1),(x+w+1,y-w*.40),[(x+w*.62,y-w*.32),(x+w*.25,y-w*.14),(x-1,y)])
-    def dot(s,cx,y,size=None): return flapdot(cx,y+8,140*1.40+(s.w-140)*.9,5.2)
+    logo=False
+    def dot(s,cx,y,size=None):
+        if s.logo: return flapdot(cx,y+8,140*1.40+(s.w-140)*.9,5.2)   # only the name carries the flap
+        r=s.w*.60; return ell(cx-r,y+4,cx+r,y+4+2*r,s.k)               # everywhere else the dot is the full stop
