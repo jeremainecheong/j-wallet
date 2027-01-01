@@ -15,17 +15,16 @@ The same containers run in four environments.
 
 ## Feature availability
 
-The live demo is released manually and currently runs [pull request 227](https://github.com/jeremainecheong/j-wallet/pull/227). "Next release" means that a feature is
-in the code and in `make demo`, but not on the live demo yet.
+The live demo is released manually and currently runs [pull request 254](https://github.com/jeremainecheong/j-wallet/pull/254).
 
 | Feature | Live demo | Local | Kubernetes |
 | --- | --- | --- | --- |
 | Core platform, signed log, event schemas, feature flags, system map at `/engineering` | Yes | `make demo` | Yes |
-| [ClickHouse reports](0032-reports-from-clickhouse.md) | Next release | `make demo` | Yes |
-| [Flink fraud detection](0028-fraud-across-payments.md), `/demo/thief` | Next release | `make demo` | `components/fraud-watch` |
-| [Cedar permissions](0033-who-may-do-what-is-in-one-place.md) | Next release | `make demo` | Yes |
-| Recorded runs: `/demo/race`, `/demo/region`, `/demo/cells` | Next release | `make demo` | |
-| Immediate automatic top-ups. Until then, a top-up may wait for the next sweep | Next release | `make demo` | Yes |
+| [ClickHouse reports](0032-reports-from-clickhouse.md) | Yes | `make demo` | Yes |
+| [Flink fraud detection](0028-fraud-across-payments.md), `/demo/thief` | Yes | `make demo` | `components/fraud-watch` |
+| [Cedar permissions](0033-who-may-do-what-is-in-one-place.md) | Yes | `make demo` | Yes |
+| Recorded runs: `/demo/race`, `/demo/region`, `/demo/cells` | Yes | `make demo` | |
+| Immediate automatic top-ups | Yes | `make demo` | Yes |
 | [Dashboards, logs, traces](../../observability/README.md) and [profiles](0034-we-can-see-which-code-is-busy.md) | No | `make observe` | `overlays/k3s` |
 | [Data lake](0040-a-lake-for-all-of-history.md) | No | `make lake` | `components/lake` |
 | [Shadow testing](0031-a-new-version-must-give-the-same-answers.md) | No | `deploy/shadow/try.sh` | |
