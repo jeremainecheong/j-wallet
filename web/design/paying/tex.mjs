@@ -2,13 +2,11 @@
 import {mkdirSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 const HERE=process.env.PAYING_DIR??import.meta.dirname;
-const LOGO='M36 33C40.89 33 45.59 32.22 50 30.78L50 39.51C50 45.26 46.76 48.5 41.01 48.5L22.99 48.5C17.24 48.5 14 45.26 14 39.51L14 27.27C20.5 30.92 28.01 33 36 33ZM22.99 15.5L41.01 15.5C46.76 15.5 50 18.74 50 24.49L50 26.55C45.63 28.13 40.92 29 36 29C27.95 29 20.45 26.68 14.12 22.68C14.74 18.06 17.87 15.5 22.99 15.5Z';
 // The name in our own letters and our own face, both from the site.
 const WEB=import.meta.dirname+'/../..';
 const WORD=readFileSync(WEB+'/design/type/wordmark.svg','utf8');
 const name=(h)=>WORD.replace('<svg',`<svg height=${h} fill="currentColor"`);
 const OURS=readFileSync(WEB+'/public/fonts/jwallet-display.woff2').toString('base64');
-const logo=(s,c='currentColor',x='')=>`<svg viewBox="14 14 36 36" width=${s} height=${s} fill="${c}" style="${x}"><path d="${LOGO}"/></svg>`;
 const css=`<style>@font-face{font-family:D;src:url(data:font/woff2;base64,${OURS});font-weight:600 800}@font-face{font-family:H;src:url(hanken-grotesk.woff2);font-weight:100 900}*{box-sizing:border-box;margin:0}body{font-family:H;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow:hidden}.f{position:relative;overflow:hidden}.a{position:absolute}</style>`;
 const pips=(n,of,s,gap,on,off)=>`<div style="display:flex;gap:${gap}px">${Array.from({length:of},(_,i)=>`<i style="width:${s}px;height:${s*1.28}px;border-radius:${s*.24}px;${i<n?`background:${on}`:`box-shadow:inset 0 0 0 ${s*.09}px ${off}`}"></i>`).join('')}</div>`;
 // Cards, 1712 x 1080.

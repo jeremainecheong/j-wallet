@@ -136,7 +136,7 @@ function TestCardForm({ ref, disabled, onReady }: Fields) {
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={disabled}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-md text-sm underline underline-offset-4 outline-none focus-visible:ring-[3px]"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-1.5 -my-1.5 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-sm underline underline-offset-4 outline-none focus-visible:ring-[3px]"
             >
               Fill in a test card <ChevronDownIcon className="size-4" aria-hidden />
             </DropdownMenuTrigger>

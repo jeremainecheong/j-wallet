@@ -13,13 +13,15 @@ export function DeskCalendar({ leaves, className }: { leaves: Leaf[]; className?
   const [torn, setTorn] = useState<{ leaf: Leaf; key: number } | null>(null);
   const leaf = leaves[at % leaves.length];
   if (!leaf) return null;
+  const { month, weekday, day } = words(leaf.day);
   const more = leaves.length > 1;
   const Block = more ? "button" : "div";
   return (
     <Block
       {...(more && {
         type: "button" as const,
-        "aria-label": `${words(leaf.day).full}: ${leaf.what}, ${leaf.amount}. See the next day`,
+        // In the order it is printed, so somebody who speaks to their computer can say what they see.
+        "aria-label": `${month}, ${weekday} ${day}: ${leaf.what}, ${leaf.amount}. See the next day`,
         onClick: () => {
           if (!calm()) setTorn({ leaf, key: at });
           setAt(at + 1);
@@ -47,13 +49,11 @@ const Face = ({ leaf, hidden, className, onAnimationEnd }: { leaf: Leaf; hidden?
   return (
     <span aria-hidden={hidden} onAnimationEnd={onAnimationEnd} className={cn("leaf relative flex flex-col rounded-b-[1.1rem] bg-[#fdfdfb] px-5 pt-4 pb-4.5 shadow-[inset_0_0_0_1px_#161a1712]", className)}>
       <span className="flex justify-between text-[1.05rem] font-semibold">
-        <span>{month}</span>
-        <span className="text-[#59605a]">{weekday}</span>
-      </span>
-      <span className="mt-4 text-center font-figure text-[7rem] leading-[0.86]">{day}</span>
+        <span>{month}</span> <span className="text-[#59605a]">{weekday}</span>
+      </span>{" "}
+      <span className="mt-4 text-center font-figure text-[7rem] leading-[0.86]">{day}</span>{" "}
       <span className="mt-5 flex justify-between gap-3 border-t border-dashed border-[#161a1733] pt-3 text-sm">
-        <span className="min-w-0 truncate">{leaf.what}</span>
-        <span className="tabular shrink-0 font-semibold">{leaf.amount}</span>
+        <span className="min-w-0 truncate">{leaf.what}</span> <span className="tabular shrink-0 font-semibold">{leaf.amount}</span>
       </span>
     </span>
   );
@@ -63,5 +63,5 @@ function words(iso: string) {
   const [year, month, day] = iso.split("-").map(Number);
   const date = new Date(year, month - 1, day);
   const say = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString("en-US", options);
-  return { day, month: say({ month: "long" }), weekday: say({ weekday: "long" }), full: say({ weekday: "long", month: "long", day: "numeric" }) };
+  return { day, month: say({ month: "long" }), weekday: say({ weekday: "long" }) };
 }

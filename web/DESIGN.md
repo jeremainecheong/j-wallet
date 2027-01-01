@@ -65,10 +65,10 @@ Read it before changing a screen.
 8. **Marks.** A shop is its `ShopMark`: its own drawing or first letter on a tile in its own colours, the same on every screen, and its card
    in the wallet wears the same colours. A person is a `Coin` (the name is history): their first letter on a sage, navy or pale yellow tile, always the
    same one for the same name. No other avatars.
-9. **Touch.** Amounts that change roll (`RollingMoney`), trends can be scrubbed
-   by finger, mouse or arrow keys (`TrendChart`), and dialogs are bottom sheets on a phone.
-    Money still on its way from a bank is always shown with its amount and its day, next to what is usable now; bank before card is a
-    default, never a pop-up.
+9. **Touch.** Amounts that change roll (`RollingMoney`), trends can be scrubbed by finger, mouse or arrow keys (`TrendChart`), and dialogs are
+   bottom sheets on a phone. A small link beside a field still gets 32 px to press (`min-h-8 -my-1.5`). The Pay button stays at the foot of a phone,
+   and what goes on underneath fades out above it (`pay-bar`). Money still on its way from a bank is always shown with its amount and its
+   day, next to what is usable now; bank before card is a default, never a pop-up.
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
 11. **Email.** A strip of the wallet's leather with the logo on top, in `ruby/mailer`, then a white sheet: a tight title, the big amount, plain rows

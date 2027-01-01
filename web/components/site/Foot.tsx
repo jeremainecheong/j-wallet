@@ -16,7 +16,7 @@ export function Foot() {
       <div className="foot-leather relative">
         <picture>
           <source media={TALL} srcSet="/art/foot/foot-tall.webp" width={1170} height={640} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- two cuts of one picture, already as small as they get */}
+          {/* Two cuts of one picture, already as small as they get, so next/image has nothing to add. */}
           <img ref={picture} src="/art/foot/foot-wide.webp" width={2400} height={760} alt="" loading="lazy" decoding="async" className="block h-auto w-full select-none" />
         </picture>
         <LitNear picture={() => picture.current} {...WIDE} tall={NARROW} when={TALL} fit={{ fit: "fill" }} reach={0.24} />
