@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { preload } from "react-dom";
 import { ShopMark } from "@/components/brand/ShopMark";
 import { Scan } from "@/components/icons";
 import { LitNear } from "@/components/motion/LitNear";
@@ -44,6 +45,9 @@ export function LeatherWallet({
   const lifted = cards.findIndex((card) => keyOf(card) === open);
   const rows = rewards === null ? 3 : Math.max(cards.length, 1);
   const spend = toSpend(sorted);
+  // Both are in the style sheet, where the browser finds them late.
+  preload("/art/wallet/leather-front.webp", { as: "image", fetchPriority: "high" });
+  preload("/art/wallet/leather-back.webp", { as: "image" });
 
   return (
     <div className={cn("leather", className)} data-open={lifted >= 0 || undefined} style={{ "--rows": rows } as React.CSSProperties}>
