@@ -13,6 +13,9 @@ module Jwallet
       THINKING = 15
       # Ines never runs out, however many visitors spend her money.
       POCKET_MONEY = { below: 300_00, top_up: 1_000_00 }.freeze
+      # Of anything sold by the piece. The crowd leaves them to the visitors, and what those buy comes back within a
+      # minute: a button on the example website must always have something behind it.
+      LAST_FEW = 3
       # What each visitor is most likely to look at.
       HOME = { "merchant" => "fern-and-field" }.freeze
 
@@ -139,13 +142,14 @@ module Jwallet
 
       # One in three sales at a shop with payment links comes from one of them.
       def link_purchase(shop)
-        links = Catalog::LINKS.select { |link| link.shop == shop.slug && @actions.world.links.key?(link.slug) }
-        link = links.sample(random: @rng)
-        return if link.nil? || @rng.rand > 0.33
+        link = links.select { it.shop == shop.slug }.sample(random: @rng)
+        return if link.nil? || @rng.rand > 0.33 || @actions.left_of(link)&.<=(LAST_FEW)
 
         buyer = @rng.rand < 0.6 ? Catalog::GUEST : crowd(shop).sample(random: @rng)
         Script::Purchase.new(at: nil, buyer:, shop:, item: link.title, amount: Catalog.price(link, @rng), twist: nil, link:)
       end
+
+      def links = Catalog::LINKS.select { @actions.world.links.key?(it.slug) }
 
       def top_up
         buyer = crowd.sample(random: @rng)
@@ -206,6 +210,7 @@ module Jwallet
 
       def mind_the_counter
         @actions.counter.restock
+        links.each { @actions.keep_on_sale(it, LAST_FEW) }
         @actions.counter.crew.change_over
         @actions.counter.crew.forgive if Demo.shared?
       end
