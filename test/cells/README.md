@@ -1,47 +1,48 @@
 # Cells
 
-Three complete copies of jwallet on one machine, each with its own shops, wallets, core, mover and CockroachDB. One of them gets into trouble. The
-design and where it comes from: [docs/architecture/0037](../../docs/architecture/0037-cells.md). The results:
+Three complete copies of jwallet on one machine, each with its own shops, wallets, core, mover and CockroachDB. One of them fails
+or is overloaded. Design and credits: [docs/architecture/0037](../../docs/architecture/0037-cells.md). The results:
 [docs/scorecard.md](../../docs/scorecard.md#cells).
 
 | question | command | takes |
 |---|---|---|
-| Three databases to try it on, beside your usual one | `make cells-up` | 4 min the first time, then 15 s |
-| Do customers of the other cells notice a broken one? | `make cells-break` | 3 min |
-| Do shops leave a cell that is too busy? | `make cells-busy` | 3 min |
+| Start three databases, beside your usual one | `make cells-up` | 4 min the first time, then 15 s |
+| Does a failed cell affect customers of the other cells? | `make cells-break` | 3 min |
+| Are shops moved out of an overloaded cell? | `make cells-busy` | 3 min |
 | Do the specs that need several cells pass? | `make cells-specs` | 1 min |
 | Delete the databases | `make cells-down` | |
 
-It needs four processors: each database has one to itself, and the services and customers share the fourth. Use fresh databases for figures you want to publish.
-`make cells-up` starts over.
+It needs four processors: one for each database, and the fourth for the services and the load generator. Use fresh databases for
+figures you want to publish. `make cells-up` recreates them.
 
 ## What the drills do
 
-Customers arrive at random moments, whether or not anybody before them was served. Each places an order, pays from a wallet, and now and then gets a refund. All
-their requests go through one caller with 48 threads, so a broken cell that could hold those would be felt by everybody. A request without an answer is repeated
-with its key.
+Customers arrive at random times, independent of earlier requests (an open-loop load). Each places an order, pays from a wallet,
+and sometimes gets a refund. All their requests go through one client with 48 threads, so a broken cell that blocked those threads
+would affect everyone. A request without an answer is retried with its idempotency key.
 
-- **`break`** kills core, mover and database of cell a. Then it freezes all three, which is worse, because they take requests and never answer. Then it freezes
-  only the database. Whoever needs nothing from cell a has to get an answer at the first try, all the time, or the run fails.
-- **`busy`** sends six times the customers to the shops of cell a, until shops have left and nothing more happens.
+- **`break`** kills core, mover and database of cell a. Then it freezes all three, which is worse, because they accept requests
+  and never answer. Then it freezes only the database. Every request that does not need cell a must succeed at the first attempt
+  throughout, or the run fails.
+- **`busy`** sends six times the traffic to the shops of cell a, until shops have been moved out and the distribution is stable.
 
-`SHOPS` and `PER_SECOND` (in each cell), `LOCAL` (how many of 100 customers have their wallet where they shop), `BROKEN` (seconds), `RUSH` (times as many
-customers) and `CALLER_THREADS` change the sizes.
+`SHOPS` and `PER_SECOND` (in each cell), `LOCAL` (how many of 100 customers have their wallet where they shop), `BROKEN`
+(seconds), `RUSH` (traffic multiplier) and `CALLER_THREADS` change the run.
 
-`RECORDING=file.json` writes down what the page `/demo/cells` replays:
+`RECORDING=file.json` records the data that the page `/demo/cells` replays:
 
 ```
 RECORDING=$PWD/web/lib/demo/cellsBreak.json make cells-up cells-break
 RECORDING=$PWD/web/lib/demo/cellsBusy.json make cells-up cells-busy
 ```
 
-## When a run passes
+## Pass criteria
 
-Everything customers were told is held against the books of all three cells: each payment is there once with its amount and there is none nobody knows of, every
-shop is open in exactly one cell, every wallet and shop holds what the answers add up to, every journal adds up to zero, and what the cells owe each other
-cancels out. Otherwise it says what is wrong and exits 1.
+Every response to a customer is compared with the ledgers of all three cells: each confirmed payment exists once with its amount
+and there are no unknown payments, every shop is open in exactly one cell, every wallet and shop has the balance the responses
+imply, every journal sums to zero, and the amounts owed between cells cancel out. Otherwise it reports what is wrong and exits 1.
 
-## Running cells
+## Configuration
 
 Every database needs the migrations and `db/live_moves.sql` (as root).
 
@@ -50,9 +51,10 @@ Every database needs the migrations and `db/live_moves.sql` (as root).
 | `CELL` | core, mover | `a` |
 | `DATABASE_URL` | core, mover | the cell's own database |
 | `CELL_DATABASES` | core, mover | `a=postgresql://... b=postgresql://...`, the same everywhere |
-| `CORE_CELLS` | whoever calls core | `a=core-a:50051 b=core-b:50051`. First the cell from before there were cells |
-| `CELL_BALANCE` | mover | `on` to let it move shops by itself |
+| `CORE_CELLS` | every client of core | `a=core-a:50051 b=core-b:50051`. The original cell comes first |
+| `CELL_BALANCE` | mover | `on` to move shops automatically |
 | `CELL_METRICS_URL` | mover | the database's `/_status/vars` |
 
-A name is written into rows and ids, so it stays with its cell for good. `ruby/core/bin/move-shop MERCHANT_ID b` moves a shop by hand, and the balancer then leaves it
-alone. The mover logs `balance.sent`, `balance.brought_home` and `balance.stuck`. The last one, again and again, means that all cells are full.
+A cell's name is stored in rows and ids, so it can never change. `ruby/core/bin/move-shop MERCHANT_ID b` moves a shop manually,
+and the balancer then leaves that shop where it is. The mover logs `balance.sent`, `balance.brought_home` and `balance.stuck`.
+Repeated `balance.stuck` entries mean that all cells are full.

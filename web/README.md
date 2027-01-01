@@ -16,14 +16,14 @@ npm test        # vitest
 `PUBLIC_API_URL` is the merchant API's address as shops' own servers reach it (default `http://localhost:3001`). The
 Website page shows it to shops that install the WooCommerce plugin.
 
-Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements.
-Without it, the card form takes Stripe's test card numbers only and matches them to test PaymentMethods in the
-browser, the bank's approval step is ours (`components/buyer/BankStep.tsx`, answered through the Stripe fake at
-`STRIPE_API_BASE`, default `http://localhost:12111`), and Stripe.js is never loaded.
+Set `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (a `pk_test_` key) to take card details with Stripe Elements. Without it, the card form
+takes Stripe's test card numbers only and matches them to test PaymentMethods in the browser, jwallet shows the bank's approval
+step itself (`components/buyer/BankStep.tsx`, answered through the Stripe fake at `STRIPE_API_BASE`, default
+`http://localhost:12111`), and Stripe.js is never loaded.
 
 ### Browser tests
 
-`e2e/` walks the journeys that must never break, on a phone and on a desktop, against a running demo:
+`e2e/` tests the critical customer journeys, on a phone and on a desktop, against a running demo:
 
 ```sh
 make demo                      # once, from the repo root
@@ -52,9 +52,9 @@ the list in `e2e/pages.spec.ts`.
 | `/dashboard/deals` | Merchant | `/app/organisations/:id/deals` from the server |
 | `/dashboard/gift-cards` | Merchant | `/app/organisations/:id/gift_cards` from the server |
 | `/gift/[code](/poster)` | Anyone buying a gift card | GraphQL (`giftShop`, `buyGiftCard`, then checkout and `boughtGiftCard`) |
-| `/g/[code]` | Whoever was given one. The address is the card | GraphQL (`giftCard`, `claimGiftCard`) |
+| `/g/[code]` | The recipient of a gift card. Anyone with the address can use the card | GraphQL (`giftCard`, `claimGiftCard`) |
 | `/dashboard/team(/history)`, `/dashboard/api-keys`, `/dashboard/settings` | Merchant | `/app` endpoints from the server |
-| `/till`, `/till/sales(/[id])`, `/till/day(/closings)`, `/till/close`, `/till/items`, `/till/staff(/hours)` | Shop staff. A cashier sells; a manager also has the day and the staff | `/till` endpoints from the server; the screen asks `/till/api/*` here, which adds the session |
+| `/till`, `/till/sales(/[id])`, `/till/day(/closings)`, `/till/close`, `/till/items`, `/till/staff(/hours)` | Shop staff. A cashier sells; a manager also has daily totals and staff | `/till` endpoints from the server; the screen asks `/till/api/*` here, which adds the session |
 | `/photos/[id]` | Anyone | edge_api `/photos/:id`, passed on with a year of caching: a photo never changes |
 | `/t/[code]` | A customer at the counter, signed in or not | GraphQL (`tillSale`, `tillSaleReward`, `openTillOrder`, then as checkout) |
 | `/s/[slug](/checkout)`, `/o/[code]` | A customer ordering ahead, signed in or not | GraphQL (`store`, `placeStoreOrder`, `storeOrder`, `cancelStoreOrder`) |
@@ -72,19 +72,20 @@ be added there.
 
 ### On a home screen
 
-- `public/sw.js` keeps the empty `/wallet` page, the build's own files and `/offline.html`, so the app opens at once and without a
-  connection. It never keeps an answer from `/graphql` or any page with someone's data. It runs in production builds only.
-- `lib/app/lastBalance.ts` is the figure shown while the real one loads. A browser tab keeps none.
-- `lib/graphql.ts` refuses to send a change while the phone is offline. Use `useWalletMove` or `useIdempotencyKey` for anything that
-  moves money: they tell "nothing was sent" from "it may have gone through".
+- `public/sw.js` caches the empty `/wallet` page, the build's own files and `/offline.html`, so the app opens immediately and
+  offline. It never caches a response from `/graphql` or any page with personal data. It runs in production builds only.
+- `lib/app/lastBalance.ts` stores the balance shown while the current one loads. It is not stored in a browser tab.
+- `lib/graphql.ts` refuses to send a change while the phone is offline. Use `useWalletMove` or `useIdempotencyKey` for anything
+  that moves money: they distinguish "nothing was sent" from "the outcome is unknown".
 - `lib/scan.ts` lists the codes the scanner opens: our own `/t/<till>`, `/s/<shop>`, `/o/<order>`, `/pay/<code>`, `/gift/<code>`, `/g/<gift card>`, `/checkout/<id>` and `/requests/<id>` links on
   this site, nothing else. A new kind of QR code belongs in that list. Scanning opens a page and never pays.
-- With a passkey (`lib/passkeys.ts`) the wallet locks after five minutes without a request. edge_api refuses with `LOCKED`, `graphql()`
-  holds the request, `components/app/LockScreen` asks, and the same request goes out again. Passkeys belong to the address in
-  `WEB_BASE_URL` (core), so open the app there: `http://localhost:3000`, not `127.0.0.1`.
-- Notifications (`lib/app/push.ts`) are turned on per device, under Account or the shop's Settings. `public/sw.js` shows them; it must
-  show something for every push, or the browser takes the permission away. Signing out ends them before the session goes, and
-  opening the app as someone else ends the last person's. An iPhone offers them only from the home screen (iOS 16.4 and later).
+- With a passkey (`lib/passkeys.ts`) the wallet locks after five minutes without a request. edge_api refuses with `LOCKED`,
+  `graphql()` holds the request, `components/app/LockScreen` asks for the passkey, and the same request is sent again. Passkeys
+  belong to the address in `WEB_BASE_URL` (core), so open the app there: `http://localhost:3000`, not `127.0.0.1`.
+- Notifications (`lib/app/push.ts`) are turned on per device, under Account or the shop's Settings. `public/sw.js` shows them; it
+  must show something for every push, or the browser revokes the permission. Signing out turns them off before the session ends,
+  and signing in as another user turns off the previous user's. An iPhone offers them only from the home screen (iOS 16.4 and
+  later).
 - Shops install their dashboard as a separate app (`public/shop.webmanifest`).
 
 Buyers sign in with their email and a six-digit code (`startSignIn` / `verifySignIn`). The email with it

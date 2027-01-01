@@ -1,26 +1,27 @@
-# Trying a new version on what the running one is asked
+# Shadow testing
 
-`deploy/shadow/try.sh` copies the running database twice, puts the running core on one copy and a new one on the other, asks both what
-customers are asking the running one at that moment, and compares every answer and then every table. Why it works that way, and what it
-cannot see: [decision 0031](../../docs/architecture/0031-a-new-version-must-give-the-same-answers.md).
+`deploy/shadow/try.sh` makes two copies of the running database, runs the current core on one and the new one on the other, sends
+both the live requests, and compares every answer and then every table. Design and limits: [decision
+0031](../../docs/architecture/0031-a-new-version-must-give-the-same-answers.md).
 
 ```bash
 make stack               # a running jwallet
 # ... change something, then
-make shadow TRAFFIC=1    # build core and try it. TRAFFIC=1 adds made-up customers, or click around yourself
+make shadow TRAFFIC=1    # build core and test it. TRAFFIC=1 adds simulated customers; or use the app yourself
 ```
 
-It ends with `READY` (0), `NOT READY` (1) and the fields that differ, or `NO VERDICT` (3) when too little was asked or something was
-missed. A difference that is meant goes into [`deploy/shadow/expected.yml`](../../deploy/shadow/expected.yml) with a reason.
+It ends with `READY` (0), `NOT READY` (1) and the fields that differ, or `NO VERDICT` (3) when there were too few requests or some
+were missed. An intended difference goes into [`deploy/shadow/expected.yml`](../../deploy/shadow/expected.yml) with a reason.
 
-- `traffic.rb` is the made-up customers: 21 things people do, in about 90 kinds of call, among them refusals, repeated requests and a key
-  that is used twice. It needs a core that hands out test money.
-- `mistakes.py` shows that a trial notices mistakes. It puts one at a time into the new version, in core's own code or in a migration, and
-  counts. It needs a recording, which it then uses for all of them:
+- `traffic.rb` simulates customers: 21 actions, in about 90 kinds of call, including refusals, repeated requests and a reused key.
+  It needs a core with test money enabled.
+- `mistakes.py` tests that shadow testing detects faults. It adds one at a time to the new version, in core's own code or in a
+  migration, and counts how many are detected. It needs a recording, which it then uses for all of them:
 
 ```bash
-SHADOW_KEEP=/tmp/kept make shadow TRAFFIC=1   # keeps the copy and the requests. They hold personal data
+SHADOW_KEEP=/tmp/kept make shadow TRAFFIC=1   # keeps the copy and the requests, which contain personal data
 make shadow-mistakes KEPT=/tmp/kept           # AT_ONCE=2, about 25 minutes on 4 processors
 ```
 
-A mistake is only noticed when somebody does during the trial what it breaks. When you add a way to use jwallet, add it to `traffic.rb`.
+A fault is detected only if the traffic during the run uses the broken function. When you add a way to use jwallet, add it to
+`traffic.rb`.

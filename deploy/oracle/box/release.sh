@@ -41,7 +41,7 @@ for name in LEDGER_LOG_KEY CORE_TOKEN_SHADOW CLICKHOUSE_PASSWORD; do
   grep -q "^$name=" "$KEYS" || echo "$name=$(openssl rand -hex 32)" >>"$KEYS"
 done
 
-# Strangers share this world: see "Putting it online" in ruby/demo/README.md.
+# Strangers share this world: see "Public deployment" in ruby/demo/README.md.
 export JWALLET_SHARED_DEMO=1 ADDRESS_LIMIT_MULTIPLIER=1
 export FRAUD_WATCH_LATE_SECONDS=259200 # see the Makefile
 export DEMO_UTC_OFFSET="${DEMO_UTC_OFFSET:-+0800}"

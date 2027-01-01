@@ -95,7 +95,7 @@ and table is compared, and a difference of even one cent blocks the release. All
 
 On Kubernetes, a new version of `core` or `edge_api` starts with 5% of the traffic, and gets more only
 while it performs no worse than the old one. Seven intentionally broken versions were all rolled back automatically, without losing a payment. Design:
-[0038](0038-new-versions-prove-themselves.md). Usage: [`deploy/k8s`](../../deploy/k8s/README.md#gradual-releases). The live demo runs on
+[0038](0038-new-versions-prove-themselves.md). Usage: [`deploy/k8s`](../../deploy/k8s/README.md#canary-releases). The live demo runs on
 Docker Compose and replaces one service at a time.
 
 ## Feature flags

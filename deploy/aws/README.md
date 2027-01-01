@@ -1,20 +1,19 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/icons/landmark-dark.svg"><img src="../../docs/images/icons/landmark-light.svg" width="26" alt=""></picture> AWS demo box
 
-Two ways to run it: **closed**, for demos from your own laptop, and **public**, on the internet over
-HTTPS ([below](#on-the-internet-over-https)). Both are one EC2 instance running k3s with the whole
-jwallet stack. The closed one is stopped whenever it is not in use, and it stops itself after a few hours
-if you forget. No EKS, RDS, MSK, NAT gateway or load balancer: everything (CockroachDB, Kafka, Redis,
-Temporal, the Ruby and Python services, the web app) runs as pods on the one box.
+Two ways to run it: **closed**, for demos from your own laptop, and **public**, on the internet over HTTPS
+([below](#on-the-internet-over-https)). Both are one EC2 instance running k3s with the whole jwallet stack. The closed one is
+stopped when it is not in use, and stops automatically after a few hours. No EKS, RDS, MSK, NAT gateway or load balancer:
+everything (CockroachDB, Kafka, Redis, Temporal, the Ruby and Python services, the web app) runs as pods on the one box.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/images/aws-dark.svg"><img src="../../docs/images/aws-light.svg" width="100%" alt="jwallet on AWS. Visitors reach an Elastic IP through an internet gateway into a VPC with one public subnet, where a security group lets in ports 80 and 443. One EC2 Graviton server runs k3s, a small Kubernetes: Traefik with a Let&#x27;s Encrypt certificate, web, edge_api, core, the workers, CockroachDB, Kafka, Redis and Temporal on an encrypted EBS disk. The person who runs it connects through Systems Manager, so SSH is not open. CockroachDB backs up to a private S3 bucket every 15 minutes, and AWS Budgets sends an email before it costs too much."></picture>
 
-Closed, nothing listens on the internet: the Kubernetes API (`:6443`) and the website (`:8080`) come to the laptop through
+In closed mode nothing listens on the internet: the Kubernetes API (`:6443`) and the website (`:8080`) reach the laptop through
 the SSH tunnel.
 
 ## What the closed box costs
 
-Prices checked 2026-12-06, us-east-1, on-demand Linux. Other regions are dearer; check the
-[EC2 pricing page](https://aws.amazon.com/ec2/pricing/on-demand/) before changing `region`.
+Prices checked 2026-12-06, us-east-1, on-demand Linux. Other regions cost more; check the [EC2 pricing
+page](https://aws.amazon.com/ec2/pricing/on-demand/) before changing `region`.
 
 | Item | Running | Stopped |
 | --- | --- | --- |
@@ -82,8 +81,8 @@ This adds a fixed address, ports 80 and 443, and a private S3 bucket for backups
 **What visitors can reach:** the web app, `/v1` and `/stripe/webhooks`. The ops console, Temporal and
 CockroachDB are not published; `jw-aws consoles` opens them on your laptop.
 
-**Everything on it is make-believe.** Test money is on and sign-in codes are shown on the page, so anyone
-can sign in as anyone. Do not put real people's details in it.
+**Test data only.** Test money is on and sign-in codes are shown on the page, so anyone can sign in as any user. Do not enter real
+personal details.
 
 **Stripe.** With no sandbox key in `.env` it uses the offline fake, whose payments and connected accounts
 live on the box's disk (not in the backups). To use Stripe's own test site instead, put sandbox keys (`sk_test_`,
@@ -92,29 +91,29 @@ put its `whsec_` secret in `STRIPE_WEBHOOK_SECRET`.
 
 ### Deploy and roll back
 
-`jw-aws deploy` gives each release its own tag (time and commit). Each service keeps its old pod until the
-new one is ready. If one does not come up, the previous release is put back and the command fails.
+`jw-aws deploy` gives each release its own tag (time and commit). Each service keeps its old pod until the new one is ready. If
+one does not become ready, the previous release is restored and the command fails.
 
 ```sh
 deploy/aws/bin/jw-aws releases           # the last three; * is live
 deploy/aws/bin/jw-aws rollback           # to the one before, or name one
 ```
 
-Rolling back does not undo migrations, so they must suit the previous version too: [db/README.md](../../db/README.md).
+Rolling back does not undo migrations, so they must also work with the previous version: [db/README.md](../../db/README.md).
 
 ### Backups
 
-CockroachDB copies itself to the bucket: everything once a day, changes every 15 minutes, kept 14 days.
-A deploy with migrations takes a full copy first.
+CockroachDB backs up to the bucket: a full backup once a day and an incremental one every 15 minutes, kept for 14 days. A deploy
+with migrations takes a full backup first.
 
 ```sh
 deploy/aws/bin/jw-aws backup check       # restore the newest copy beside the live data and check the ledger
 deploy/aws/bin/jw-aws backup restore '2026-12-29 08:38:26'   # put the data back as it was then (UTC)
 ```
 
-**Keep a copy of `deploy/aws/.state/keys.env` somewhere safe, such as a password manager.** Some columns are
-encrypted with a key that is only there and on the box; a backup without it cannot be read in full.
-Losing the box, and what a restore does not cover: [restore-the-database.md](../../docs/runbooks/restore-the-database.md).
+**Keep a copy of `deploy/aws/.state/keys.env` somewhere safe, such as a password manager.** Some columns are encrypted with a key
+that exists only there and on the box; without it a backup cannot be read in full. For losing the box, and what a restore does not
+cover, see [restore-the-database.md](../../docs/runbooks/restore-the-database.md).
 
 ## Prerequisites (on your laptop)
 
@@ -124,7 +123,7 @@ Losing the box, and what a restore does not cover: [restore-the-database.md](../
 - The [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html)
 - bash 4 or later (`brew install bash` on a Mac), `ssh`, `openssl`, `git`, `kubectl`, and Docker with buildx
 
-## Use it
+## Usage
 
 ```sh
 cp deploy/aws/tofu/terraform.tfvars.example deploy/aws/tofu/terraform.tfvars   # set budget_email
@@ -146,11 +145,11 @@ it never terminates it, so the data survives. Set `auto_stop_hours = 0` to turn 
 
 ### Access model
 
-The closed box's security group has **no inbound rules**; the public one opens 80 and 443 only. `jw-aws` pushes a throwaway SSH key with EC2
-Instance Connect (valid 60 seconds) and runs SSH through a Session Manager session, then
-forwards the kube API to `127.0.0.1:6443` and Traefik to `127.0.0.1:8080`. `*.localhost` names
-resolve to your own machine in browsers, so the ingress hosts from `deploy/k8s/overlays/k3s`
-work unchanged. The key, kubeconfig and SSH socket live in `deploy/aws/.state/` (git-ignored).
+The closed box's security group has **no inbound rules**; the public one opens 80 and 443 only. `jw-aws` pushes a temporary SSH
+key with EC2 Instance Connect (valid 60 seconds) and runs SSH through a Session Manager session, then forwards the kube API to
+`127.0.0.1:6443` and Traefik to `127.0.0.1:8080`. `*.localhost` names resolve to your own machine in browsers, so the ingress
+hosts from `deploy/k8s/overlays/k3s` work unchanged. The key, kubeconfig and SSH socket live in `deploy/aws/.state/`
+(git-ignored).
 
 Stripe cannot call a closed box, since nothing is public. For webhooks during a demo, run
 `stripe listen --forward-to http://stripe.jwallet.localhost:8080/<stripe-bridge webhook path>`

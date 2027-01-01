@@ -13,13 +13,13 @@ dependencies in each `package.yml` and that privacy. Zeitwerk loads the packs (`
 | integration | `Idempotency.run` (claim key and effect in one transaction, replay stored response) |
 | risk | `Risk.check` (scores a payment, top-up, transfer or payout before it happens), `Risk::Reviews`, `Risk::Replay` ([ADR 0016](../../docs/architecture/0016-fraud-checks.md)) |
 | wallet | `Wallet.open`, `Wallet.balance`, `Wallet.transfer`, `Wallet.fund_for_test`, `Wallet.lock_for_movement!` |
-| requests | `MoneyRequests.create` (ask one person or split a bill), `pay`, `decline`, `remind`, `close`, `unblock`, and the reads `ask!`, `asks`, `incoming`, `find!`, `blocked` |
+| requests | `MoneyRequests.create` (request from one person or split a bill), `pay`, `decline`, `remind`, `close`, `unblock`, and the reads `ask!`, `asks`, `incoming`, `find!`, `blocked` |
 | onboarding | `Merchants.create`, `Merchants.find!`, `Merchants.lock_active!` |
 | placement | `Placement.write` / `Placement.read` (run a block on the cluster a shop lives on), `Placement.pay_with_wallet`, `Placement.refund`, `Placement.move` ([ADR 0025](../../docs/architecture/0025-a-shop-can-change-databases-while-it-sells.md)) |
 | features | `Features.require!`, `Features.use?`, `Features.on?` (does this shop have the feature), `Features.trying`, `bin/feature` ([ADR 0027](../../docs/architecture/0027-features-have-switches.md)) |
 | orders | `Orders.create`, `Orders.find!`, `Orders.lock_for_payment!`, `Orders.complete!`, `Orders.approve!`, `Orders.reopen!`, `Orders.void!`, `Orders.lock!`, `Orders.transition!` |
 | funds | `Funds.merchant_pending_account`, `Funds.merchant_pending_balance` |
-| invoices | `Invoices` (a shop's drafts, sending, settings and lists), `Invoices::Customer` (what the customer opens, pays and answers), `Invoices::Elsewhere` (money taken another way), `Invoices::Reminders`; see its README |
+| invoices | `Invoices` (a shop's drafts, sending, settings and lists), `Invoices::Customer` (the customer's view, payment and response), `Invoices::Elsewhere` (payments received outside jwallet), `Invoices::Reminders`; see its README |
 | payments | `Payments.pay_with_wallet`, `Payments.fee_for`; card payments in `Payments::CardPayments` (`start`, `apply_payment_intent`, `mark_unknown`, `fail`, `request_capture`, `request_void`, `apply_stripe_event`, `insert_attempt!`, `register_settlement`, `card_payment_for_intent`); `Payments::StripeSettlements.post_available` |
 | funding | `FundingPlans.options`, `FundingPlans.approve`, `FundingPlans.execute`, `FundingPlans.find!`, `FundingPlans.latest_for_order`; `Topups.start`, `Topups.find!`; `BankAccounts`, `BankTopups` and `AutoTopups` (a buyer's bank accounts, top-ups from them, and the rule that tops up a low balance); `Funding.register_settlements!` (boot) |
 
@@ -47,9 +47,9 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
 
 - A top-up creates a TOPUP card attempt and a `wallet.topups` row and moves no money. On capture the wallet is
   credited from platform `stripe_pending`, so stored value is always backed by money Stripe reports it holds.
-- A bank top-up (`BankTopups`) is the same with `method = 'BANK'`. Its attempt is PROCESSING for days; the wallet is given
-  part of the money ahead through `bank_in_transit`, and what a returned payment leaves uncovered is owed
-  (`Wallet::Owed`, `wallet.debts`). Rules and journals: [ADR 0011](../../docs/architecture/0011-bank-top-ups.md).
+- A bank top-up (`BankTopups`) is the same with `method = 'BANK'`. Its attempt is PROCESSING for days; part of the money is
+  credited to the wallet early through `bank_in_transit`, and any shortfall after a returned payment is owed (`Wallet::Owed`,
+  `wallet.debts`). Rules and journals: [ADR 0011](../../docs/architecture/0011-bank-top-ups.md).
 - Planning (`PlanFunding`) offers wallet, card and split plans from the current balance and reserves nothing.
   Approval records the buyer's choice (`orders.funding_plans`) and marks the order APPROVED.
 - Execution follows the approved plan only. A wallet-only plan pays at once. Otherwise the wallet leg moves to the
@@ -61,17 +61,17 @@ it sees to `CardPaymentsService` (proto `jwallet/core/v1/card_payments.proto`):
 
 ## Money requests
 
-`MoneyRequestsService` (proto `jwallet/core/v1/requests.proto`) keeps who asked whom for what:
+`MoneyRequestsService` (proto `jwallet/core/v1/requests.proto`) stores requests for money between people:
 
-- An ask (`wallet.asks`) holds one request (`wallet.money_requests`) per person, and the shares plus the asker's own
-  add up to the total to the cent. People are named by email address, so someone without an account can be asked, and
-  the answer never says whether they have one.
-- Paying is one `Wallet.transfer` in the transaction that marks the request PAID, so the usual limits apply and a request
-  is paid once however often it is tried.
-- A request expires after 14 days. Nothing sweeps them: OPEN past `expires_at` reads as EXPIRED.
+- An ask (`wallet.asks`) holds one request (`wallet.money_requests`) per person, and the shares plus the asker's own share equal
+  the total to the cent. People are identified by email address, so someone without an account can be asked, and the response
+  never reveals whether they have one.
+- Paying is one `Wallet.transfer` in the transaction that marks the request PAID, so the usual limits apply and a request is paid
+  only once, however often it is retried.
+- A request expires after 14 days. There is no cleanup job: OPEN past `expires_at` reads as EXPIRED.
 - Splitting an order cannot ask for more than was paid, less refunds and what is already asked for.
-- Blocking is silent: the asker's requests to that address look open and are never shown or mailed.
-- Events `wallet.request.created`, `.reminded` and `.declined` tell the mailer.
+- Blocking is not disclosed: the asker's requests to that address look open but are never shown or emailed.
+- The mailer acts on the events `wallet.request.created`, `.reminded` and `.declined`.
 
 ## Concurrency rules
 
@@ -104,10 +104,10 @@ JWALLET_ALLOW_TEST_FUNDING=1 JWALLET_ALLOW_TEST_ONBOARDING=1 JWALLET_ALLOW_TEST_
   MAIL_SECRETS_KEY=local-only-not-a-secret-0123456789abcdef bin/core  # gRPC :50051
 ```
 
-Buyers' and representatives' names, staff authenticator secrets and webhook signing secrets are encrypted in the
-database with `JWALLET_FIELD_KEYS` and `WEBHOOK_SECRET_KEYS` (see `.env.example`; core needs both to start). After
-upgrading a database from before that, or after putting a new key in front, run `bin/encrypt-fields`. It also
-fills the fingerprints support searches names by. Sign-in emails stay readable, because accounts are found by them.
+Buyers' and representatives' names, staff authenticator secrets and webhook signing secrets are encrypted in the database with
+`JWALLET_FIELD_KEYS` and `WEBHOOK_SECRET_KEYS` (see `.env.example`; core needs both to start). After upgrading a database from
+before that, or after adding a new first key, run `bin/encrypt-fields`. It also fills the hashes that support uses to search by
+name. Sign-in emails are not encrypted, because accounts are looked up by them.
 
 Core refuses to start without `CORE_TOKEN_EDGE_API` or `CORE_TOKEN_ORCHESTRATOR` (see `.env.example`). Every call must
 carry the caller's token, and `lib/jwallet/core/caller_permissions.rb` lists what each caller may use. A new RPC

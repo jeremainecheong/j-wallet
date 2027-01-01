@@ -14,7 +14,7 @@ commits; its deliveries can fail, repeat or be resent without changing it.
 
 ## Event contract for producers
 
-A merchant hears about an outbox event when:
+A merchant receives an outbox event when:
 
 - it is on a consumed topic (`WEBHOOK_TOPICS`, default `jwallet.payments.v1`), and
 - its payload has a top-level `"merchant_id"` (UUID string). Events without one are skipped.
@@ -59,8 +59,8 @@ JWallet-Delivery-Attempt: 1
   failed ones, and on an endpoint created after the event (the body is rebuilt from the outbox row).
   It is recorded as a `RESEND` attempt.
 - `Resend.all_failed` queues everything an endpoint missed, up to 1,000 at a time and never test events.
-- A test event (`TestEvent`) is invented on request and takes the same road as a real one, so it proves the address, the
-  signature and the answer. It has no outbox row, its body says `"test_event": true`, and it is tried once.
+- A test event (`TestEvent`) is created on request and uses the same delivery path as a real one, so it tests the address, the
+  signature and the response. It has no outbox row, its body contains `"test_event": true`, and it is sent once.
 - Disabling an endpoint cancels its pending deliveries.
 
 ## Safety
