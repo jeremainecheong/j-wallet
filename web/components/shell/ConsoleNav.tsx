@@ -15,13 +15,23 @@ const ICONS = { dashboard: LayoutDashboard, links: QrCode, reports: TrendingUp, 
 // short is the label in the phone's top strip, where four items share 390 px.
 export type NavItem = { href: string; label: string; short?: string; icon: keyof typeof ICONS; exact?: boolean; /** Starts a group of this name in the sidebar. */ group?: string };
 
-// The phone's strip is wider than the screen, and the sidebar can be taller: move them so the open section shows.
+// The phone's strip is wider than the screen, and the sidebar can be taller: move them so the open section shows. A count
+// that arrives later beside another name pushes it aside, so it is shown again, until somebody moves the strip by hand.
 export function showInStrip(link: HTMLAnchorElement | null) {
   const strip = link?.parentElement;
   if (!link || !strip) return;
-  strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.clientWidth) / 2;
-  const below = link.offsetTop - strip.offsetTop + link.clientHeight + 16 - strip.clientHeight;
-  if (below > strip.scrollTop) strip.scrollTop = below;
+  const show = () => {
+    strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.clientWidth) / 2;
+    const below = link.offsetTop - strip.offsetTop + link.clientHeight + 16 - strip.clientHeight;
+    if (below > strip.scrollTop) strip.scrollTop = below;
+  };
+  show();
+  const grown = new ResizeObserver(show);
+  for (const one of strip.children) grown.observe(one);
+  const stop = () => grown.disconnect();
+  strip.addEventListener("pointerdown", stop, { once: true });
+  strip.addEventListener("wheel", stop, { once: true, passive: true });
+  return stop;
 }
 
 export function ConsoleNavLinks({ items, pathname }: { items: NavItem[]; pathname: string | null }) {

@@ -28,13 +28,14 @@ export default function TillLayout({ children }: { children: React.ReactNode }) 
           fallback={
             <>
               <Skeleton className="size-9 rounded-full bg-white/10" />
-              <Skeleton className="h-10 w-64 max-w-full rounded-full bg-white/10 max-sm:order-last max-sm:w-full" />
+              <Skeleton className="h-11 w-64 max-w-full rounded-full bg-white/10 max-sm:order-last max-sm:w-full" />
             </>
           }
         >
           <Shop />
         </Suspense>
-        <div className="[&_button:hover]:bg-white/10 [&_a:hover]:bg-white/10 [&_button:hover]:text-vault-foreground [&_a:hover]:text-vault-foreground ml-auto flex items-center gap-1">
+        {/* As high as it will be once the seller's name is there, or everything below would move. */}
+        <div className="[&_button:hover]:bg-white/10 [&_a:hover]:bg-white/10 [&_button:hover]:text-vault-foreground [&_a:hover]:text-vault-foreground ml-auto flex min-h-10 items-center gap-1 lg:min-h-11.5">
           <Suspense fallback={null}>
             <Seller />
           </Suspense>
