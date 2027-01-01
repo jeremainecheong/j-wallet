@@ -15,7 +15,7 @@ The same containers run in four environments.
 
 ## Feature availability
 
-The live demo is released manually and currently runs [pull request 254](https://github.com/jeremainecheong/j-wallet/pull/254).
+The live demo is released manually, so it can be a few changes behind `main`.
 
 | Feature | Live demo | Local | Kubernetes |
 | --- | --- | --- | --- |
