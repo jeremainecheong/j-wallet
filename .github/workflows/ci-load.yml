@@ -110,8 +110,9 @@ jobs:
       - name: Lint test/
         working-directory: python
         run: |
-          uv run --python 3.14t ruff check ../test
-          uv run --python 3.14t ruff format --check ../test
+          # test/lake belongs to python/lake, which checks it with settings of its own (ci-python).
+          uv run --python 3.14t ruff check --exclude ../test/lake ../test
+          uv run --python 3.14t ruff format --check --exclude ../test/lake ../test
       - name: Load on 3.14 and 3.14t (same machine, same core)
         working-directory: python
         run: |

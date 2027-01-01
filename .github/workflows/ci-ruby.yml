@@ -58,6 +58,8 @@ jobs:
         run: |
           docker compose -f deploy/compose/docker-compose.yml up -d --wait clickhouse
           echo "CLICKHOUSE_URL=http://jwallet:local-only@localhost:8123" >> "$GITHUB_ENV"
+          # Specs that look at the books from outside core, or change their past, do it as root.
+          echo "ADMIN_DATABASE_URL=postgresql://root@localhost:26257/jwallet?sslmode=disable" >> "$GITHUB_ENV"
       # These apps' specs run as their own roles; root clears their tables.
       - name: Start CockroachDB and apply migrations
         if: matrix.app == 'webhook_dispatcher' || matrix.app == 'mailer'
