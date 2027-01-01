@@ -78,7 +78,7 @@ async function Shop() {
     <>
       <div className="flex min-w-0 items-center gap-2.5">
         <BusinessMenu team={team} compact />
-        <span className="max-w-[9.5rem] truncate font-medium sm:max-w-56">{team.organisation.name}</span>
+        <span className="max-w-[9.5rem] truncate font-medium big-text:max-w-[38vw] big-text:text-[6.2vw] sm:max-w-56">{team.organisation.name}</span>
       </div>
       <div className="max-sm:order-last max-sm:w-full">
         <TillNav tabs={tabs} shop={team.merchantId} />

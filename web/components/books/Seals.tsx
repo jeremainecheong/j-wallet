@@ -35,7 +35,7 @@ export function Seals({ rows, known, big = false }: { /** From the payments up. 
                   style={{ transitionDelay: big ? `${(all.length - 1 - i) * 320}ms` : undefined }}
                   className={cn(
                     "flex w-full items-center justify-center rounded-md border font-mono transition-colors duration-500 motion-reduce:transition-none",
-                    big ? "h-9 max-w-16 text-xs sm:h-12 sm:rounded-lg sm:text-sm" : "h-8 max-w-14 text-[0.7rem] sm:h-9 sm:text-xs",
+                    big ? "h-9 max-w-16 text-xs big-text:h-[8vw] big-text:text-[2.9vw] sm:h-12 sm:rounded-lg sm:text-sm" : "h-8 max-w-14 text-[0.7rem] big-text:h-[7vw] big-text:text-[2.7vw] sm:h-9 sm:text-xs",
                     known && !known.has(hash) && "border-transparent bg-[#ff9a8a] text-[#1f2e4a]",
                   )}
                 >

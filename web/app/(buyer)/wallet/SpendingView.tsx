@@ -43,7 +43,7 @@ export function SpendingView({ currency, version }: { currency: string; version:
         <section className="dark bg-navy rounded-[1.75rem] p-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-end lg:gap-16 lg:p-10" aria-label="By month">
           <div className="lg:self-start">
             <p className="text-muted-foreground">{current ? `${monthName(month.month)} so far` : monthName(month.month)}</p>
-            <RollingMoney amount={month.amount} testId="month-total" className="mt-2 text-[3.5rem] leading-none font-semibold tracking-[-0.045em] md:text-[4.5rem]" />
+            <RollingMoney amount={month.amount} testId="month-total" className="mt-2 text-[3.5rem] leading-none font-semibold tracking-[-0.045em] big-text:text-[14vw] md:text-[4.5rem]" />
             <p className="text-muted-foreground mt-4 min-h-6">{comparison(months, index)}</p>
           </div>
           <div className="mt-7 grid grid-cols-6 gap-2 lg:mt-0 lg:gap-4">
@@ -61,7 +61,7 @@ export function SpendingView({ currency, version }: { currency: string; version:
                     style={{ "--fill": `${100 - bars[i]}%`, "--i": i } as React.CSSProperties}
                   />
                 </span>
-                <span className={cn("text-sm", i === index ? "font-semibold" : "text-muted-foreground")}>{monthShort(name)}</span>
+                <span className={cn("text-sm big-text:text-[5vw]", i === index ? "font-semibold" : "text-muted-foreground")}>{monthShort(name)}</span>
                 <span className="sr-only">{formatMoney(amount)}</span>
               </button>
             ))}

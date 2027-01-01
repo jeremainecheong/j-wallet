@@ -66,7 +66,7 @@ export function TryToCheat() {
                 aria-pressed={i === at}
                 onClick={() => setChosen(i)}
                 className={cn(
-                  "hover:bg-muted flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg border border-transparent px-0.5 text-[0.7rem] sm:text-sm",
+                  "hover:bg-muted flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg border border-transparent px-0.5 text-[0.7rem] big-text:min-h-[14vw] big-text:text-[2.9vw] sm:text-sm",
                   i === at && "border-foreground",
                 )}
               >

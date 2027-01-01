@@ -18,7 +18,7 @@ export function PublicHeader({ over }: { over?: "picture" | "band" }) {
         </Link>
         {!over && <SandboxBadge className="max-md:hidden" />}
         <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-[0.95rem]">
-          <Link href="/pricing" className={link}>
+          <Link href="/pricing" className={cn(link, "big-text:hidden")}>
             Pricing
           </Link>
           <Link href="/docs" className={cn(link, "max-sm:hidden")}>
@@ -28,7 +28,10 @@ export function PublicHeader({ over }: { over?: "picture" | "band" }) {
             Sign in
           </Link>
           <Button asChild className={cn("ml-1 max-[22rem]:ml-0 max-[22rem]:px-3 sm:ml-2", "bg-foreground text-background hover:bg-foreground/85 shadow-none")}>
-            {demoEnabled ? <Link href="/demo">See the demo</Link> : <Link href="/sign-up">Open your shop</Link>}
+            <Link href={demoEnabled ? "/demo" : "/sign-up"}>
+              <span className="big-text:hidden">{demoEnabled ? "See the demo" : "Open your shop"}</span>
+              <span className="hidden big-text:inline">{demoEnabled ? "Demo" : "Sign up"}</span>
+            </Link>
           </Button>
         </nav>
       </div>

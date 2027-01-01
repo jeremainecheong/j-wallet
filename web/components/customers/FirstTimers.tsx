@@ -47,7 +47,7 @@ export function FirstTimers({ page }: { page: Pick<CustomerPage, "first_visits" 
                 <span aria-hidden="true" className="tabular big-text:hidden mt-2.5 block text-sm font-medium">
                   {month.back}/{month.people}
                 </span>
-                <span aria-hidden="true" className="text-vault-muted block overflow-x-auto text-xs">
+                <span aria-hidden="true" className="text-vault-muted block overflow-x-auto text-xs big-text:text-[4.8vw]">
                   {monthLabel(month.starts_on, "short")}
                 </span>
               </li>

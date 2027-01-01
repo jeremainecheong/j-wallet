@@ -33,7 +33,8 @@
   --accent-foreground: #161a17;
   --destructive: #b80f0c;
   --border: #e1e5df;
-  --input: #858c85;
+  /* The edge of a field or an outlined button: 3 to 1 on white and on a panel, so that everybody can see it. */
+  --input: #7e857f;
   --ring: #62735d;
   --success: #006b3c;
   --success-foreground: #ffffff;
@@ -83,7 +84,7 @@
   --accent-foreground: #f4f6f3;
   --destructive: oklch(0.75 0.15 22);
   --border: #ffffff1c;
-  --input: #ffffff2b;
+  --input: #ffffff59;
   --ring: #b9c8b1;
   --success: oklch(0.72 0.15 155);
   --success-foreground: oklch(0.15 0.02 155);
@@ -117,6 +118,19 @@
 @media (max-width: 18rem) {
   :root {
     --spacing: 0.135rem;
+  }
+  /* Between lines it may not stay: these count in that space, and letters twice as tall would touch. */
+  .leading-4,
+  .leading-5,
+  .leading-6,
+  .leading-7,
+  .leading-8 {
+    line-height: 1.35;
+  }
+  /* A list to choose from is as tall as its words. */
+  select {
+    height: auto;
+    padding-block: 0.3em;
   }
 }
 
@@ -284,6 +298,20 @@ body:has([data-dock]) {
 @utility font-display {
   font-weight: 650;
   letter-spacing: -0.03em;
+}
+
+/* Text at double size: a heading is large already, and its longest word has to fit on a line of the phone. Outside the layers,
+   so that it also counts where a page sets its own size. */
+@media (max-width: 18rem) {
+  h1.font-display:not([class*="big-text:text-"]) {
+    font-size: 11.4vw;
+  }
+  h2.font-display:not([class*="big-text:text-"]) {
+    font-size: 10vw;
+  }
+  h3.font-display:not([class*="big-text:text-"]) {
+    font-size: 8.8vw;
+  }
 }
 
 /* One solid block of colour on a light page, for the thing it is about. Put class "dark" beside it. */
@@ -617,6 +645,36 @@ main:focus {
   }
   .paying-again {
     display: none;
+  }
+}
+/* Text at double size takes as many lines as it needs, so there the picture simply follows the words, and they stay put. */
+@media (max-width: 18rem) {
+  .paying {
+    display: flex;
+    height: auto;
+    min-height: 0;
+    flex-direction: column-reverse;
+  }
+  .paying-scene {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+    align-self: center;
+    margin-top: calc(1rem - 0.845 * var(--s));
+  }
+  .paying-words {
+    position: relative;
+    inset: auto;
+    padding: 92px 20px 0;
+    /* The one below leaves while the page moves, and here the page has to move to read it. */
+    animation: none !important;
+    & h1 {
+      font-size: 14.6vw;
+    }
+  }
+  .paying-ways {
+    flex-flow: column;
   }
 }
 @media (max-aspect-ratio: 1/1) and (min-width: 641px) {

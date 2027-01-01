@@ -96,7 +96,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
             >
               <fieldset>
                 <legend className="text-muted-foreground text-[0.95rem] text-pretty">Pay {usd(recorded.amount)} for real and follow it. Each part says itself when it had your payment.</legend>
-                <div className="mt-4 bg-vault grid grid-cols-2 gap-1 rounded-full p-1">
+                <div className="mt-4 bg-vault grid grid-cols-2 gap-1 rounded-full p-1 big-text:grid-cols-1 big-text:rounded-[1.1rem]">
                   {CHOICES.map(({ way: one, title }) => (
                     <label key={one} className="has-checked:bg-background has-checked:shadow-sm has-focus-visible:ring-ring/60 grid h-10 cursor-pointer place-items-center rounded-full text-sm font-medium transition-colors has-focus-visible:ring-[3px]">
                       <input type="radio" name="way" value={one} checked={way === one} onChange={() => setWay(one)} className="sr-only" />
@@ -120,7 +120,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
               <Atlas layout="wide" {...atlas} className="hidden lg:block" />
               <Atlas layout="tall" {...atlas} className="mx-auto max-w-[27rem] lg:hidden" />
             </div>
-            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] lg:border-t lg:pt-5">
+            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 big-text:static max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] lg:border-t lg:pt-5">
               {chosen ? (
                 <About id={chosen} steps={steps} close={() => setChosen(null)} />
               ) : (

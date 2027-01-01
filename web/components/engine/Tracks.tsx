@@ -83,7 +83,7 @@ export function Tracks({ burst }: { burst: Burst }) {
 function Track({ name, value, className, children }: { name: string; value: string; className?: string; children: React.ReactNode }) {
   return (
     <div className={cn("pointer-events-none", className)}>
-      <p className="flex items-baseline justify-between gap-3 text-sm">
+      <p className="flex items-baseline justify-between gap-3 text-sm big-text:flex-col big-text:gap-0">
         <span className="text-muted-foreground">{name}</span>
         <span className="tabular shrink-0 font-medium">{value}</span>
       </p>

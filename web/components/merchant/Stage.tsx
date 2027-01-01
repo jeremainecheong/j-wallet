@@ -56,7 +56,7 @@ export function Figures({ className, ...props }: React.ComponentProps<"dl">) {
 
 export function Figure({ label, value, note, ...props }: { label: React.ReactNode; value: string; note?: string | null } & React.ComponentProps<"div">) {
   return (
-    <div {...props} className="min-w-0 grow basis-40 bg-(--vault) px-6 py-5 md:px-8">
+    <div {...props} className="min-w-0 grow basis-40 bg-(--vault) px-6 py-5 big-text:basis-full md:px-8">
       <dt className="text-vault-muted text-sm">{label}</dt>
       <dd className="tabular mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{value}</dd>
       {note && <dd className="text-vault-muted mt-0.5 text-xs text-pretty">{note}</dd>}

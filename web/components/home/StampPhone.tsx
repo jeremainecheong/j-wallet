@@ -119,7 +119,7 @@ export function StampPhone({ children }: { children: React.ReactNode }) {
               <StampCard name={shop.name} every={shop.program.every} stamps={card.stamps} next full={!isZero(card.credit)} size="large" className="w-full" />
             ) : (
               <p>
-                <span className="tabular block text-[4rem] leading-none font-semibold tracking-[-0.055em]">{formatMoney(card.credit)}</span>
+                <span className="tabular block text-[4rem] leading-none font-semibold tracking-[-0.055em] big-text:text-[15vw]">{formatMoney(card.credit)}</span>
                 <span className="mt-2 block text-[0.95rem]">to spend here</span>
               </p>
             )}

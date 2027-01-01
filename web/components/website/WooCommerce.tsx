@@ -11,7 +11,7 @@ const STEPS = [
 // For a shop whose website already has a cart. It needs no payment links.
 export function WooCommerce({ api }: { api: string }) {
   return (
-    <section className="grid gap-x-14 gap-y-8 border-t pt-10 md:grid-cols-2" aria-labelledby="woocommerce">
+    <section className="grid grid-cols-1 gap-x-14 gap-y-8 border-t pt-10 md:grid-cols-2" aria-labelledby="woocommerce">
       <div>
         <h2 id="woocommerce" className="font-display text-[2.1rem] leading-[1.06] text-balance">
           Running a WooCommerce shop?

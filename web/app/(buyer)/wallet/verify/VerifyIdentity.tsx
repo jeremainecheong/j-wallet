@@ -279,15 +279,16 @@ function DocumentStep({
   );
 }
 
-// The three levels side by side, so a step shows what it changes. Yours stands on the panel.
+// The three levels side by side, so a step shows what it changes. Yours stands on the panel. With text at double size they
+// stand under each other instead, each with its name in front.
 function Limits({ current }: { current: BuyerTier }) {
   const columns = TIERS.map((tier) => ({ tier, rows: describeLimits(TIER_LIMITS[tier]) }));
   const on = (tier: BuyerTier) => tier === current && "bg-vault";
   return (
     <div data-testid="tier-ladder">
-      <table className="tabular w-full table-fixed text-right text-[0.8rem] sm:text-[0.95rem]">
+      <table className="tabular w-full table-fixed text-right text-[0.8rem] big-text:block big-text:text-[0.95rem] sm:text-[0.95rem]">
         <caption className="sr-only">What a wallet can hold and send at each level</caption>
-        <thead>
+        <thead className="big-text:hidden">
           <tr className="align-bottom">
             <td className="w-[31%]" />
             {TIERS.map((tier) => (
@@ -298,20 +299,28 @@ function Limits({ current }: { current: BuyerTier }) {
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="big-text:block">
           {columns[0].rows.map(({ label }, row) => (
-            <tr key={label} className="*:border-t">
-              <th scope="row" className="text-muted-foreground py-4 pr-2 text-left font-normal text-pretty">
+            <tr key={label} className="*:border-t big-text:block big-text:border-t big-text:pb-4 big-text:*:border-t-0">
+              <th scope="row" className="text-muted-foreground py-4 pr-2 text-left font-normal text-pretty big-text:block big-text:pb-1">
                 {label}
               </th>
               {columns.map(({ tier, rows }) => (
-                <td key={tier} className={cn("px-2 py-4 font-semibold sm:px-3", on(tier), rows[row].value === "Not allowed" && "text-muted-foreground font-normal")}>
+                <td
+                  key={tier}
+                  data-level={TIER_LABEL[tier]}
+                  className={cn(
+                    "px-2 py-4 font-semibold sm:px-3 big-text:flex big-text:justify-between big-text:gap-3 big-text:rounded-[0.875rem] big-text:py-1.5 big-text:before:font-normal big-text:before:content-[attr(data-level)]",
+                    on(tier),
+                    rows[row].value === "Not allowed" && "text-muted-foreground font-normal",
+                  )}
+                >
                   {rows[row].value}
                 </td>
               ))}
             </tr>
           ))}
-          <tr aria-hidden>
+          <tr aria-hidden className="big-text:hidden">
             <td />
             {TIERS.map((tier) => (
               <td key={tier} className={cn("h-3 rounded-b-[1.25rem]", on(tier))} />

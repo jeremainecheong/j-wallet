@@ -81,7 +81,7 @@ export function Atlas({ layout, steps, at, chosen, choose, className }: { layout
                 >
                   <Face id={id} />
                 </span>
-                <span className={cn("mt-1.5 text-xs leading-4 font-medium whitespace-nowrap transition-colors duration-500 lg:text-sm lg:leading-5", been ? "text-vault-foreground" : "text-vault-muted")}>{name}</span>
+                <span className={cn("mt-1.5 text-xs leading-4 font-medium whitespace-nowrap transition-colors duration-500 big-text:text-[4vw] big-text:leading-none lg:text-sm lg:leading-5", been ? "text-vault-foreground" : "text-vault-muted")}>{name}</span>
                 <span className="text-vault-muted hidden text-xs leading-4 whitespace-nowrap lg:block">{been ? <span className="tabular">{timed(first.get(id)!)}</span> : made}</span>
               </Part>
             </li>

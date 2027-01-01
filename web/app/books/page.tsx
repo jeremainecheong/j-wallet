@@ -82,7 +82,7 @@ async function Hero() {
       <h1 className="font-display text-[2.1rem] leading-[1.04] text-balance md:text-[2.9rem]">
         {books ? (
           <>
-            <span className="tabular block text-[3.9rem] leading-[0.95] tracking-[-0.045em] md:text-[6.5rem]">{count(books.size)}</span> entries. None can change behind your back.
+            <span className="tabular block text-[3.9rem] leading-[0.95] tracking-[-0.045em] big-text:text-[18vw] md:text-[6.5rem]">{count(books.size)}</span> entries. None can change behind your back.
           </>
         ) : (
           "Nothing can change behind your back."

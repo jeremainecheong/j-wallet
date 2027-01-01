@@ -76,7 +76,7 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
               <span className="block truncate text-[1.05rem] font-semibold">{merchantName}</span>
               <span className="block truncate">{customer}</span>
             </p>
-            <p className="font-display tabular text-[3.5rem] leading-none @3xl:text-[5rem]" data-testid="pickup-number">
+            <p className="font-display tabular text-[3.5rem] leading-none big-text:text-[20vw] @3xl:text-[5rem]" data-testid="pickup-number">
               {number}
             </p>
           </div>

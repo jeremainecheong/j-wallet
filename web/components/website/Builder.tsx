@@ -30,7 +30,7 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
         <div className="grid gap-2">
           <Label htmlFor={`${id}-link`}>What it sells</Label>
           <Select value={link.id} onValueChange={setChosen}>
-            <SelectTrigger id={`${id}-link`} className="big-text:h-auto big-text:text-left big-text:whitespace-normal big-text:*:data-[slot=select-value]:line-clamp-none w-full">
+            <SelectTrigger id={`${id}-link`} className="big-text:data-[size=default]:h-auto big-text:text-left big-text:whitespace-normal big-text:*:data-[slot=select-value]:line-clamp-none w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -68,9 +68,9 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
       <div className="grid min-w-0 grid-rows-[1fr_auto] gap-4">
         <section
           aria-label="Preview"
-          className={cn("relative grid min-h-64 grid-cols-1 place-items-center gap-4 rounded-[1.75rem] p-6 pt-16 transition-colors", night ? "bg-[#161a17] text-[#fff]" : "bg-[#e6ece3] text-[#161a17]")}
+          className={cn("relative grid min-h-64 grid-cols-1 place-items-center gap-4 rounded-[1.75rem] p-6 pt-16 transition-colors big-text:p-4", night ? "bg-[#161a17] text-[#fff]" : "bg-[#e6ece3] text-[#161a17]")}
         >
-          <div className="absolute inset-x-5 top-4 flex items-center justify-between gap-3">
+          <div className="absolute inset-x-5 top-4 flex items-center justify-between gap-3 big-text:static big-text:flex-col">
             <h2 className="text-sm font-medium">Press it, it works</h2>
             <button
               type="button"
@@ -94,7 +94,7 @@ export function Builder({ links, origin, start }: { links: ForSale[]; origin: st
           </p>
         </section>
         <figure className="dark bg-navy min-w-0 overflow-hidden rounded-[1.25rem]">
-          <div className="flex h-12 items-center justify-between pr-2 pl-5">
+          <div className="flex min-h-12 items-center justify-between gap-2 pr-2 pl-5 big-text:py-2">
             <figcaption className="text-xs font-medium text-white/70">Paste this where the button should be</figcaption>
             <CopyButton text={code} />
           </div>

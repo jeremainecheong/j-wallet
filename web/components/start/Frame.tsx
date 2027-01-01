@@ -58,7 +58,7 @@ export function Frame({ act, ask, button, press, going, done, again, more, child
           {going ? going.button : button}
         </Button>
       )}
-      <div className="mt-2 flex h-9 items-center justify-between gap-4 text-sm lg:mt-3">
+      <div className="mt-2 flex h-9 items-center justify-between gap-4 text-sm big-text:h-auto big-text:flex-wrap big-text:gap-y-0 lg:mt-3">
         {done ? (
           <>
             <button type="button" onClick={again} className="text-muted-foreground hover:text-foreground inline-flex h-9 items-center gap-1.5">

@@ -31,13 +31,13 @@ export default function DemoPage() {
             <Begin />
           </div>
         </div>
-        <ol className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-2.5 px-3 md:gap-3.5 md:px-5 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
+        <ol className="mx-auto grid w-full max-w-7xl grid-cols-2 big-text:grid-cols-1 gap-2.5 px-3 md:gap-3.5 md:px-5 lg:grid-cols-[1.25fr_1fr_1fr_1fr]">
           {ACTS.map(({ slug, name, says }, i) => (
             <li key={slug} className="rise-in grid" style={{ "--i": i + 2 } as React.CSSProperties}>
               <Link
                 href={startOf(slug)}
                 className={cn(
-                  "focus-visible:ring-ring/70 flex min-h-[13.5rem] flex-col justify-between rounded-[1.75rem] p-4 transition-transform duration-300 ease-out outline-none hover:-translate-y-1.5 focus-visible:ring-[3px] focus-visible:ring-offset-2 motion-reduce:transition-none md:min-h-[26.25rem] md:p-6.5",
+                  "focus-visible:ring-ring/70 flex min-h-[13.5rem] flex-col justify-between rounded-[1.75rem] p-4 big-text:min-h-0 big-text:gap-4 transition-transform duration-300 ease-out outline-none hover:-translate-y-1.5 focus-visible:ring-[3px] focus-visible:ring-offset-2 motion-reduce:transition-none md:min-h-[26.25rem] md:p-6.5",
                   GROUND[slug],
                 )}
               >
