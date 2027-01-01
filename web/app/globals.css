@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./cursors.css";
 @import "./motion.css";
+@import "./notes.css";
 
 /* Only on a screen: paper is white whatever the theme, and a dark panel printed on it is ink on paper. */
 @custom-variant dark {
@@ -13,8 +14,10 @@
 }
 /* A phone whose reader set text to about double: few letters fit on a line, whatever the pixels say. */
 @custom-variant big-text (@media (max-width: 18rem));
+/* A phone held sideways: wide enough for two things beside each other, too low for one above the other. */
+@custom-variant sideways (@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 32rem));
 
-/* J-Wallet theme: neutral paper and ink, so that the few coloured things count (DESIGN.md). Sage is the brand: a deep one for
+/* jwallet theme: neutral paper and ink, so that the few coloured things count (DESIGN.md). Sage is the brand: a deep one for
    the logo and the main button, the leather of the wallet, and a pale one for panels. Navy is the second colour: charts and the
    one dark block of a page. The rest of the colour is the shops' own. */
 :root {
@@ -434,14 +437,29 @@ body:has([data-dock]) {
   }
 }
 
-/* Sections arrive one after another; --i on each sets its place in line. */
+@keyframes lift {
+  from {
+    transform: translateY(10px);
+  }
+}
 @keyframes fade {
   from {
     opacity: 0;
   }
 }
 
+/* The sections of a page settle one after another; --i on each sets its place in line. They are there from the first paint and
+   only move: a page that fades in stays empty for longer, most of all on a slow phone. */
 @utility rise-in {
+  animation: lift 0.6s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Something that was not there before: it comes after a press, or when news arrives. */
+@utility appear {
   animation: rise 0.6s var(--ease-out-expo) both;
   animation-delay: calc(var(--i, 0) * 70ms);
   @media (prefers-reduced-motion: reduce) {
@@ -464,17 +482,17 @@ body:has([data-dock]) {
   }
 }
 
-/* Rows in a list arrive one after another; --i sets the place, capped so long lists do not wait. */
 /* Focus moved here by the skip link: the page itself needs no ring around it. */
 main:focus {
   outline: none;
 }
 
+/* Rows in a list settle one after another; --i sets the place, capped so the end of a long list does not wait. */
 @utility stagger-in {
-  animation: rise 0.5s var(--ease-out-expo) both;
+  animation: lift 0.5s var(--ease-out-expo) both;
   animation-delay: calc(min(var(--i, 0), 8) * 40ms);
   @media (prefers-reduced-motion: reduce) {
-    animation: fade 0.16s ease-out both;
+    animation: none;
   }
 }
 

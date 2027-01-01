@@ -2,7 +2,7 @@
 
 Merchant onboarding, card payments (including 3-D Secure), refunds, disputes,
 payouts and buyer identity checks, each driven the way a merchant or buyer
-would and followed until J-Wallet itself reports the outcome. The Stripe fake
+would and followed until jwallet itself reports the outcome. The Stripe fake
 stands in for the people Stripe talks to: the cardholder's bank, the
 applicant on the hosted pages, and the bank that lands a payout.
 

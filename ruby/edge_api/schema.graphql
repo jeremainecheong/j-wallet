@@ -553,7 +553,7 @@ type BuyerIdentity {
   profile: BuyerProfile
 
   """
-  Products J-Wallet has paused: top_up, send_money
+  Products jwallet has paused: top_up, send_money
   """
   restrictedProducts: [String!]!
   tier: BuyerTier!
@@ -1248,12 +1248,12 @@ enum FundingKind {
   CARD
 
   """
-  Part from the J-Wallet balance, the rest by card
+  Part from the jwallet balance, the rest by card
   """
   SPLIT
 
   """
-  The buyer's J-Wallet balance
+  The buyer's jwallet balance
   """
   WALLET
 }

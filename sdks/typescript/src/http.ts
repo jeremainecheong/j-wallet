@@ -81,7 +81,7 @@ export class HttpClient {
         text = await response.text();
       } catch (cause) {
         options.signal?.throwIfAborted();
-        if (last) throw new ConnectionError(`No answer from J-Wallet at ${this.#baseUrl}`, options.idempotencyKey, { cause });
+        if (last) throw new ConnectionError(`No answer from jwallet at ${this.#baseUrl}`, options.idempotencyKey, { cause });
         await pause(delay(attempt), options.signal);
         continue;
       }

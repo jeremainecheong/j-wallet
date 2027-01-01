@@ -18,7 +18,7 @@ export class APIError extends JWalletError {
   readonly requestId: string | undefined;
 
   constructor(status: number, body: Partial<ApiError>, requestId?: string) {
-    super(body.message ?? `J-Wallet answered HTTP ${status}`);
+    super(body.message ?? `jwallet answered HTTP ${status}`);
     this.status = status;
     this.type = body.type ?? "unknown";
     this.code = body.code ?? `http_${status}`;

@@ -7,7 +7,7 @@ require_relative "../activities/recon"
 module Jwallet
   module Orchestrator
     module Workflows
-      # Asks the Python recon worker to reconcile J-Wallet against Stripe
+      # Asks the Python recon worker to reconcile jwallet against Stripe
       # (captures, refunds, transfers and payouts against Stripe's balance
       # transactions and payouts) and waits for the answer. Started on a
       # schedule (bin/schedules). The run's window is left empty, so the worker

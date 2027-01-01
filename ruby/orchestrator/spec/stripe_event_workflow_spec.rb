@@ -60,7 +60,7 @@ RSpec.describe Jwallet::Orchestrator::Workflows::StripeEvent do
     expect(applied).to eq([evt["stripe_event_id"]])
   end
 
-  it "ignores payment intents that are not J-Wallet attempts" do
+  it "ignores payment intents that are not jwallet attempts" do
     run_event(event("payment_intent.created", {}))
     expect(core_events).to be_empty
     expect(applied.size).to eq(1)

@@ -1,4 +1,4 @@
-"""The J-Wallet API.
+"""The jwallet API.
 
 Start with a client::
 

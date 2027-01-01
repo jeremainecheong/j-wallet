@@ -184,7 +184,7 @@ function BudgetDialog({ shop, budget, currency, onClose, onChanged }: Editing & 
   return (
     <Dialog open onOpenChange={(open) => !open && !move.busy && onClose()}>
       <DialogContent className="sm:max-w-sm">
-        <form onSubmit={submit} noValidate className="grid gap-4">
+        <form onSubmit={submit} noValidate className="grid grid-cols-1 gap-4">
           <DialogHeader>
             <DialogTitle className="truncate">{shop ? `Budget for ${shop.name}` : "Monthly budget"}</DialogTitle>
             <DialogDescription>

@@ -6,7 +6,7 @@ require_relative "helpers"
 module Jwallet
   module Orchestrator
     module StripeEvents
-      # refund.* for J-Wallet card refunds. A final status is applied in core
+      # refund.* for jwallet card refunds. A final status is applied in core
       # straight from the event (core's refund callbacks are idempotent and
       # reject a contradictory outcome), then the refund's workflow is woken
       # in case it is still waiting.
@@ -16,7 +16,7 @@ module Jwallet
         def self.call(event)
           refund = event.fetch("object")
           refund_id = Helpers.metadata(event)["jwallet_refund_id"]
-          return unless refund_id # not a J-Wallet refund (e.g. made in the Dashboard)
+          return unless refund_id # not a jwallet refund (e.g. made in the Dashboard)
 
           apply(refund_id, refund)
           Helpers.signal("refund-#{refund_id}", event.slice("stripe_event_id", "type"))

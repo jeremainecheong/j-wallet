@@ -15,7 +15,7 @@ module Jwallet
       # before this starts, with id "refund-<refund_id>". The caller of
       # CreateRefund starts it. If that start or a whole run is lost, the
       # recovery sweep starts it again at any later time: StripeCreateRefund
-      # looks for a refund J-Wallet already made before it creates one. The
+      # looks for a refund jwallet already made before it creates one. The
       # workflow ends when Stripe has decided, however long that takes.
       #
       #   create at Stripe --> attach re_ id in core --> succeeded: CompleteCardRefund (done)

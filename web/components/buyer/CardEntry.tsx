@@ -2,7 +2,7 @@
 
 // Card entry for checkout. With NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY set, card
 // details go from the browser straight to Stripe through Stripe Elements and
-// only a PaymentMethod id (pm_...) reaches J-Wallet. Without a key the form
+// only a PaymentMethod id (pm_...) reaches jwallet. Without a key the form
 // takes Stripe's test card numbers only and turns them into the matching test
 // PaymentMethod in the browser, so no digits are sent anywhere.
 import { CardElement, Elements, useElements, useStripe } from "@stripe/react-stripe-js";
@@ -44,7 +44,7 @@ const getStripe = () => (stripePromise ??= loadStripe(publishableKey));
 // Shows the bank's 3-D Secure step for a PaymentIntent: Stripe's own when a
 // publishable key is set, ours otherwise. Needs no card form, so it works for
 // saved and new cards alike. False when this page cannot show it. The outcome
-// is read back from J-Wallet, never trusted from here.
+// is read back from jwallet, never trusted from here.
 export async function handleCardAction(clientSecret: string, details: BankDetails): Promise<boolean> {
   if (!publishableKey) return askBank(clientSecret, details);
   const stripe = await getStripe();

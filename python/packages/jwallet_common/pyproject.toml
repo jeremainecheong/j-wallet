@@ -1,7 +1,7 @@
 [project]
 name = "jwallet-common"
 version = "0.1.0"
-description = "Database pool, job claiming and runtime checks shared by J-Wallet Python services"
+description = "Database pool, job claiming and runtime checks shared by jwallet Python services"
 requires-python = ">=3.14"
 # Pure-Python psycopg on purpose: psycopg-binary has no free-threaded wheel,
 # and a C extension without free-threading support re-enables the GIL.

@@ -1,4 +1,4 @@
-// The integration: everything here that talks to J-Wallet.
+// The integration: everything here that talks to jwallet.
 //
 //   1. POST /buy       creates an order and sends the buyer to its checkout page
 //   2. POST /webhooks  hears that the order was paid, and marks the sale paid
@@ -116,7 +116,7 @@ export function createShop({ jwallet, store, webhookSecret, baseUrl }: ShopOptio
 
   return createServer((req, res) => {
     route(req, res).catch((error: unknown) => {
-      // The request id is what to quote when you ask J-Wallet for help.
+      // The request id is what to quote when you ask jwallet for help.
       const details = error instanceof APIError ? `${error.code} (request ${error.requestId})` : "";
       console.error(details, error);
       if (res.headersSent) return void res.end();

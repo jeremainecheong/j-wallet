@@ -54,7 +54,7 @@ module Jwallet
           "fund-releases" => interval(Funds::ReleaseWorkflow, fund_releases_every, id: "fund-releases", args: [
                                         { "currency" => "USD", "settle_delay_seconds" => settle_delay_seconds }
                                       ]),
-          # J-Wallet, not Stripe, decides when merchants are paid: connected
+          # jwallet, not Stripe, decides when merchants are paid: connected
           # accounts use manual payouts (ADR 0006). Cron times are UTC.
           "daily-payouts" => Schedule.new(
             action: Schedule::Action::StartWorkflow.new(

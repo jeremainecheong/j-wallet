@@ -14,9 +14,9 @@ export function Downloads({ files }: { files: { href: string; name: string; note
           Download
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72 rounded-xl p-1.5">
+      <DropdownMenuContent align="end" className="w-72">
         {files.map((file) => (
-          <DropdownMenuItem key={file.href} asChild className="rounded-lg py-2">
+          <DropdownMenuItem key={file.href} asChild>
             <a href={file.href} download>
               <span>
                 <span className="block font-medium">{file.name}</span>

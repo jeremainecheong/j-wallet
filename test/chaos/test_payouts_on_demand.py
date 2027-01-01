@@ -4,7 +4,7 @@ A crowd of team members ask for payouts at the same moments as the daily run,
 some banks turn instant payouts down, and core, the workers, the database or
 Temporal die in the middle. Afterwards every shop's money is in exactly one
 place, to the cent, and Stripe agrees: one payout that landed for each one
-J-Wallet calls paid, none for one it took back.
+jwallet calls paid, none for one it took back.
 
 The shops give 10% back as rewards. What they have set aside for their regulars
 is still theirs, but it is in no balance a payout may take from.

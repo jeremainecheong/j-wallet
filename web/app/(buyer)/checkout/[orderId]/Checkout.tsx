@@ -142,7 +142,7 @@ export function Checkout({ around, ...props }: ({ orderId: string; email?: strin
   }, [state.kind, orderId, link, sale]);
 
   // Follow a card attempt until it settles. The browser never decides the
-  // outcome: J-Wallet's record (fed by Stripe) does.
+  // outcome: jwallet's record (fed by Stripe) does.
   const processingId = state.kind === "processing" ? state.attempt.id : null;
   const slow = state.kind === "processing" && state.slow;
   useEffect(() => {

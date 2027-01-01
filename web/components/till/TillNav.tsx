@@ -29,7 +29,7 @@ export function TillNav({ tabs, shop }: { tabs: TillTab[]; shop: string }) {
         >
           {label}
           {href === "/till/orders" && waiting > 0 && (
-            <span key={waiting} className={cn("tabular pop-in grid h-[1.67em] min-w-[1.67em] place-items-center rounded-full px-1.5 text-xs font-semibold", here ? "bg-gold-foreground text-gold" : "bg-gold text-gold-foreground")}>
+            <span key={waiting} className={cn("tabular pop-in -my-1 grid h-[1.67em] min-w-[1.67em] place-items-center rounded-full px-1.5 text-xs font-semibold", here ? "bg-gold-foreground text-gold" : "bg-gold text-gold-foreground")}>
               {waiting}
               <span className="sr-only"> to start</span>
             </span>

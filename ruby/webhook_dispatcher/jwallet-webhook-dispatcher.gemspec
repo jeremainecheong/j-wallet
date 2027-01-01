@@ -6,7 +6,7 @@
 Gem::Specification.new do |spec|
   spec.name = "jwallet-webhook-dispatcher"
   spec.version = "0.1.0"
-  spec.summary = "Merchant webhook endpoints, delivery and resend for J-Wallet"
+  spec.summary = "Merchant webhook endpoints, delivery and resend for jwallet"
   spec.authors = ["Jeremaine"]
   spec.files = Dir["lib/**/*.rb"]
   spec.required_ruby_version = ">= 4.0"

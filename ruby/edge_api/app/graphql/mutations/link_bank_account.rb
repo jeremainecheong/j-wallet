@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Mutations
-  # Links a bank account for top-ups. The buyer has just agreed that J-Wallet
+  # Links a bank account for top-ups. The buyer has just agreed that jwallet
   # may take the top-ups they ask for from it; calling this records that.
   class LinkBankAccount < BankMutation
     description "Link a bank account"

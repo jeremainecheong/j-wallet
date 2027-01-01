@@ -20,7 +20,7 @@ export function PrepaidHere({ orderId, name }: { orderId: string; name: string }
   const has = shop && !isZero(shop.held);
   if (!shop || (!has && !shop.deals.length)) return null;
   return (
-    <section className="rise-in space-y-3 border-t pt-6" data-testid="prepaid-here">
+    <section className="appear space-y-3 border-t pt-6" data-testid="prepaid-here">
       {has ? (
         <div className="flex items-center justify-between gap-4">
           <p className="min-w-0 text-sm">

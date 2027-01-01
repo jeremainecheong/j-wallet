@@ -23,7 +23,7 @@ export function Sea({ lost, leads, answers, ms }: { lost: RegionId | null; leads
   const gone = (i: number) => REGIONS[i].id === lost && ms >= 0;
   const rings = answers.filter(([, confirmed]) => confirmed <= ms && confirmed > ms - 700).slice(-10);
   return (
-    <div className="relative mx-auto w-full max-w-[calc(40dvh*43/37)] lg:max-w-[calc(58dvh*43/37)]" style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}>
+    <div className="relative mx-auto w-full max-w-[calc(40dvh*43/37)] sideways:mt-8 sideways:max-w-[calc(50dvh*43/37)] lg:max-w-[calc(58dvh*43/37)]" style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}>
       <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} fill="none" aria-hidden className="size-full [mask-image:radial-gradient(closest-side,black_72%,transparent)]">
         <Land />
       </svg>

@@ -1,4 +1,4 @@
-"""Match J-Wallet's own records to Stripe's, by reference, amount, currency and period.
+"""Match jwallet's own records to Stripe's, by reference, amount, currency and period.
 
 Pure functions over plain data, so they are easy to test and to benchmark. The
 work is split into shards by a hash of the reference and each shard is matched

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts J-Wallet's app processes for the end-to-end tests, against the Stripe
+# Starts jwallet's app processes for the end-to-end tests, against the Stripe
 # fake: core, orchestrator worker, stripe_bridge (webhooks + worker), edge_api.
 # Needs CockroachDB and Temporal up (make up/migrate/seed), Ruby gems
 # installed, and uv. Logs go to $E2E_LOG_DIR (default /tmp/e2e).

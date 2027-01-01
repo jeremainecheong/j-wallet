@@ -4,14 +4,14 @@ require "json"
 require "openssl"
 
 module JWallet
-  # Checking the webhooks J-Wallet sends you. Needs no API key.
+  # Checking the webhooks jwallet sends you. Needs no API key.
   module Webhook
     HEADER = "JWallet-Signature"
     DEFAULT_TOLERANCE = 300
 
     module_function
 
-    # Checks that a webhook came from J-Wallet and returns its event.
+    # Checks that a webhook came from jwallet and returns its event.
     #
     # body must be the raw request body, exactly as it arrived: parsing and
     # re-encoding the JSON breaks the signature. header is the
@@ -33,7 +33,7 @@ module JWallet
       raise SignatureVerificationError, "the body is not JSON"
     end
 
-    # Signs a body as J-Wallet would, so you can test your webhook handler.
+    # Signs a body as jwallet would, so you can test your webhook handler.
     def generate_test_header(body, secret, timestamp: Time.now.to_i)
       "t=#{timestamp},v1=#{sign(body, secret, timestamp)}"
     end

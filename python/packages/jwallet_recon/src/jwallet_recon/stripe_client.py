@@ -64,7 +64,7 @@ class StripeClient:
         timeout: float = 30.0,
     ):
         if not api_key.startswith(("sk_test_", "rk_test_")):
-            # J-Wallet only ever talks to Stripe's sandbox; no real money (ADR 0006).
+            # jwallet only ever talks to Stripe's sandbox; no real money (ADR 0006).
             raise ValueError("recon only accepts Stripe test-mode keys (sk_test_ or rk_test_)")
         self.api_key = api_key
         self.api_base = api_base.rstrip("/")

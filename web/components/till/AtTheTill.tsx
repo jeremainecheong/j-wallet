@@ -37,29 +37,29 @@ export function AtTheTill({ shop, person, register, several, clock }: { shop: st
           {person && where && <span className="text-vault-muted hidden truncate text-xs lg:block">{where}</span>}
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64 rounded-xl p-1.5">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="font-normal">
           {person && <span className="block truncate font-medium">{person.name}</span>}
           {where && <span className="text-muted-foreground block truncate text-xs">{where}</span>}
           {person?.working_since && <span className="text-muted-foreground block text-xs">Working since {hourOf(person.working_since)}</span>}
         </DropdownMenuLabel>
         {person && (
-          <DropdownMenuItem className="rounded-lg py-2" onSelect={() => go(leave())}>
+          <DropdownMenuItem onSelect={() => go(leave())}>
             <Lock /> Somebody else
           </DropdownMenuItem>
         )}
         {person && clock && (
-          <DropdownMenuItem className="rounded-lg py-2" onSelect={() => (person.working_since ? goHome() : go(clockIn()))}>
+          <DropdownMenuItem onSelect={() => (person.working_since ? goHome() : go(clockIn()))}>
             <Clock /> {person.working_since ? "End work" : "Start work"}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem asChild className="rounded-lg py-2">
+        <DropdownMenuItem asChild>
           <Link href="/till/close">
             <Receipt /> End the day
           </Link>
         </DropdownMenuItem>
         {several && (
-          <DropdownMenuItem className="rounded-lg py-2" onSelect={() => go(choose(null))}>
+          <DropdownMenuItem onSelect={() => go(choose(null))}>
             <MapPin /> This is another till
           </DropdownMenuItem>
         )}

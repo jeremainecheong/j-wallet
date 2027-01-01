@@ -70,7 +70,7 @@ describe("plans", () => {
   });
 
   it("names invoices in the shop's words", () => {
-    expect(invoiceTitle("1 x J-Wallet Growth (at $49.00 / month)")).toBe("Growth");
+    expect(invoiceTitle("1 x jwallet Growth (at $49.00 / month)")).toBe("Growth");
     expect(invoiceTitle("Remaining time on J-Wallet Scale")).toBe("Remaining time on Scale");
   });
 });

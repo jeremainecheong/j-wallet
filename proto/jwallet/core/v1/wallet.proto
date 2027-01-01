@@ -5,7 +5,7 @@ package jwallet.core.v1;
 import "google/protobuf/timestamp.proto";
 import "jwallet/core/v1/common.proto";
 
-// Buyer wallets: stored value that lives only in J-Wallet's ledger (ADR 0006).
+// Buyer wallets: stored value that lives only in jwallet's ledger (ADR 0006).
 service WalletService {
   // Opens the owner's wallet in a currency, or returns the one already open.
   rpc OpenWallet(OpenWalletRequest) returns (OpenWalletResponse);

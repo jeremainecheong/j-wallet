@@ -96,7 +96,7 @@ module MoneyRequests
     def may_ask!(requester_id, shares)
       policy = Identity.policy(@db, requester_id)
       if policy.restricted?("send_money")
-        raise Identity::LimitExceeded.new("buyer_restricted", "J-Wallet has paused asking for money on this account")
+        raise Identity::LimitExceeded.new("buyer_restricted", "jwallet has paused asking for money on this account")
       end
       unless policy.can_send?
         raise Identity::LimitExceeded.new("verification_required",

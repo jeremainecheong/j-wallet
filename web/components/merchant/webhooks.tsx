@@ -48,7 +48,7 @@ export function NewWebhookDialog({ events }: { events: EventChoice[] }) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {created ? (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <DialogHeader>
               <DialogTitle>Endpoint added</DialogTitle>
               <DialogDescription>Copy the signing secret now. It is shown only once.</DialogDescription>

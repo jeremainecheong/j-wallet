@@ -62,7 +62,7 @@ module Jwallet
       def to_bank(payout)
         id = payout.fetch("payout_id")
         speed = payout["method"] == "INSTANT" ? { method: "instant" } : {}
-        sent = stripe.post("payouts", { **payout_body(payout), statement_descriptor: "J-WALLET PAYOUT", **speed },
+        sent = stripe.post("payouts", { **payout_body(payout), statement_descriptor: "JWALLET PAYOUT", **speed },
                            key: ["payout:#{id}:payout", *speed.values].join(":"), account: payout["stripe_account_id"])
         Payouts.record_payout_sent(db, payout_id: id, stripe_payout_id: sent.fetch("id"),
                                        estimated_arrival: Time.at(sent.fetch("arrival_date")))

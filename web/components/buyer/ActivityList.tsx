@@ -7,6 +7,7 @@ import { ArrowDownLeft, ArrowUpRight, CircleDashed, CircleDollarSign, CreditCard
 import type { ActivityEntry } from "@/graphql/wallet";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { writeDate } from "@/lib/writers";
 import { brandName } from "./CardBrand";
 import { MerchantAvatar } from "./MerchantAvatar";
 
@@ -100,7 +101,7 @@ export function describe(entry: ActivityEntry): Look {
 
 function when(iso: string, withDay: boolean): string {
   const at = new Date(iso);
-  const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const time = writeDate(at, undefined, { hour: "numeric", minute: "2-digit" });
   const day = dayLabel(at);
   return withDay && day !== "Today" ? `${day}, ${time}` : time;
 }
@@ -110,7 +111,7 @@ export function dayLabel(at: Date, now = new Date()): string {
   yesterday.setDate(now.getDate() - 1);
   if (at.toDateString() === now.toDateString()) return "Today";
   if (at.toDateString() === yesterday.toDateString()) return "Yesterday";
-  return at.toLocaleDateString(undefined, {
+  return writeDate(at, undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",

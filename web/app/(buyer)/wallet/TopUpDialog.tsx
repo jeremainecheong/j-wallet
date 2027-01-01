@@ -132,7 +132,7 @@ function TopUp({
   );
 }
 
-// The card is charged through Stripe (PaymentWorkflow), and the wallet is credited only once J-Wallet records the
+// The card is charged through Stripe (PaymentWorkflow), and the wallet is credited only once jwallet records the
 // charge, so the form follows the top-up until it settles.
 function CardTopUp({
   buyerId,

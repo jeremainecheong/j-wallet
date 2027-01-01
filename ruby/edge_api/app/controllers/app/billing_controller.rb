@@ -2,7 +2,7 @@
 
 module App
   # /app/organisations/:organisation_id/billing: what the organisation pays
-  # J-Wallet. merchant_id picks whose rates and places taken to show: by default
+  # jwallet. merchant_id picks whose rates and places taken to show: by default
   # the live merchant's, or the test one's until live payments open. Plan,
   # usage and invoices are the organisation's.
   #

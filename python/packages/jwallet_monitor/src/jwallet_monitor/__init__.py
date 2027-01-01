@@ -1,4 +1,4 @@
-"""Exports the state of J-Wallet's money as Prometheus metrics.
+"""Exports the state of jwallet's money as Prometheus metrics.
 
 Service metrics say whether requests succeed. This says whether the money is
 right, read from the database itself, so it still tells the truth when a

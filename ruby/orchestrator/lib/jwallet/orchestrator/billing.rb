@@ -10,7 +10,7 @@ require_relative "../orchestrator"
 
 module Jwallet
   module Orchestrator
-    # What J-Wallet's own merchants pay it, through Stripe Billing. Core
+    # What jwallet's own merchants pay it, through Stripe Billing. Core
     # decides what a plan change means and what a subscription entitles to;
     # these workflows make the Stripe calls in between and tell core the
     # result. Money and plans change in core only from what Stripe reports.

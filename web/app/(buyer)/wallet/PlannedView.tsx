@@ -139,7 +139,7 @@ function PlannedDialog({ schedule, onClose, onChanged }: { schedule: Schedule; o
   return (
     <Dialog open onOpenChange={(next) => !next && !move.busy && onClose()}>
       <DialogContent className="sm:max-w-sm">
-        <form onSubmit={save} noValidate className="grid gap-4">
+        <form onSubmit={save} noValidate className="grid grid-cols-1 gap-4">
           <DialogHeader>
             <DialogTitle className="truncate">To {to}</DialogTitle>
             <DialogDescription>

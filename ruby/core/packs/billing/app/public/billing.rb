@@ -4,7 +4,7 @@ require "json"
 require "securerandom"
 require "time"
 
-# How J-Wallet charges its merchants.
+# How jwallet charges its merchants.
 #
 # A billing account is the customer: an organisation, or a merchant without
 # one. It has a plan, and its merchants' payments count as its usage. Stripe Billing collects the monthly price

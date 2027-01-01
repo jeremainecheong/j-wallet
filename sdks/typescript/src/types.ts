@@ -891,7 +891,7 @@ export interface Payout {
 export interface PayoutSummary {
   /** What buyers paid */
   payments: number;
-  /** J-Wallet's fees on those payments, and the fee of an instant payout. */
+  /** jwallet's fees on those payments, and the fee of an instant payout. */
   fees: number;
   /** Money sent back to buyers. */
   refunds: number;
@@ -931,7 +931,7 @@ export interface PayoutTransaction {
   type: "payment" | "refund" | "refund_failed" | "reward" | "reward_returned" | "prepaid" | "prepaid_returned" | "dispute" | "dispute_fee" | "dispute_released" | "hold" | "hold_released" | "reserve" | "reserve_released" | "payout_fee" | "payout_fee_returned" | "kept" | "carried_over" | "payout_returned" | "adjustment";
   /** Before the fee. Negative when it lowers the payout. */
   amount: number;
-  /** The J-Wallet fee */
+  /** The jwallet fee */
   fee: number;
   /** What it adds to the payout. amount less fee. */
   net: number;
@@ -1075,7 +1075,7 @@ export interface AccountRestriction {
   reason: string;
 }
 
-/** Your J-Wallet account. */
+/** Your jwallet account. */
 export interface Account {
   /** Unique id. */
   id: string;
@@ -1090,7 +1090,7 @@ export interface Account {
   payouts_enabled: boolean;
   /** What is still needed from you. */
   requirements: AccountRequirements;
-  /** What J-Wallet has paused on your account. */
+  /** What jwallet has paused on your account. */
   restrictions: AccountRestriction[];
 }
 
@@ -1362,7 +1362,7 @@ export interface PaymentEventData {
   amount_minor?: number | null;
   /** How much of the amount a reward from your shop covered, when one was used. */
   reward_minor?: number;
-  /** The J-Wallet fee taken from the amount. */
+  /** The jwallet fee taken from the amount. */
   fee_minor?: number;
   /** Upper case here, such as USD. */
   currency?: string;
@@ -1600,7 +1600,7 @@ export interface EventDataByType {
   "subscription.created": SubscriptionEventData;
   /** The next period is paid. Keep giving the customer what they pay for. */
   "subscription.renewed": SubscriptionEventData;
-  /** A renewal could not be charged. J-Wallet tries again at next_try_at and has told the customer. */
+  /** A renewal could not be charged. jwallet tries again at next_try_at and has told the customer. */
   "subscription.payment_failed": SubscriptionEventData;
   /**
    * The customer or your shop paused it, resumed it, chose to end it, changed what pays, or the customer switched

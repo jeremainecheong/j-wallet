@@ -98,7 +98,7 @@ message AutoTopup {
   Money amount = 3;
   // The most to add in any 30 days.
   Money monthly_cap = 4;
-  // Paused by J-Wallet, for example because a payment came back.
+  // Paused by jwallet, for example because a payment came back.
   bool paused = 5;
   // Why the last run added nothing: monthly_limit or a limit's error code.
   string skipped_reason = 6;

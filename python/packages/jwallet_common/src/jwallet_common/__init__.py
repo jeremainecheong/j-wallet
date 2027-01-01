@@ -1,1 +1,1 @@
-"""Shared building blocks for J-Wallet's free-threaded Python services."""
+"""Shared building blocks for jwallet's free-threaded Python services."""

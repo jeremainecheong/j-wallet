@@ -1,4 +1,5 @@
 import { formatMoney } from "@/lib/money";
+import { writeDate } from "@/lib/writers";
 
 // REST amounts are integer minor units with a lowercase currency.
 export function restMoney(amount: number | string, currency: string): string {
@@ -7,16 +8,16 @@ export function restMoney(amount: number | string, currency: string): string {
 
 // "Dec 29, 2026, 6:32 PM" on the clock of the zone given. UTC says so, since nobody's watch shows it.
 // "9:41 AM", for a list that is all about today.
-export const hourIn = (at: number, timeZone: string) => new Date(at * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone });
+export const hourIn = (at: number, timeZone: string) => writeDate(new Date(at * 1000), "en-US", { hour: "numeric", minute: "2-digit", timeZone });
 
 export function clockTime(seconds: number, timeZone: string): string {
-  const text = new Date(seconds * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone });
+  const text = writeDate(new Date(seconds * 1000), "en-US", { dateStyle: "medium", timeStyle: "short", timeZone });
   return timeZone === "UTC" ? `${text} UTC` : text;
 }
 
 // "December 29", for naming a thing by its day; with the year when it may be far off.
 export function dayIn(seconds: number, timeZone: string, year = false): string {
-  return new Date(seconds * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(year && { year: "numeric" }), timeZone });
+  return writeDate(new Date(seconds * 1000), "en-US", { month: "long", day: "numeric", ...(year && { year: "numeric" }), timeZone });
 }
 
 export function shortId(id: string): string {

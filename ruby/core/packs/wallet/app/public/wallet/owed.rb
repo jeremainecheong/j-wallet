@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Wallet
-  # What a wallet owes J-Wallet, because a top-up was taken back after the
+  # What a wallet owes jwallet, because a top-up was taken back after the
   # money was spent. A wallet never goes below zero: what it cannot give back
   # goes to its "owed" ledger account (negative by what is owed), and the next
   # money to arrive pays that first.

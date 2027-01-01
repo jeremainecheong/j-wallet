@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module Types
-  # What the buyer told J-Wallet about themselves.
+  # What the buyer told jwallet about themselves.
   class BuyerProfileType < BaseObject
     graphql_name "BuyerProfile"
 

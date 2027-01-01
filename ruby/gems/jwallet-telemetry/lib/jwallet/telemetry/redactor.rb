@@ -18,7 +18,7 @@ module Jwallet
       SAFE_KEYS = %w[service_name event_name].freeze
 
       PATTERNS = [
-        # Stripe and J-Wallet keys, webhook secrets, PaymentIntent client secrets.
+        # Stripe and jwallet keys, webhook secrets, PaymentIntent client secrets.
         /\b(?:sk|rk|pk|jw)_(?:test|live)_[A-Za-z0-9_]+/,
         %r{\bwhsec_[A-Za-z0-9+/=_]+},
         /\b(?:pi|seti|vs|cs)_[A-Za-z0-9]+_secret_[A-Za-z0-9]+/,

@@ -3,7 +3,7 @@
 Gem::Specification.new do |spec|
   spec.name = "jwallet-shared"
   spec.version = "0.1.0"
-  spec.summary = "Shared database (Sequel), money and outbox helpers for J-Wallet Ruby services"
+  spec.summary = "Shared database (Sequel), money and outbox helpers for jwallet Ruby services"
   spec.authors = ["Jeremaine"]
   spec.files = Dir["lib/**/*.rb", "events/**/*.json"]
   spec.required_ruby_version = ">= 4.0"

@@ -16,7 +16,7 @@ export function ShareStore({ url }: { url: string }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Send customers here</DialogTitle>
-          <DialogDescription>Put the code in your window or on the tables, and the link in your profile.</DialogDescription>
+          <DialogDescription>Put the code in your window or on the counter, and the link in your profile.</DialogDescription>
         </DialogHeader>
         <ShareLink url={url} title="Our store" />
       </DialogContent>

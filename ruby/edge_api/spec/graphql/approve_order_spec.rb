@@ -104,7 +104,7 @@ RSpec.describe Mutations::ApproveOrder do
 
     expect(payload["payment"]).to be_nil
     expect(payload["errors"]).to eq(
-      [{ "code" => "INSUFFICIENT_FUNDS", "message" => "Your J-Wallet balance does not cover this order" }]
+      [{ "code" => "INSUFFICIENT_FUNDS", "message" => "Your jwallet balance does not cover this order" }]
     )
   end
 

@@ -68,7 +68,7 @@ export function FollowOrder({ initial, now: start }: { initial: StoreOrder; now:
   return (
     <div className="@container">
       {ready && <title>{`Ready: ${number}`}</title>}
-      <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* The shop's colour, and the two things to know from a step away: the number and how far it is. */}
         <section className="flex flex-col gap-8 rounded-[1.75rem] p-6 @3xl:min-h-130 @3xl:p-10" style={shopColours(merchantName)} aria-label="Your order">
           <div className="flex items-center gap-3.5">

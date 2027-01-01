@@ -6,7 +6,7 @@ require_relative "helpers"
 module Jwallet
   module Orchestrator
     module StripeEvents
-      # payout.* on a connected account, for payouts J-Wallet made: wakes the
+      # payout.* on a connected account, for payouts jwallet made: wakes the
       # PayoutWorkflow named in the payout's metadata. A bank can return a
       # payout after that workflow has stopped listening; then it is started
       # again to bring the money back.

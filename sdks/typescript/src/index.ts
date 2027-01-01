@@ -34,7 +34,7 @@ export interface SubscriptionListParams extends ListParams {
 type PageSize = Pick<ListParams, "limit">;
 
 /**
- * The J-Wallet API.
+ * The jwallet API.
  *
  *     const jwallet = new JWallet({ apiKey: process.env.JWALLET_API_KEY });
  *     const order = await jwallet.orders.create({ amount: 4200, currency: "usd" });
@@ -54,7 +54,7 @@ export class JWallet {
   readonly disputes: Disputes;
   readonly account: Account;
   readonly webhookEndpoints: WebhookEndpoints;
-  /** Checking the webhooks J-Wallet sends you. Needs no API key: constructEvent can also be imported on its own. */
+  /** Checking the webhooks jwallet sends you. Needs no API key: constructEvent can also be imported on its own. */
   readonly webhooks = { constructEvent, generateTestHeader };
 
   constructor(options: ClientOptions = {}) {

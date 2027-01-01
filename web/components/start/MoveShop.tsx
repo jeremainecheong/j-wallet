@@ -66,7 +66,7 @@ export function MoveShop() {
       more={{ href: "/demo/move", text: "See it come home" }}
     >
       <figure className="-m-4 flex flex-1 flex-col sm:-m-8">
-        <Stage run={run} all={all} parts={parts} film={film} className="h-[19rem] sm:h-[32rem] lg:h-auto lg:min-h-[28rem] lg:flex-1" />
+        <Stage run={run} all={all} parts={parts} film={film} className="h-[19rem] sm:h-[32rem] sideways:h-[17rem] lg:h-auto lg:min-h-[28rem] lg:flex-1" />
         <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-white/12 px-5 py-4 text-sm sm:px-7">
           <span className="tabular">
             {count(paid)} paid, {waiting} waiting, {run.failed} failed

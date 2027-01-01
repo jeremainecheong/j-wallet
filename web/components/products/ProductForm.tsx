@@ -104,7 +104,7 @@ function ProductForm({ currency, tax, product, products, onDone }: Props & { onD
         </div>
         <div className="grid gap-2">
           <Label htmlFor={`${id}-description`}>Description (optional)</Label>
-          <Textarea id={`${id}-description`} name="description" defaultValue={product?.description} maxLength={280} rows={2} placeholder="Two shots, silky milk." />
+          <Textarea id={`${id}-description`} name="description" defaultValue={product?.description} maxLength={280} rows={2} placeholder="Poured by hand. Burns for forty hours." />
         </div>
         <OptionsEditor value={options} onChange={setOptions} currency={currency} others={products.filter((other) => other.id !== product?.id).map((other) => other.options)} />
         <div className="bg-muted/60 grid gap-3 rounded-2xl p-4">

@@ -2,7 +2,7 @@
 
 module Jwallet
   module Mailer
-    # Every email J-Wallet can send. A template takes the queued data (string
+    # Every email jwallet can send. A template takes the queued data (string
     # keys, amounts in minor units) and returns Content. Keep the wording
     # that of the product: what happened, what it means for the reader, what
     # to do next.

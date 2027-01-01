@@ -8,7 +8,7 @@ module Jwallet
   module Core
     module V1
       module BillingService
-        # What J-Wallet charges its merchants: plans, rates, usage, subscriptions and
+        # What jwallet charges its merchants: plans, rates, usage, subscriptions and
         # invoices. Merchants read it through edge_api. The billing workflows make
         # the Stripe calls and report what Stripe says; core decides the plan.
         class Service

@@ -1,4 +1,4 @@
-# What J-Wallet charges its merchants. Checked against Square, Stripe and
+# What jwallet charges its merchants. Checked against Square, Stripe and
 # Shopify in December 2026: monthly prices and card rates match Square's, and
 # the balance rate is the reason to choose us. The app is a demo, so nobody
 # is charged. web/lib/pricing.ts repeats these for the public pricing page,

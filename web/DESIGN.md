@@ -74,9 +74,15 @@ Read it before changing a screen.
 9. **Touch.** Amounts that change roll (`RollingMoney`), trends can be scrubbed by finger, mouse or arrow keys (`TrendChart`), and dialogs are
    bottom sheets on a phone. A small link beside a field still gets 32 px to press (`min-h-8 -my-1.5`). The Pay button stays at the foot of a phone,
    and what goes on underneath fades out above it (`pay-bar`). Money still on its way from a bank is always shown with its amount and its
-   day, next to what is usable now; bank before card is a default, never a pop-up.
+   day, next to what is usable now; bank before card is a default, never a pop-up. Notes, menus and lists are the size of everything
+   else, with rows a thumb can hit, and stay 12 px away from the edge of the screen (`app/notes.css`).
 10. **Speed.** The first screen's reads start in the HTML (`EarlyFetch`), dialogs load when first needed, and only the two
     faces every page opens with are preloaded. Fonts are split by alphabet, and code few visits need (the theme menu, dialogs, the quick menu) waits for a click.
+    What a page opens with is there from the first paint and may only move into its place (`rise-in`, `stagger-in`): a browser counts what fades in
+    as shown when the fading is over. Fading is for what comes after a press (`appear`). Its largest picture is asked for first (`first` on `Photo`).
+    What arrives later has its room kept (`DockRoom`, skeletons as high as what replaces them), so nothing jumps. Light or dark is put on once
+    (`lib/theme`), because that restyles every element, and what writes amounts and dates is kept (`lib/writers`), because making one costs
+    more than the rest of its row. On a phone with a slow connection a public page scores 95 and more of 100 in Lighthouse.
 11. **Email.** A strip of the wallet's leather with the logo on top, in `ruby/mailer`, then a white sheet: a tight title, the big amount, plain rows
     and one sage pill button. System fonts carry the body because mail apps drop web fonts. `/inbox` shows every email the demo sent.
 12. **Objects.** A page that has room shows the thing it is about, and the thing does what it does in life. They are drawn in the page where they carry
@@ -274,3 +280,6 @@ Read it before changing a screen.
     colour. Shop marks and people's tiles keep their colours too. Buttons are left out, because nobody can press them there, and a filter is a plain
     label that says what the sheet is about. What leaves our hands (a statement, a poster) has the logo on it, in sage; an invoice has the shop's mark
     instead. A statement of a month fits on one sheet.
+57. **On a phone held sideways** (the `sideways:` variant: 640 to 1023 px wide and at most 512 px high) there is room for two things beside each
+    other and none for one above the other. The words of the tour and of the demos stand beside the show and never over it, and a picture that
+    tells what a page is about stands beside its words. On a phone held upright the show comes into view after the press (`components/map/useFollow`).

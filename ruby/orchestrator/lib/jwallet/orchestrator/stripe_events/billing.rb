@@ -5,7 +5,7 @@ require_relative "../billing"
 module Jwallet
   module Orchestrator
     module StripeEvents
-      # J-Wallet's own subscriptions and invoices. The object is read again
+      # jwallet's own subscriptions and invoices. The object is read again
       # from Stripe instead of trusting the event's copy, so events may come
       # twice or out of order. A subscription or invoice that belongs to no
       # billing account changes nothing.

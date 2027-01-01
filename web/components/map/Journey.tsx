@@ -12,6 +12,7 @@ import { calm } from "@/lib/motion/calm";
 import { cn } from "@/lib/utils";
 import { Atlas, LEG } from "./Atlas";
 import { Clockwork } from "./Clockwork";
+import { useFollow } from "./useFollow";
 import { useTrip, type No, type Whose } from "./useTrip";
 import { useWalk } from "./useWalk";
 
@@ -34,6 +35,8 @@ export function Journey({ recorded }: { recorded: TripWire }) {
   const { at, last, walking, stand, walk } = useWalk(steps, live && certain(live, steps), reading);
   const [way, setWay] = useState<Way>("card");
   const [chosen, setChosen] = useState<PlaceId | null>(null);
+  // Somebody pressed Pay or Play.
+  const [asked, setAsked] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
 
   // The payment that is there when the page opens sets off by itself once it is in view, for those who do not mind things moving.
@@ -69,6 +72,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
   // The map sets off with the press and lights up as the parts report.
   async function pay() {
     setChosen(null);
+    setAsked(true);
     stand();
     walk(!calm());
     if (await send(way)) {
@@ -79,11 +83,9 @@ export function Journey({ recorded }: { recorded: TripWire }) {
     stand(last);
   }
 
-  // On a phone the map is below the button, so it comes into view once the payment was taken on.
-  const taken = sending && walking && last > 0;
-  useEffect(() => {
-    if (taken && window.matchMedia("(max-width: 63.99rem)").matches) stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [taken]);
+  // On a phone the map is below the button. It comes into view once the payment was taken on, and goes along with it. The one that
+  // plays by itself when the page opens leaves the page where it is.
+  useFollow(stage, asked && walking && (!sending || last > 0), at);
 
   const now = sending && at < 0 && !walking ? last : at;
 
@@ -130,12 +132,12 @@ export function Journey({ recorded }: { recorded: TripWire }) {
               </p>
             </form>
           </div>
-          <div ref={stage} className="scroll-mt-4 max-lg:mt-6 lg:contents">
-            <div className={cn(STAGE, "px-2 py-4 sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:min-h-[max(38rem,calc(100dvh-8rem))] lg:content-center lg:px-10 lg:py-8")}>
+          <div ref={stage} className="max-lg:mt-6 sideways:grid sideways:grid-cols-[18.5rem_minmax(0,1fr)] sideways:items-start sideways:gap-x-3 lg:contents">
+            <div className={cn(STAGE, "px-2 py-4 sm:p-6 sideways:order-2 sideways:px-2 sideways:py-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid lg:min-h-[max(38rem,calc(100dvh-8rem))] lg:content-center lg:px-10 lg:py-8")}>
               <Atlas layout="wide" {...atlas} className="hidden lg:block" />
               <Atlas layout="tall" {...atlas} className="mx-auto max-w-[27rem] lg:hidden" />
             </div>
-            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 big-text:static max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] lg:border-t lg:pt-5">
+            <div className="z-10 self-end lg:col-start-1 lg:row-start-2 max-lg:bg-card max-lg:sticky max-lg:bottom-3 big-text:static max-lg:mx-auto max-lg:mt-3 max-lg:max-w-[27rem] max-lg:rounded-[1.75rem] max-lg:border max-lg:p-5 max-lg:shadow-[0_-16px_44px_-20px_#1f2e4a66] sideways:top-3 sideways:bottom-auto sideways:order-1 sideways:mx-0 sideways:mt-0 sideways:self-start sideways:p-4 sideways:shadow-none lg:border-t lg:pt-5">
               {chosen ? (
                 <About id={chosen} steps={steps} close={() => setChosen(null)} />
               ) : (
@@ -151,6 +153,7 @@ export function Journey({ recorded }: { recorded: TripWire }) {
                       disabled={!ready}
                       onClick={() => {
                         if (!walking && now === last) stand(0);
+                        setAsked(true);
                         walk(!walking);
                       }}
                     >

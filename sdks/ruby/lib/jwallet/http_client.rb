@@ -65,7 +65,7 @@ module JWallet
       Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: @timeout, read_timeout: @timeout,
                                           write_timeout: @timeout, max_retries: 0) { |http| http.request(message) }
     rescue *LOST => e
-      raise ConnectionError.new("no answer from J-Wallet at #{@base_url}: #{e.message}", idempotency_key) if last
+      raise ConnectionError.new("no answer from jwallet at #{@base_url}: #{e.message}", idempotency_key) if last
 
       nil
     end

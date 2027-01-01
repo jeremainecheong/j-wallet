@@ -5,8 +5,8 @@ module Types
   class FundingKindEnum < BaseEnum
     graphql_name "FundingKind"
 
-    value "WALLET", "The buyer's J-Wallet balance"
+    value "WALLET", "The buyer's jwallet balance"
     value "CARD", "A card through Stripe"
-    value "SPLIT", "Part from the J-Wallet balance, the rest by card"
+    value "SPLIT", "Part from the jwallet balance, the rest by card"
   end
 end

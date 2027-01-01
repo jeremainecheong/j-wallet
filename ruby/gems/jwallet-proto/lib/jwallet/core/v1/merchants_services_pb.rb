@@ -8,7 +8,7 @@ module Jwallet
   module Core
     module V1
       module MerchantsService
-        # Merchants who sell through J-Wallet. Stripe Connect onboarding joins in phase 4.
+        # Merchants who sell through jwallet. Stripe Connect onboarding joins in phase 4.
         class Service
 
           include ::GRPC::GenericService

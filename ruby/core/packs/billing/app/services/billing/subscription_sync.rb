@@ -111,7 +111,7 @@ module Billing
 
     def plan_of(snapshot)
       key = LOOKUP_KEY.match(snapshot.fetch("price_lookup_key").to_s) or
-        raise InvalidRequest, "price #{snapshot['price_lookup_key'].inspect} is not a J-Wallet plan"
+        raise InvalidRequest, "price #{snapshot['price_lookup_key'].inspect} is not a jwallet plan"
       Catalog.by_version!(@db, key[:code], Integer(key[:version]))
     end
 

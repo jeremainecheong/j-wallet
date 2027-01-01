@@ -156,7 +156,7 @@ def _portal(api, bps_id: str, error: str | None, posted: bool) -> str:
         <section><h2>Card</h2><p>{escape(shown)}</p>{saved}
         <details{" open" if error else ""}><summary>Use another card</summary>{_card_form("Save card", error)}</details>
         </section><section><h2>Invoices</h2><table>{rows or "<tr><td>None yet</td><td></td></tr>"}</table></section>
-        {_link(session["return_url"], "Back to J-Wallet")}""",
+        {_link(session["return_url"], "Back to jwallet")}""",
     )
 
 

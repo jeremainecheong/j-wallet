@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# jw-aws: create, start, stop, reach, deploy to and destroy the J-Wallet AWS demo box.
+# jw-aws: create, start, stop, reach, deploy to and destroy the jwallet AWS demo box.
 # Run `deploy/aws/bin/jw-aws help` for the commands. Everything costs nothing until `up`.
 set -euo pipefail
 

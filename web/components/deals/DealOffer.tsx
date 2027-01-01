@@ -24,7 +24,7 @@ export function DealOffer({ shop, name, short, disabled }: { shop: DealShop; nam
   const deal = !isZero(short) && found?.deals.find((one) => covers(one.value, short));
   if (!deal) return null;
   return (
-    <fieldset disabled={disabled} className="rise-in min-w-0 space-y-3 border-t pt-6" data-testid="deal-offer">
+    <fieldset disabled={disabled} className="appear min-w-0 space-y-3 border-t pt-6" data-testid="deal-offer">
       <legend className="sr-only">Pay ahead</legend>
       <h2 className="font-semibold">Come here often?</h2>
       <DealButtons name={name} deals={[deal]} comeBack note={(one) => leaves(one, short)} />

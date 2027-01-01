@@ -3,7 +3,7 @@
 Gem::Specification.new do |spec|
   spec.name = "jwallet-telemetry"
   spec.version = "0.1.0"
-  spec.summary = "Logs, traces, metrics and health checks for J-Wallet Ruby services"
+  spec.summary = "Logs, traces, metrics and health checks for jwallet Ruby services"
   spec.authors = ["Jeremaine"]
   spec.files = Dir["lib/**/*.rb"]
   spec.required_ruby_version = ">= 4.0"

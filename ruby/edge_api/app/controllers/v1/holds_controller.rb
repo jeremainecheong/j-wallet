@@ -3,7 +3,7 @@
 module V1
   # GET /v1/holds?status=active&currency=usd: money set aside from the
   # merchant's balance (disputes, manual holds, rolling reserves) and when it
-  # comes back. Read only: holds are placed and released by J-Wallet.
+  # comes back. Read only: holds are placed and released by jwallet.
   class HoldsController < BaseController
     STATUSES = { "active" => :HOLD_STATUS_ACTIVE, "released" => :HOLD_STATUS_RELEASED,
                  "consumed" => :HOLD_STATUS_CONSUMED }.freeze

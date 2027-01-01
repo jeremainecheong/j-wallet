@@ -1,10 +1,10 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useState } from "react";
 import { lazily } from "@/components/app/lazily";
 import { Moon, Sun } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { useLightPage } from "@/lib/theme";
 
 const loadMenu = () => import("./ThemeMenu");
 const ThemeMenu = lazily(() => loadMenu().then((m) => m.ThemeMenu), { loading: <ThemeButton />, missing: ThemeAgain });
@@ -26,9 +26,9 @@ function ThemeAgain({ onRetry }: { onRetry: () => void }) {
 // Every page has this button and few visits open it, so the menu's code (about 30 KB) waits for a pointer or focus.
 export function ThemeToggle() {
   const [used, setUsed] = useState(false);
+  const light = useLightPage();
   // A page that is always light has nothing to choose.
-  const { forcedTheme } = useTheme();
-  if (forcedTheme) return null;
+  if (light) return null;
   if (used) return <ThemeMenu />;
   return (
     <ThemeButton aria-haspopup="menu" aria-expanded={false} onPointerEnter={() => void loadMenu()} onFocus={() => void loadMenu()} onClick={() => setUsed(true)} />

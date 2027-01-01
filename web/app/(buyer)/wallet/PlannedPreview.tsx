@@ -15,7 +15,7 @@ export function PlannedPreview({ schedules, onAll }: { schedules: Schedule[]; on
         type="button"
         onClick={onAll}
         data-testid="coming-up"
-        className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 grid w-full gap-2 px-4 py-3.5 text-left text-sm outline-none focus-visible:ring-[3px]"
+        className="surface pressable hover:bg-accent/40 focus-visible:ring-ring/50 grid w-full grid-cols-1 gap-2 px-4 py-3.5 text-left text-sm outline-none focus-visible:ring-[3px]"
       >
         {next.map((schedule) => (
           <span key={schedule.id} className="flex gap-3 big-text:flex-wrap">

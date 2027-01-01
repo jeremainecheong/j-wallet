@@ -143,7 +143,7 @@ export function StoreFrontView({ store, now }: { store: StoreFront; now: string 
           <button
             type="button"
             onClick={() => setShowBasket(true)}
-            className="pressable rise-in focus-visible:ring-ring/60 pointer-events-auto relative flex min-h-17 w-full max-w-3xl items-center gap-4 rounded-full bg-[#1f2e4a] py-2.5 pr-2.5 pl-22 text-left text-[#fff] sm:pl-27 shadow-[0_24px_48px_-18px_#1f2e4a8c] outline-none focus-visible:ring-[4px] big-text:pl-7"
+            className="pressable appear focus-visible:ring-ring/60 pointer-events-auto relative flex min-h-17 w-full max-w-3xl items-center gap-4 rounded-full bg-[#1f2e4a] py-2.5 pr-2.5 pl-22 text-left text-[#fff] sm:pl-27 shadow-[0_24px_48px_-18px_#1f2e4a8c] outline-none focus-visible:ring-[4px] big-text:pl-7"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- small, in its one size */}
             <img ref={bag} src="/art/objects/paper-bag.webp" width={495} height={708} alt="" draggable={false} className="big-text:hidden pointer-events-none absolute bottom-3 left-4.5 h-auto w-13 origin-bottom sm:left-7 sm:w-15 drop-shadow-[0_10px_8px_#0000004d]" />

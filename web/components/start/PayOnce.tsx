@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { usd } from "@/components/demo/LiveFeed";
 import { Atlas, LEG } from "@/components/map/Atlas";
+import { useFollow } from "@/components/map/useFollow";
 import { useTrip } from "@/components/map/useTrip";
 import { useWalk } from "@/components/map/useWalk";
 import { certain, tell, timed, type Step, type TripWire } from "@/lib/demo/trip";
@@ -27,15 +28,7 @@ export function PayOnce({ recorded }: { recorded: TripWire }) {
   // For those who do not want things moving, the map lights up as the parts report.
   const now = !on ? -1 : walking ? at : last;
   const box = useRef<HTMLDivElement>(null);
-
-  // On a phone the map is taller than the screen, so it moves along with the payment.
-  const follow = on && walking;
-  useEffect(() => {
-    if (!follow || at < 0 || !window.matchMedia("(max-width: 63.99rem)").matches) return;
-    const tiles = box.current!.querySelectorAll<HTMLElement>(".lg\\:hidden [data-state=now]");
-    const ys = [...tiles].map((tile) => tile.getBoundingClientRect()).map(({ top, bottom }) => (top + bottom) / 2);
-    if (ys.length > 0) window.scrollBy({ top: (Math.min(...ys) + Math.max(...ys)) / 2 - window.innerHeight * 0.32, behavior: "smooth" });
-  }, [follow, at]);
+  useFollow(box, on && walking, at);
 
   const atlas = { steps, at: now, chosen: null };
   return (

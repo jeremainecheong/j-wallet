@@ -4,7 +4,7 @@ package jwallet.core.v1;
 
 import "jwallet/core/v1/common.proto";
 
-// Merchants who sell through J-Wallet. Stripe Connect onboarding joins in phase 4.
+// Merchants who sell through jwallet. Stripe Connect onboarding joins in phase 4.
 service MerchantsService {
   rpc CreateMerchant(CreateMerchantRequest) returns (CreateMerchantResponse);
   // Issues a secret API key for the REST API. The secret is in this response

@@ -4,7 +4,7 @@ require "uri"
 
 module Orders
   # The page checkout sends the buyer to after paying. It becomes a link on
-  # J-Wallet's own checkout, so only web addresses pass: https anywhere, http
+  # jwallet's own checkout, so only web addresses pass: https anywhere, http
   # for a developer's own machine, never javascript: or embedded credentials.
   module ReturnUrl
     MAX_LENGTH = 2048

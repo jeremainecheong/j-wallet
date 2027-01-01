@@ -1,11 +1,11 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { ArrowRight, Moon, Search, Sun, type Icon } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { findCustomers } from "@/lib/ops/customerSearch";
+import { chooseTheme, useColours } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { CommandSearch } from "./CommandMenu";
 import type { NavItem } from "./ConsoleNav";
@@ -37,16 +37,15 @@ export function CommandDialog({
 // Lives inside the dialog, so the words typed last time are gone when it opens again.
 function Commands({ items, search, close }: { items: NavItem[]; search?: CommandSearch; close: () => void }) {
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
   const [text, setText] = useState("");
   const [at, setAt] = useState(0);
   const listId = useId();
   const words = text.trim();
-  const dark = resolvedTheme === "dark";
+  const dark = useColours() === "dark";
 
   const commands: Command[] = [
     ...items.map((item): Command => ({ id: item.href, label: item.label, icon: ArrowRight, run: () => router.push(item.href) })),
-    { id: "theme", label: dark ? "Use the light theme" : "Use the dark theme", icon: dark ? Sun : Moon, run: () => setTheme(dark ? "light" : "dark") },
+    { id: "theme", label: dark ? "Use the light theme" : "Use the dark theme", icon: dark ? Sun : Moon, run: () => chooseTheme(dark ? "light" : "dark") },
   ].filter((command) => command.label.toLowerCase().includes(words.toLowerCase()));
   const searchLabel = search === "customers" ? "Find a customer" : search?.label;
   if (search && words) {

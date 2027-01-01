@@ -214,10 +214,10 @@ export function Paid({
       <div className="grid items-start gap-x-16 gap-y-7 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 @3xl:pt-6">
           <PaidTick />
-          <h1 ref={heading} tabIndex={-1} className="font-display rise-in mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none big-text:text-4xl @3xl:text-[3.75rem]">
+          <h1 ref={heading} tabIndex={-1} className="font-display appear mt-5 text-[2.9rem] leading-[0.94] text-balance outline-none big-text:text-4xl @3xl:text-[3.75rem]">
             {authorized ? "Payment authorized" : free && !ahead ? "This one was on them." : `Paid ${amount}`}
           </h1>
-          <p className="rise-in text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
+          <p className="appear text-muted-foreground mt-3 text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
             {authorized ? `${name} takes the ${amount} when your order ships.` : ahead && free ? `${guest ? "Your gift card" : "What you paid ahead"} ${used ? "and your reward covered" : "covered"} it at ${name}.` : free ? `Your reward covered it at ${name}.` : `It is with ${name}.`}
             {kept && !isZero(kept) && ` Your gift card still has ${formatMoney(kept)}.`}
             {guest?.email && ` Your receipt is on its way to ${guest.email}.`}

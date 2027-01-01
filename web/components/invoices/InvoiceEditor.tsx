@@ -343,7 +343,7 @@ function Line({
             <select
               value={line.taxRate}
               onChange={(event) => onChange({ taxRate: event.target.value })}
-              className="bg-card text-foreground focus-visible:ring-ring/50 h-8 min-w-0 rounded-lg border px-2 text-xs outline-none focus-visible:ring-[3px]"
+              className="bg-card text-foreground focus-visible:ring-ring/50 select-chevron h-8 min-w-0 appearance-none rounded-lg border pr-8 pl-2.5 text-xs text-ellipsis outline-none focus-visible:ring-[3px]"
             >
               {taxes.map((tax) => (
                 <option key={tax.id} value={tax.id}>

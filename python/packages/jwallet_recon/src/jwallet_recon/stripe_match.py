@@ -1,4 +1,4 @@
-"""stripe_match runs: external reconciliation of J-Wallet against Stripe.
+"""stripe_match runs: external reconciliation of jwallet against Stripe.
 
 1. Mirror Stripe's balance transactions (platform) and payouts (each connected
    account) for the window plus slack into recon.*; already mirrored ranges are

@@ -1,4 +1,4 @@
-# Local infrastructure for J-Wallet. Application services are added per phase.
+# Local infrastructure for jwallet. Application services are added per phase.
 # Usage from the repo root: make up / make down
 name: jwallet
 

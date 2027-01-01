@@ -1,4 +1,4 @@
-// The shop's own records, in SQLite. J-Wallet knows about payments; which
+// The shop's own records, in SQLite. jwallet knows about payments; which
 // print to post and whether it was posted is the shop's business.
 import { DatabaseSync } from "node:sqlite";
 
@@ -26,7 +26,7 @@ export class Store {
         jwallet_order TEXT UNIQUE,
         created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
-      -- Every webhook event handled so far. J-Wallet can deliver one twice.
+      -- Every webhook event handled so far. jwallet can deliver one twice.
       CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
     `);

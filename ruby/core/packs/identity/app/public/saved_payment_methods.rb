@@ -3,7 +3,7 @@
 require "securerandom"
 
 # Cards a buyer saved to their Stripe Customer, shown next to the wallet
-# balance and offered first at checkout. Stripe holds the card; J-Wallet keeps
+# balance and offered first at checkout. Stripe holds the card; jwallet keeps
 # the PaymentMethod id and the display details Stripe returned.
 #
 # Saving runs in the SaveCard workflow (orchestrator): it asks for the

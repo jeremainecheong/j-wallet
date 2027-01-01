@@ -29,7 +29,7 @@ export function ContactForm({ topic }: { topic: string }) {
 
   if (state?.ok) {
     return (
-      <div className="bg-vault rise-in self-start rounded-[1.75rem] p-7 md:p-9">
+      <div className="bg-vault appear self-start rounded-[1.75rem] p-7 md:p-9">
         <h2 ref={done} tabIndex={-1} className="font-display text-2xl outline-none md:text-3xl">
           We got it
         </h2>

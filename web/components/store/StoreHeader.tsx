@@ -15,7 +15,7 @@ export function StoreHeader({ store, now }: { store: StoreFront; now: string }) 
   return (
     <header className="bg-vault relative grid overflow-hidden rounded-[1.75rem] md:min-h-95 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {photoId ? (
-        <Photo id={photoId} eager className="h-50 w-full object-cover md:order-last md:h-full" />
+        <Photo id={photoId} first className="h-50 w-full object-cover md:order-last md:h-full" />
       ) : (
         <div aria-hidden className="grid h-36 place-items-center md:order-last md:h-full" style={{ background: card, color: ink }}>
           <ShopMark name={merchantName} className="hidden size-36 text-7xl md:grid" />

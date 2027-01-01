@@ -11,7 +11,7 @@ module Jwallet
         # Merchant onboarding through Stripe Connect. Merchants (through edge_api)
         # submit an application and read their status; the MerchantOnboarding
         # workflow reports what Stripe says; ops place and lift restrictions.
-        # Eligibility is J-Wallet's decision, not Stripe's.
+        # Eligibility is jwallet's decision, not Stripe's.
         class Service
 
           include ::GRPC::GenericService

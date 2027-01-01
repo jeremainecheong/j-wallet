@@ -41,15 +41,18 @@ export function ProductList({ products, currency, tax, mayEdit, mayCount }: { pr
               {section.products.map((product) => (
                 <li key={product.id} className="big-text:flex-wrap flex items-center gap-4 py-2.5">
                   {product.photo && <Photo id={product.photo} className="size-14 shrink-0 rounded-[0.875rem]" />}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium break-words">{product.name}</p>
-                    <p className="text-muted-foreground text-sm">
-                      <span className="tabular">{restMoney(product.price, currency)}</span>
-                      {ownRate(product, tax) && <span>, {ownRate(product, tax)}</span>}
-                      {about(product) && <span className="max-sm:hidden">, {about(product)}</span>}
-                    </p>
+                  {/* On a phone the name has the width to itself, and what is left stands beside the price. */}
+                  <div className="big-text:basis-full flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap sm:gap-x-4">
+                    <div className="max-sm:contents sm:min-w-0 sm:flex-1">
+                      <p className="font-medium break-words max-sm:w-full">{product.name}</p>
+                      <p className="text-muted-foreground text-sm">
+                        <span className="tabular">{restMoney(product.price, currency)}</span>
+                        {ownRate(product, tax) && <span>, {ownRate(product, tax)}</span>}
+                        {about(product) && <span className="max-sm:hidden">, {about(product)}</span>}
+                      </p>
+                    </div>
+                    {mayCount && <StockButton product={product} />}
                   </div>
-                  {mayCount && <StockButton product={product} />}
                   {mayEdit && <ProductDialog currency={currency} tax={tax} product={product} products={products} />}
                 </li>
               ))}

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usd } from "@/components/demo/LiveFeed";
 import { ArrowRight, Loader2, Play } from "@/components/icons";
 import { STAGE } from "@/components/demo/Bench";
 import { Button } from "@/components/ui/button";
 import { over, right, TROUBLES, type Burst, type Hall, type Trouble } from "@/lib/demo/burst";
+import { calm } from "@/lib/motion/calm";
 import { cn } from "@/lib/utils";
 import { Books } from "./Books";
 import { Ring } from "./Ring";
@@ -31,14 +32,23 @@ export function Engine() {
   const [size, setSize] = useState(500);
   const [trouble, setTrouble] = useState<Trouble>("none");
   const running = burst !== null && !over(burst) && no?.why !== "unavailable";
+  // On a phone the button is below the stage, and the show is on the stage.
+  const stage = useRef<HTMLDivElement>(null);
+  const playing = running && mine;
+  useEffect(() => {
+    if (!playing) return;
+    const { top, bottom } = stage.current!.getBoundingClientRect();
+    const middle = (top + bottom) / 2;
+    if (middle < 0 || middle > window.innerHeight) stage.current!.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+  }, [playing]);
   const busy = firing || running || no?.why === "building" || (no?.why !== "unavailable" && hall !== null && !hall.ready);
 
   return (
     <>
-      <section className="mx-auto grid max-w-[84rem] items-center gap-x-12 gap-y-6 px-3 pt-2 pb-16 sm:px-5 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:pb-24">
-        <div className="max-lg:contents">
+      <section className="mx-auto grid max-w-[84rem] items-center gap-x-12 gap-y-6 px-3 pt-2 pb-16 sm:px-5 sideways:grid-cols-[17.5rem_minmax(0,1fr)] sideways:items-start sideways:gap-x-5 lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:pb-24">
+        <div className="max-lg:contents sideways:block">
           <div className="max-lg:order-1 max-sm:px-2">
-            <h1 className="font-display rise-in text-[2.75rem] leading-[0.9] text-balance md:text-[3.75rem]">
+            <h1 className="font-display rise-in text-[2.75rem] leading-[0.9] text-balance md:text-[3.75rem] sideways:text-[2.1rem]">
               Push it. The total holds.
             </h1>
             <p className="text-muted-foreground rise-in mt-5 max-w-md text-lg text-pretty" style={{ "--i": 1 } as React.CSSProperties}>
@@ -46,7 +56,7 @@ export function Engine() {
             </p>
           </div>
           <form
-            className="rise-in max-lg:order-3 max-sm:px-2 lg:mt-7"
+            className="rise-in max-lg:order-3 max-sm:px-2 sideways:mt-6 lg:mt-7"
             style={{ "--i": 2 } as React.CSSProperties}
             onSubmit={(event) => {
               event.preventDefault();
@@ -90,7 +100,7 @@ export function Engine() {
             </div>
           </form>
         </div>
-        <div className={cn(STAGE, "rise-in grid place-items-center max-lg:order-2 max-sm:px-2.5 max-sm:pt-2.5 max-sm:pb-7 sm:p-6 lg:min-h-[max(35rem,calc(100dvh-10rem))]")} style={{ "--i": 1 } as React.CSSProperties}>
+        <div ref={stage} className={cn(STAGE, "rise-in grid scroll-mt-3 place-items-center max-lg:order-2 max-sm:px-2.5 max-sm:pt-2.5 max-sm:pb-7 sm:p-6 sideways:sticky sideways:top-3 sideways:px-3 sideways:pt-3 sideways:pb-6 lg:min-h-[max(35rem,calc(100dvh-10rem))]")} style={{ "--i": 1 } as React.CSSProperties}>
           <Ring names={hall?.people ?? NAMES} burst={burst} total={hall?.total ?? 1200_00} />
         </div>
       </section>

@@ -1,7 +1,7 @@
 [project]
 name = "jwallet"
 version = "0.1.0"
-description = "J-Wallet API client: orders, refunds, payouts, disputes and signed webhooks"
+description = "jwallet API client: orders, refunds, payouts, disputes and signed webhooks"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

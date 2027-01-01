@@ -1,4 +1,4 @@
-"""stripe_fake: an offline, stateful stand-in for the Stripe API surface J-Wallet uses."""
+"""stripe_fake: an offline, stateful stand-in for the Stripe API surface jwallet uses."""
 
 from .api import Config, StripeApi
 from .client import FakeClient

@@ -18,7 +18,7 @@ module ApiErrors
     GRPC::Unimplemented => [501, "invalid_request_error", "not_implemented"]
   }.freeze
   UNKNOWN_OUTCOME = [GRPC::Unavailable, GRPC::DeadlineExceeded].freeze
-  UNAVAILABLE_MESSAGE = "J-Wallet could not complete the request in time; it may or may not have taken effect. " \
+  UNAVAILABLE_MESSAGE = "jwallet could not complete the request in time; it may or may not have taken effect. " \
                         "Retry with the same Idempotency-Key."
 
   class ApiError < StandardError

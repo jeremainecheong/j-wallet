@@ -10,7 +10,7 @@ module Jwallet
     # Fetches the events Stripe never managed to deliver. Stripe retries a
     # webhook for up to three days and may disable an endpoint that keeps
     # failing, and some events (a new dispute, a refund the bank sent back) are
-    # the only way J-Wallet learns of them. Every run compares Stripe's own
+    # the only way jwallet learns of them. Every run compares Stripe's own
     # event list with integration.stripe_events from where the last run ended,
     # stores what is missing and dispatches it like a webhook.
     #

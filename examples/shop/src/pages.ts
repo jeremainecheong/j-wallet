@@ -1,4 +1,4 @@
-// The shop's pages: plain HTML, no J-Wallet in here.
+// The shop's pages: plain HTML, no jwallet in here.
 import type { Sale, Status } from "./store.ts";
 
 // Prices in cents. The pictures are drawn below, one rosette per print.

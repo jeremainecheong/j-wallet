@@ -44,12 +44,10 @@
 }
 @keyframes settle {
   from {
-    opacity: 0;
     translate: 0 -2.25rem;
     rotate: -9deg;
   }
   55% {
-    opacity: 1;
     rotate: 2.5deg;
   }
 }
