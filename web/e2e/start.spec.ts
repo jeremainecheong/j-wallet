@@ -57,6 +57,26 @@ test("the tour says Paid as soon as the money has moved, and nobody waits for a 
   await expect(page.getByRole("link", { name: /^Next/ })).toBeVisible();
 });
 
+test("a server that falls silent halfway through 500 payments does not hold anybody", async ({ page }) => {
+  await page.goto("/demo/start/rush");
+  const heading = page.getByRole("heading", { level: 1 });
+  let silent = true;
+  await page.route(/\/demo\/engine\/bursts/, (route) => {
+    if (route.request().method() === "POST" && silent) return route.fulfill({ json: { id: "gone" } });
+    if (!silent) return route.fulfill({ status: 503, json: { error: "unavailable" } });
+  });
+  await page.getByRole("button", { name: "Fire 500 payments" }).click();
+  await expect(page.getByRole("button", { name: "Payments are running" })).toBeVisible();
+  // While they run, there is a way on.
+  await expect(page.getByRole("link", { name: "Skip this one" })).toBeVisible();
+  await expect(heading).toHaveText("The server needs a moment.", { timeout: 20_000 });
+  await expectUsable(page);
+  silent = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(heading).toHaveText("The server needs a moment.");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
 test("the way can be left or skipped at any step", async ({ page }) => {
   await page.goto("/demo/start");
   await page.waitForURL("**/demo/start/pay");

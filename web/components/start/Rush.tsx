@@ -12,7 +12,7 @@ const SIZE = 500;
 
 // Five hundred payments between twelve people. When the server has had enough, the latest burst stands in, and the page says whose it was.
 export function Rush() {
-  const { hall, burst, mine, fire } = useBursts();
+  const { hall, burst, no, mine, fire } = useBursts();
   const [stage, setStage] = useState<"before" | "fired" | "refused">("before");
   // The one that was watched to its end. Somebody else's next one does not take its place.
   const [kept, setKept] = useState<Burst | null>(null);
@@ -22,20 +22,25 @@ export function Rush() {
   const own = (one: Burst | null) => one !== null && one.id === mine;
   const shown = pressed ? (kept ?? (stage === "refused" || own(burst) ? burst : null)) : null;
   if (shown && !kept && over(shown)) setKept(shown);
-  const done = kept ? told(kept, own(kept), total) : stage === "refused" && !burst ? { title: "The server needs a moment.", text: "It is busy or being set up. Go on, and come back to this one later." } : null;
+  const done = kept ? told(kept, own(kept), total) : null;
+  const failed = pressed && !done && (no?.why === "unavailable" || (stage === "refused" && !burst));
 
   return (
     <Frame
       act="rush"
-      ask={{ title: "Now 500 at once.", text: `Twelve people have ${usd(total)} between them. Let them all pay each other at the same time, and lose one answer in four on the way.` }}
-      button={`Fire ${SIZE} payments`}
+      ask={
+        failed
+          ? { title: "The server needs a moment.", text: "It does not answer right now, so we stopped waiting. Try once more, or skip this one." }
+          : { title: "Now 500 at once.", text: `Twelve people have ${usd(total)} between them. Let them all pay each other at the same time, and lose one answer in four on the way.` }
+      }
+      button={failed ? "Try again" : `Fire ${SIZE} payments`}
       press={() => {
         setKept(null);
         setStage("fired");
         void fire(SIZE, "lost").then((fired) => fired || setStage("refused"));
       }}
       going={
-        pressed && !done
+        pressed && !done && !failed
           ? {
               button: "Payments are running",
               now: (

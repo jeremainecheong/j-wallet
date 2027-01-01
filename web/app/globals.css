@@ -1043,8 +1043,10 @@ main:focus {
 .leather-low .leather-cards {
   clip-path: inset(-10rem -2rem -18cqw);
 }
+/* Its back ends behind the front, above the round corners: squeezed this low, its own would look out beside them. */
 .leather-low .leather-back {
   top: calc(var(--out, 0px) + var(--strip) * 0.45);
+  bottom: 13cqw;
   height: auto;
 }
 .leather-front {

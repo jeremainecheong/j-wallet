@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TripWire, Way } from "@/lib/demo/trip";
+import { within } from "@/lib/within";
 
 const LOOK_EVERY = 350;
 // After this long without news it is worth saying that it takes longer than usual.
@@ -59,7 +60,7 @@ export function useTrip(recorded: TripWire) {
       setNo(null);
       news(heard);
       try {
-        const response = await within(TAKEN_ON, signal, (until) => fetch("/demo/map/trips", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ way }), signal: until }));
+        const response = await within(TAKEN_ON, (until) => fetch("/demo/map/trips", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ way }), signal: until }), signal);
         const { id, error, wait } = (await response.json()) as { id?: string; error?: string; wait?: number };
         if (signal.aborted) return false;
         if (!response.ok || !id) {
@@ -68,10 +69,10 @@ export function useTrip(recorded: TripWire) {
         }
         while (!heard.over && Date.now() - pressed < LONGEST) {
           await new Promise((resolve) => setTimeout(resolve, LOOK_EVERY));
-          const wire = await within(LATE, signal, async (until) => {
+          const wire = await within(LATE, async (until) => {
             const look = await fetch(`/demo/map/trips?id=${id}`, { signal: until });
             return look.ok ? ((await look.json()) as TripWire) : null;
-          }).catch(() => null);
+          }, signal).catch(() => null);
           if (signal.aborted) return false;
           if (wire && (wire.over || wire.spans.length + wire.marks.length > heard.spans.length + heard.marks.length)) news(wire);
         }
@@ -96,18 +97,4 @@ export function useTrip(recorded: TripWire) {
   );
 
   return { trip, live, late, no, send };
-}
-
-// Does something for so long and no longer, and stops with the signal it is given.
-async function within<T>(ms: number, signal: AbortSignal, what: (until: AbortSignal) => Promise<T>): Promise<T> {
-  const until = new AbortController();
-  const stop = () => until.abort();
-  const timer = window.setTimeout(stop, ms);
-  signal.addEventListener("abort", stop);
-  try {
-    return await what(until.signal);
-  } finally {
-    window.clearTimeout(timer);
-    signal.removeEventListener("abort", stop);
-  }
 }
