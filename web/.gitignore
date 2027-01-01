@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Notes that tools write here; ours are these two
+/*.md
+!/README.md
+!/DESIGN.md
