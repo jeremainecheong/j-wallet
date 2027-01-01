@@ -13,6 +13,8 @@ shop's server to answer uses almost no processor while thousands of webhooks wai
 
 ## Decision
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/workers-dark.svg"><img src="../images/workers-light.svg" width="100%" alt="Workers follow their queues. Payments become events in Kafka. One kind of worker notes which shops to tell, another sends the webhooks, a third turns events into emails. KEDA counts the events nobody has read in Kafka, and asks the money monitor how many webhooks are due, and tells Kubernetes how many workers that needs: from one to four or six. In a rush of 15,000 webhooks all were delivered after 82 seconds instead of 119, and none was lost."></picture>
+
 **[KEDA](https://keda.sh) reads the queues and tells Kubernetes how many workers they need.** `components/autoscale` holds the rules:
 
 | worker | what it counts | one worker for every | from | to |

@@ -10,6 +10,10 @@ reading all of it, and nothing noticed an endpoint that forgot to ask.
 
 ## Decision
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="../images/policy-dark.svg"><img src="../images/policy-light.svg" width="100%" alt="Two questions before anything happens. May this person do this? Thirteen rules in Cedar decide 195 actions, inside the service that asks, in under a microsecond; what no rule allows is refused. Is this feature on for this shop? Every copy of core keeps the switches in memory and reads changes twice a second, so a stop arrives within half a second; a feature that keeps failing switches itself off. A switch stops what begins, never what was promised."></picture>
+
+The upper half is this decision; the lower half is [feature switches](0027-features-have-switches.md).
+
 The rules are three files in [`jwallet-policy`](../../ruby/gems/jwallet-policy/README.md), written in [Cedar](https://www.cedarpolicy.com), a
 language for such rules that comes from AWS and is open source. Core, edge_api, the mailer and the ops console all ask them. This is one of the 13 rules:
 

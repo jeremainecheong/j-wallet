@@ -86,9 +86,12 @@ public.
 
 ## Running the platform
 
+Some of these are in the code and not on the live demo yet. [Which part runs where](architecture/hosting.md#which-part-runs-where) says which.
+
 | | What it does | Code |
 | --- | --- | --- |
 | **Operations console** | Ledger, payments, disputes and reconciliation, for staff only | [`operators`](../ruby/core/packs/operators) |
+| **Who may do what** | 13 rules in one place decide 195 actions, and [a page](permissions.md) written from them says it for every role | [`jwallet-policy`](../ruby/gems/jwallet-policy) |
 | **Support search** | Find a customer, help them, and leave a record | [`support`](../ruby/core/packs/support) |
 | **Fraud patterns** | Stolen cards spread over many shops, money passed along, accounts emptied one after the other: seen across all payments within about a second | [`fraud_watch`](../python/fraud_watch) |
 | **Fraud desk** | Payments that wait for a decision, with the reasons | [`risk_desk`](../ruby/core/packs/risk_desk) |
@@ -96,6 +99,9 @@ public.
 | **Feature switches** | A feature for one shop first, then for more, and off within half a second. One that keeps failing turns itself off | [`features`](../ruby/core/packs/features) |
 | **Audit log** | Who saw and changed what | [`audit`](../ruby/core/packs/audit) |
 | **Data lake** | All of history in files that Spark can ask: the books at the end of any day, how many new customers came back, past events once more | [`lake`](../python/lake) |
+| **Shadow testing** | A new version answers real requests on a private copy, and every answer is compared before anybody meets it | [`deploy/shadow`](../deploy/shadow) |
+| **Gradual releases** | On Kubernetes, 5% of the requests first. A version that is worse goes away by itself | [`canary`](../deploy/k8s/components/canary) |
+| **Workers that follow their queues** | On Kubernetes, more workers in a rush, by how much waits | [`autoscale`](../deploy/k8s/components/autoscale) |
 | **Moving a shop** | To another database cluster and back, while it takes payments | [`placement`](../ruby/core/packs/placement) |
 | **Cells** | Several complete copies, each with its own shops and database. One can break without the others noticing, and shops leave a busy one by themselves | [`placement`](../ruby/core/packs/placement), [`test/cells`](../test/cells) |
 | **Service mesh** | On Kubernetes, encrypts what services say to each other and refuses whoever is not on the list | [`mesh`](../deploy/k8s/components/mesh) |

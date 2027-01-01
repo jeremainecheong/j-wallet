@@ -13,6 +13,31 @@ The same containers run in four places. Nothing in the code knows which one it i
 | **State** | Live | Ready, never created on a real account | Tested on a local cluster | |
 | **Guide** | [`deploy/oracle`](../../deploy/oracle/README.md) | [`deploy/aws`](../../deploy/aws/README.md) | [`deploy/k8s`](../../deploy/k8s/README.md) | [Run it](../../README.md#run-it) |
 
+## Which part runs where
+
+The live demo is released by hand and is now a little behind the code, at [pull request 227](https://github.com/jeremainecheong/j-wallet/pull/227). "Next release" means that it is
+in the code and in `make demo`, and not on the live demo yet.
+
+| Part | Live demo | Your computer | Kubernetes |
+| --- | --- | --- | --- |
+| The platform, the sealed log, fixed event shapes, feature switches, the map at `/engineering` | Yes | `make demo` | Yes |
+| [Reports in ClickHouse](0032-reports-from-clickhouse.md) | Next release | `make demo` | Yes |
+| [Fraud patterns in Flink](0028-fraud-across-payments.md), `/demo/thief` | Next release | `make demo` | `components/fraud-watch` |
+| [Permissions in Cedar](0033-who-may-do-what-is-in-one-place.md) | Next release | `make demo` | Yes |
+| Recorded runs: `/demo/race`, `/demo/region`, `/demo/cells` | Next release | `make demo` | |
+| Automatic top-ups that start at once. Until then a top-up can wait for the next sweep | Next release | `make demo` | Yes |
+| [Dashboards, logs, traces](../../observability/README.md) and [profiles](0034-we-can-see-which-code-is-busy.md) | No | `make observe` | `overlays/k3s` |
+| [Data lake](0040-a-lake-for-all-of-history.md) | No | `make lake` | `components/lake` |
+| [Shadow testing](0031-a-new-version-must-give-the-same-answers.md) | No | `deploy/shadow/try.sh` | |
+| [Ledger engine](0029-a-ledger-engine-of-our-own.md) | No | `make engine` | |
+| [Three regions](0035-losing-a-region-loses-nothing.md), simulated | No | `make regions` | |
+| [Cells](0037-cells.md) | No | `make cells-up` | |
+| [Service mesh](0030-services-prove-who-they-are.md) and [logins that expire](0039-database-logins-that-expire.md) | No | | Yes |
+| [Workers that follow their queues](0036-workers-follow-their-queues.md) | No | | `components/autoscale` |
+| [Gradual releases](0038-new-versions-prove-themselves.md) | No | | `components/canary` |
+
+`overlays/k3s-everything` switches on all of the Kubernetes column at once. What that costs is in the [scorecard](../scorecard.md#everything-at-once). All Kubernetes runs so far were on one machine.
+
 ## Oracle Cloud
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../images/oracle-dark.svg"><img src="../images/oracle-light.svg" width="100%" alt="The live demo on Oracle Cloud in Singapore. A browser finds the server through DuckDNS and reaches it over HTTPS and HTTP/3. Inside a virtual cloud network with one public subnet, a security list lets in ports 22, 80 and 443 only. One Ubuntu server with Docker Compose runs Caddy, which has a Let&#x27;s Encrypt certificate and sends /v1 to edge_api and everything else to web, and behind it every other service, the databases and a pretend Stripe. A laptop deploys by sending the code over SSH, and the server builds the images itself."></picture>
