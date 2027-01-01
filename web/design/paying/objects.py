@@ -22,7 +22,7 @@ def sign(text, plate, ink, edge):
     p = empty('plate', r); p.rotation_euler = (R(90), 0, 0)
     slab('rim', rr(1.62, .78, .17), .07, .02, mat('rim', edge, .2, coat=1), p, res=8)
     slab('face', rr(1.54, .70, .14), .02, .006, enamel, p, z=.036)
-    words(text, .40, mat('ink', ink, .3, coat=.6), p, z=.048, y=-.012)
+    words(text, .45, mat('ink', ink, .3, coat=.6), p, z=.048, y=-.012)
     metal = steel(); cord = mat('cord', '#e9e2cf', .8, sheen=.5)
     for x in (-.62, .62):
         e = lathe('eye', [(.0, .046), (.036, .046), (.04, .052), (.036, .058), (.0, .058)], metal, p); e.location.x = x; e.location.y = .285

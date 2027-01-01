@@ -56,7 +56,7 @@ module Jwallet
           <tr><td align="center" style="padding:32px 12px 40px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
           <tr><td class="pad" bgcolor="#{LEATHER}" background="#{h(@web)}/email/leather.jpg" style="#{strip_style}">
-          <img src="#{h(@web)}/brand/email-logo.png" width="101" height="32" alt="jwallet"
+          <img src="#{h(@web)}/brand/email-jwallet.png" width="101" height="32" alt="jwallet"
                style="display:block;border:0;font:700 19px/32px #{SANS};color:#17211a;">
           </td></tr>
           <tr><td class="card pad" style="background:#ffffff;border-radius:0 0 28px 28px;padding:36px;">

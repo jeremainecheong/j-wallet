@@ -11,7 +11,7 @@ type Part = { file: string; at: readonly [number, number, number, number]; size:
 const PARTS: Record<Act, { base: Part; over?: Part; part?: Part }> = {
   pay: {
     base: { file: "pay-reader", size: [489, 419], at: [5.39, 39.61, 64.34, 55.13] },
-    over: { file: "pay-paid", size: [132, 95], at: [35.39, 40.92, 17.37, 12.5] },
+    over: { file: "pay-paid", size: [149, 107], at: [33.82, 39.61, 19.61, 14.08] },
     part: { file: "pay-card", size: [415, 262], at: [37.89, 6.97, 54.61, 34.47] },
   },
   rush: {

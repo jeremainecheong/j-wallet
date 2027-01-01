@@ -223,7 +223,7 @@ def build(cam):
     window()
     pulse=light('tap',(0,0,0),.5,0,'#ff8fb0');pulse.parent=root;pulse.visible_glossy=False
     imgs={n:bpy.data.materials[n].node_tree.nodes['IMG'].image for n in('pscreen','tscreen','fern')}
-    PARTS.update(card=(cards[-1],[(-.412,.262),(.412,.262),(.412,.150),(-.412,.150)]),phone=(ph,[(-.36,.77),(.36,.77),(.36,-.77),(-.36,-.77)]))
+    PARTS.update(card=(cards[-1],[(-.412,.262),(.412,.262),(.412,.150),(-.412,.150)]),phone=(ph,[(-.36,.77),(.36,.77),(.36,-.77),(-.36,-.77)]),till=(tm,[(-.71,.487),(.71,.487),(.71,-.487),(-.71,-.487)]))
     base=[c.location.copy() for c in cards];P=ph.location.copy();PR=ph.rotation_euler.copy()
     def apply(T):
         SP=float(os.environ.get('SP','.165' if cam=='wide' else '.155'));J=.44 if cam=='wide' else .42;outs=[.02+smooth(0,1.4,T)*(J+3*SP),.015+smooth(.1,1.55,T)*(J+2*SP),.01+smooth(.2,1.7,T)*(J+SP),smooth(.3,1.85,T)*J]

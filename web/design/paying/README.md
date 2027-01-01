@@ -47,6 +47,7 @@ the wallet and on `paper-bag`.
 
     BORDER=card  scene.py part/card/%03d.png 1440 900 10 wide 0:66     # only the top of the card, frame by frame, and where it was
     BORDER=phone scene.py part/phone/%03d.png 1440 900 10 wide 0:66    # only the phone
-    again.py old new part/card part/phone                              # laid over the old frames with a soft edge
+    BORDER=till  scene.py part/till/%03d.png 1440 900 10 wide 0:56     # only the till, until it says Paid
+    again.py old new part/till part/card part/phone                    # laid over the old frames with a soft edge, back to front
 
 A different picture needs a different name in `public/art`: browsers and our own image cache keep the old one for the old name.
