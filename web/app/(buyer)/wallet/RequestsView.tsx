@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CLOSE_MUTATION, REMIND_MUTATION, type AskAnswerData, type AskShare, type MoneyAsk, type MoneyRequest, type RequestStatus } from "@/graphql/requests";
 import type { Wallet } from "@/graphql/wallet";
 import { graphql } from "@/lib/graphql";
+import { personLabel } from "@/lib/insights";
 import { formatMoney, type Money } from "@/lib/money";
 import { askProgress, askTitle, sum } from "@/lib/split";
 import { cn } from "@/lib/utils";
@@ -210,7 +211,7 @@ function ShareRow({
       </span>
       <span className="min-w-0 flex-1 big-text:basis-3/5">
         <span className="block truncate text-[0.95rem] font-medium" title={share.email}>
-          {share.email}
+          {personLabel(share.email, ask.shares.map(({ email }) => email))}
         </span>
         <span className="text-muted-foreground block truncate text-sm">
           <span className="tabular">{formatMoney(share.amount)}</span>

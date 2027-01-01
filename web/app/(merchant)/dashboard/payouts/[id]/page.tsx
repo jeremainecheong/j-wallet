@@ -141,7 +141,7 @@ async function Detail({ params, searchParams }: Props) {
           <h2 id="payout-lines" className="font-display text-2xl">
             Everything in it
           </h2>
-          <p className="text-muted-foreground">Oldest first. The last column adds up to the payout.</p>
+          <p className="text-muted-foreground">Oldest first. The amounts on the right add up to the payout.</p>
         </div>
         <div>
           <PayoutLines lines={lines.data} />

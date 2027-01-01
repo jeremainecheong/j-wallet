@@ -141,7 +141,7 @@ function Used({ sub, uses }: { sub: Subscriber; uses: PassUse[] }) {
                 <Time at={use.used_at} />
               </span>
               <span className="text-muted-foreground">
-                {use.undone_at ? "Given back" : use.used_by === "shop" ? "Handed over by you" : <span className="tabular">{use.number}</span>}
+                {use.undone_at ? "Given back" : use.used_by === "shop" ? "Handed over by you" : <span className="tabular">Number {use.number}</span>}
               </span>
             </li>
           ))}

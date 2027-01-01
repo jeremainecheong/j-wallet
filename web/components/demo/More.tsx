@@ -17,7 +17,7 @@ const PAGES = [
   { href: "/demo/cells", title: "The three cells", text: "Break a third of jwallet. The rest does not notice.", drawing: <Honeycomb /> },
 ];
 
-const TITLE = "font-display text-[1.9rem] leading-[1.02] md:text-[2.5rem]";
+const TITLE = "font-display text-[1.9rem] leading-[1.02] text-balance md:text-[2.5rem]";
 
 // Everything there is, for those who would rather look around by themselves.
 export function More({ title }: { title: string }) {

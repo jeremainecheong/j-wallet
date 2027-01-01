@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { currentTeam, currentTeamOrNull, teamApi } from "@/lib/team/api";
 import type { Location } from "@/lib/merchant/locations";
 import { ago, plural, nowUnix, until } from "@/lib/team/format";
-import { mayManage, placesText, roleLabel } from "@/lib/team/roles";
+import { mayManage, placesText, roleLabel, roleLine } from "@/lib/team/roles";
 import { can, type Team } from "@/lib/team/team";
 import type { Invite, Member } from "@/lib/team/types";
 
@@ -82,13 +82,13 @@ async function Members() {
                 <Coin name={member.name || member.email} />
                 <div className="min-w-0 flex-1 big-text:basis-3/5">
                   <p className="flex items-center gap-2 font-semibold">
-                    <span className="truncate">{member.name || member.email}</span>
+                    <span className="min-w-0 sm:truncate">{member.name || member.email}</span>
                     {self && <Badge variant="secondary">You</Badge>}
                   </p>
-                  <p className="text-muted-foreground truncate text-sm">
-                    <span className="sm:hidden">{[roleLabel(member.role), places].filter(Boolean).join(", ")}, </span>
-                    {member.name ? member.email : "no name yet"}
-                  </p>
+                  <div className="text-muted-foreground text-sm">
+                    <p className="sm:hidden">{roleLine(member, locations)}</p>
+                    <p className="wrap-anywhere sm:truncate">{member.name ? member.email : "No name yet"}</p>
+                  </div>
                 </div>
                 <div className="hidden w-40 text-sm sm:block">
                   <p>{roleLabel(member.role)}</p>
@@ -119,7 +119,7 @@ async function Members() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{invite.email}</p>
                   <p className="text-muted-foreground text-sm">
-                    {[roleLabel(invite.role), placesText(invite, locations)].filter(Boolean).join(", ")}. Expires {until(invite.expires_at, now)}.
+                    {roleLine(invite, locations)}. Expires {until(invite.expires_at, now)}.
                   </p>
                 </div>
                 {manage && mayManage(managesOwners, invite.role) && <PendingInviteActions invite={invite} />}

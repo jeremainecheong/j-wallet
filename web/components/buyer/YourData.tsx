@@ -108,7 +108,7 @@ function Row({ title, text, destructive, onClick }: { title: string; text: strin
     <button
       type="button"
       onClick={onClick}
-      className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-4 rounded-xl py-4 text-left outline-none focus-visible:ring-[3px]"
+      className="pressable focus-visible:ring-ring/50 flex w-full items-center gap-4 py-4 text-left outline-none focus-visible:rounded-xl focus-visible:ring-[3px]"
     >
       <span className="min-w-0 flex-1">
         <span className={`block text-[0.95rem] font-medium ${destructive ? "text-destructive" : ""}`}>{title}</span>

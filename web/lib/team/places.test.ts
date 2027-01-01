@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { mayChange } from "@/lib/merchant/staff";
 import { describeEvent } from "./format";
-import { placesText } from "./roles";
+import { placesText, roleLine } from "./roles";
 import type { Team } from "./team";
 import type { Permission } from "./types";
 
@@ -16,6 +16,9 @@ it("says where somebody works, only for those a location can hold back", () => {
   expect(placesText({ role: "cashier", locations: ["gone"] }, locations)).toBe("Their location has closed");
   expect(placesText({ role: "cashier", locations: null }, [])).toBeNull();
   expect(placesText({ role: "admin", locations: null }, locations)).toBeNull();
+  expect(roleLine({ role: "manager", locations: ["h", "m"] }, locations)).toBe("Manager, Harbour, Mill Lane");
+  expect(roleLine({ role: "cashier", locations: null }, locations)).toBe("Cashier, every location");
+  expect(roleLine({ role: "admin", locations: null }, locations)).toBe("Admin");
 });
 
 it("lets a manager change only people who work nowhere else", () => {

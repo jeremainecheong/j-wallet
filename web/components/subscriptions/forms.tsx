@@ -404,7 +404,7 @@ function CancelSubscriber({ sub }: { sub: Subscriber }) {
   return (
     <Dialog open={dialog.open} onOpenChange={dialog.onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="text-destructive hover:text-destructive">
+        <Button variant="outline" className="text-destructive hover:text-destructive">
           {sub.cancel_at_period_end ? "End now" : "End subscription"}
         </Button>
       </DialogTrigger>
