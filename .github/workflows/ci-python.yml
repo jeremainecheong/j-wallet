@@ -58,6 +58,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
+      # The machine's own Java is newer than Spark can run on. 21 is what Dockerfile.lake has.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
       - name: Lint
         working-directory: python/lake
         run: |
