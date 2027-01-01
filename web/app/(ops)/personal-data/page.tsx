@@ -6,6 +6,7 @@ import { ui as styles } from "@/components/ops/ui";
 import { Time } from "@/components/Time";
 import { opsRest } from "@/lib/ops/client";
 import type { Cleanup } from "@/lib/ops/personalData";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Personal data" };
 
@@ -44,19 +45,27 @@ async function Overview() {
             <thead>
               <tr>
                 <th>What</th>
-                <th>Kept for</th>
-                <th>Cleaned</th>
-                <th className="tabular">Removed then</th>
-                <th className="tabular">In all</th>
+                <th className={styles.wide}>Kept for</th>
+                <th className={styles.wide}>Cleaned</th>
+                <th className={cn("tabular", styles.wide)}>Removed then</th>
+                <th className="tabular">
+                  <span className={styles.wide}>In all</span>
+                  <span className="md:hidden">Removed</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {cleanup.rules.map((rule) => (
                 <tr key={rule.key}>
-                  <td className="whitespace-normal! max-md:min-w-56">{rule.what}</td>
-                  <td className="whitespace-nowrap">{rule.keep}</td>
-                  <td className="whitespace-nowrap">{rule.ran_at ? <Time at={Date.parse(rule.ran_at) / 1000} /> : "Not yet"}</td>
-                  <td className={styles.num}>{rule.removed.toLocaleString("en-US")}</td>
+                  <td className="whitespace-normal!">
+                    {rule.what}
+                    <span className="text-muted-foreground mt-1 block text-xs md:hidden">
+                      Kept for {rule.keep}, {rule.ran_at ? <>cleaned <Time at={Date.parse(rule.ran_at) / 1000} /></> : "not cleaned yet"}
+                    </span>
+                  </td>
+                  <td className={cn("whitespace-nowrap", styles.wide)}>{rule.keep}</td>
+                  <td className={cn("whitespace-nowrap", styles.wide)}>{rule.ran_at ? <Time at={Date.parse(rule.ran_at) / 1000} /> : "Not yet"}</td>
+                  <td className={cn(styles.num, styles.wide)}>{rule.removed.toLocaleString("en-US")}</td>
                   <td className={styles.num}>{rule.removed_total.toLocaleString("en-US")}</td>
                 </tr>
               ))}
